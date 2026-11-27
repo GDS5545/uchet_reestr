@@ -211,7 +211,7 @@
 .zau-auth-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.zau-auth-steps span{padding:8px 9px;border-radius:9px;background:#eef2f0;color:#68756e;font-size:12px;font-weight:700;text-align:center}.zau-auth-steps span.is-active{background:#1f7a4d;color:#fff}
 .zau-auth-method-note,.zau-auth-login-help{margin:0 0 2px!important;padding:10px 12px;border-radius:9px;background:#f2f7f4;color:#56665d!important;font-size:13px}
 .zau-auth-actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:12px}.zau-auth-actions .zau-link-button{padding:10px 8px}
-.zau-auth .zau-auth-submit,.zau-auth-method .zau-union-button{min-width:190px;min-height:48px;background:var(--zau-e-accent,#0878b8)!important;color:#fff!important;border:0!important;opacity:1!important;text-indent:0!important;font-size:15px!important;line-height:1.2!important}
+.zau-auth .zau-auth-submit,.zau-auth-method .zau-union-button{min-width:190px;min-height:48px;background:var(--zau-e-accent,#0878b8);color:#fff!important;border:1px solid var(--zau-e-accent,#0878b8);opacity:1!important;text-indent:0!important;font-size:15px;line-height:1.2}
 .zau-auth .zau-auth-submit span,.zau-auth-method .zau-union-button span{display:inline!important;visibility:visible!important;color:#fff!important;opacity:1!important}
 .zau-auth-sent-note{padding:10px 12px;border-radius:9px;background:#edf8f1;color:#176b46}
 .zau-message.is-success{color:#167044}.zau-register-flow .zau-otp-step,.zau-login-flow .zau-otp-step{gap:12px}

@@ -161,22 +161,26 @@ abstract class ZAU_Union_Elementor_Widget_Base extends \Elementor\Widget_Base {
         $this->end_controls_section();
 
         $this->start_controls_section('zau_style_palette', ['label' => 'Цветовая схема', 'tab' => \Elementor\Controls_Manager::TAB_STYLE]);
+        // Палитра управляет обеими системами переменных: --zau-e-* (Elementor) и --zau-* (дизайн AQNIET),
+        // иначе кнопки, вкладки и карточки продолжают читать фирменный синий и не реагируют на выбор цвета.
         $palette = [
-            'zau_accent' => ['Акцентный цвет','--zau-e-accent'],
-            'zau_accent_hover' => ['Акцент при наведении','--zau-e-accent-hover'],
-            'zau_accent_soft' => ['Светлый акцентный фон','--zau-e-accent-soft'],
-            'zau_surface' => ['Фон карточек','--zau-e-surface'],
-            'zau_surface_alt' => ['Дополнительный фон','--zau-e-surface-alt'],
-            'zau_text' => ['Основной текст','--zau-e-text'],
-            'zau_muted' => ['Вторичный текст','--zau-e-muted'],
-            'zau_border_color' => ['Цвет границ','--zau-e-border'],
-            'zau_success' => ['Успешный статус','--zau-e-success'],
-            'zau_danger' => ['Ошибка / отозван','--zau-e-danger'],
+            'zau_accent' => ['Акцентный цвет', ['--zau-e-accent','--zau-brand','--zau-primary']],
+            'zau_accent_hover' => ['Акцент при наведении', ['--zau-e-accent-hover','--zau-brand-dark','--zau-brand-hover']],
+            'zau_accent_soft' => ['Светлый акцентный фон', ['--zau-e-accent-soft','--zau-brand-soft','--zau-brand-faint']],
+            'zau_surface' => ['Фон карточек', ['--zau-e-surface','--zau-surface']],
+            'zau_surface_alt' => ['Дополнительный фон', ['--zau-e-surface-alt','--zau-surface-alt']],
+            'zau_text' => ['Основной текст', ['--zau-e-text','--zau-ink','--zau-text']],
+            'zau_muted' => ['Вторичный текст', ['--zau-e-muted','--zau-muted']],
+            'zau_border_color' => ['Цвет границ', ['--zau-e-border','--zau-border']],
+            'zau_success' => ['Успешный статус', ['--zau-e-success','--zau-success']],
+            'zau_danger' => ['Ошибка / отозван', ['--zau-e-danger','--zau-danger']],
         ];
         foreach ($palette as $id => $data) {
+            $css = '';
+            foreach ($data[1] as $var) { $css .= $var . ':{{VALUE}};'; }
             $this->add_control($id, [
                 'label' => $data[0], 'type' => \Elementor\Controls_Manager::COLOR,
-                'selectors' => [$scope => $data[1] . ':{{VALUE}};'],
+                'selectors' => [$scope => $css],
             ]);
         }
         $this->end_controls_section();
@@ -273,6 +277,15 @@ abstract class ZAU_Union_Elementor_Widget_Base extends \Elementor\Widget_Base {
             'label'=>'Скругление','type'=>\Elementor\Controls_Manager::DIMENSIONS,'size_units'=>['px','%'],
             'selectors'=>[$primary_buttons=>'border-radius:{{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};'],
         ]);
+        $this->add_group_control(\Elementor\Group_Control_Box_Shadow::get_type(), ['name'=>'zau_button_shadow','selector'=>$primary_buttons]);
+        $this->add_responsive_control('zau_button_border_width', [
+            'label'=>'Толщина границы','type'=>\Elementor\Controls_Manager::DIMENSIONS,'size_units'=>['px'],
+            'selectors'=>[$primary_buttons=>'border-style:solid; border-width:{{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};'],
+        ]);
+        $this->add_responsive_control('zau_button_min_height', [
+            'label'=>'Минимальная высота','type'=>\Elementor\Controls_Manager::SLIDER,'size_units'=>['px'],'range'=>['px'=>['min'=>32,'max'=>90]],
+            'selectors'=>[$primary_buttons=>'min-height:{{SIZE}}{{UNIT}};'],
+        ]);
         $this->add_responsive_control('zau_button_width', [
             'label'=>'Ширина кнопок','type'=>\Elementor\Controls_Manager::SELECT,'default'=>'','options'=>[''=>'Авто','100%'=>'На всю ширину'],
             'selectors'=>[$primary_buttons=>'width:{{VALUE}};'],
@@ -280,10 +293,23 @@ abstract class ZAU_Union_Elementor_Widget_Base extends \Elementor\Widget_Base {
         $this->end_controls_section();
 
         $this->start_controls_section('zau_style_secondary_button', ['label' => 'Дополнительные кнопки и ссылки', 'tab' => \Elementor\Controls_Manager::TAB_STYLE]);
+        $this->add_group_control(\Elementor\Group_Control_Typography::get_type(), ['name'=>'zau_secondary_typography','selector'=>$secondary_buttons]);
+        $this->start_controls_tabs('zau_secondary_tabs');
+        $this->start_controls_tab('zau_secondary_normal', ['label'=>'Обычная']);
         $this->add_control('zau_secondary_text', ['label'=>'Цвет текста','type'=>\Elementor\Controls_Manager::COLOR,'selectors'=>[$secondary_buttons=>'color:{{VALUE}}!important;']]);
         $this->add_control('zau_secondary_bg', ['label'=>'Фон','type'=>\Elementor\Controls_Manager::COLOR,'selectors'=>[$secondary_buttons=>'background-color:{{VALUE}};']]);
-        $this->add_control('zau_secondary_hover', ['label'=>'Фон при наведении','type'=>\Elementor\Controls_Manager::COLOR,'selectors'=>[$secondary_hover=>'background-color:{{VALUE}};']]);
-        $this->add_control('zau_link_color', ['label'=>'Цвет текстовых ссылок','type'=>\Elementor\Controls_Manager::COLOR,'selectors'=>[$scope.' a:not(.zau-union-button):not(.zau-registry-doc-button), '.$scope.' .zau-link-button'=>'color:{{VALUE}};']]);
+        $this->add_control('zau_secondary_border_color', ['label'=>'Граница','type'=>\Elementor\Controls_Manager::COLOR,'selectors'=>[$secondary_buttons=>'border-color:{{VALUE}}; border-style:solid;']]);
+        $this->end_controls_tab();
+        $this->start_controls_tab('zau_secondary_hover_tab', ['label'=>'Наведение']);
+        $this->add_control('zau_secondary_hover_text', ['label'=>'Цвет текста','type'=>\Elementor\Controls_Manager::COLOR,'selectors'=>[$secondary_hover=>'color:{{VALUE}}!important;']]);
+        $this->add_control('zau_secondary_hover', ['label'=>'Фон','type'=>\Elementor\Controls_Manager::COLOR,'selectors'=>[$secondary_hover=>'background-color:{{VALUE}};']]);
+        $this->add_control('zau_secondary_hover_border', ['label'=>'Граница','type'=>\Elementor\Controls_Manager::COLOR,'selectors'=>[$secondary_hover=>'border-color:{{VALUE}};']]);
+        $this->end_controls_tab();
+        $this->end_controls_tabs();
+        $this->add_responsive_control('zau_secondary_padding', ['label'=>'Отступы','type'=>\Elementor\Controls_Manager::DIMENSIONS,'size_units'=>['px','em'],'selectors'=>[$secondary_buttons=>'padding:{{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};']]);
+        $this->add_responsive_control('zau_secondary_radius', ['label'=>'Скругление','type'=>\Elementor\Controls_Manager::DIMENSIONS,'size_units'=>['px','%'],'selectors'=>[$secondary_buttons=>'border-radius:{{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};']]);
+        $this->add_group_control(\Elementor\Group_Control_Box_Shadow::get_type(), ['name'=>'zau_secondary_shadow','selector'=>$secondary_buttons]);
+        $this->add_control('zau_link_color', ['label'=>'Цвет текстовых ссылок','type'=>\Elementor\Controls_Manager::COLOR,'separator'=>'before','selectors'=>[$scope.' a:not(.zau-union-button):not(.zau-registry-doc-button), '.$scope.' .zau-link-button'=>'color:{{VALUE}};']]);
         $this->end_controls_section();
 
         $this->start_controls_section('zau_style_cards', ['label' => 'Карточки и разделы', 'tab' => \Elementor\Controls_Manager::TAB_STYLE]);
@@ -300,9 +326,13 @@ abstract class ZAU_Union_Elementor_Widget_Base extends \Elementor\Widget_Base {
         $this->add_control('zau_nav_bg', ['label'=>'Фон панели','type'=>\Elementor\Controls_Manager::COLOR,'selectors'=>[$scope.' .zau-cabinet-nav'=>'background:{{VALUE}};']]);
         $this->add_group_control(\Elementor\Group_Control_Border::get_type(), ['name'=>'zau_nav_border','selector'=>$scope.' .zau-cabinet-nav']);
         $this->add_responsive_control('zau_nav_radius', ['label'=>'Скругление панели','type'=>\Elementor\Controls_Manager::DIMENSIONS,'size_units'=>['px','%'],'selectors'=>[$scope.' .zau-cabinet-nav'=>'border-radius:{{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};']]);
-        $this->add_control('zau_nav_text', ['label'=>'Цвет пунктов','type'=>\Elementor\Controls_Manager::COLOR,'selectors'=>[$scope.' .zau-cabinet-nav a'=>'color:{{VALUE}};']]);
+        $this->add_control('zau_nav_text', ['label'=>'Цвет пунктов','type'=>\Elementor\Controls_Manager::COLOR,'selectors'=>[$scope.' .zau-cabinet-nav a'=>'color:{{VALUE}};', $scope=>'--zau-nav-color:{{VALUE}};']]);
         $this->add_control('zau_nav_hover_bg', ['label'=>'Фон пункта при наведении','type'=>\Elementor\Controls_Manager::COLOR,'selectors'=>[$scope.' .zau-cabinet-nav a:hover, '.$scope.' .zau-cabinet-nav a:focus'=>'background:{{VALUE}};']]);
         $this->add_control('zau_nav_hover_text', ['label'=>'Текст при наведении','type'=>\Elementor\Controls_Manager::COLOR,'selectors'=>[$scope.' .zau-cabinet-nav a:hover, '.$scope.' .zau-cabinet-nav a:focus'=>'color:{{VALUE}};']]);
+        $nav_active=$scope.' .zau-cabinet-nav a.is-active, '.$scope.' .zau-cabinet-nav a[aria-selected="true"]';
+        $this->add_control('zau_nav_active_bg', ['label'=>'Фон активного пункта','type'=>\Elementor\Controls_Manager::COLOR,'selectors'=>[$nav_active=>'background:{{VALUE}};']]);
+        $this->add_control('zau_nav_active_text', ['label'=>'Текст активного пункта','type'=>\Elementor\Controls_Manager::COLOR,'selectors'=>[$nav_active=>'color:{{VALUE}}!important;', $scope=>'--zau-nav-active-color:{{VALUE}};']]);
+        $this->add_responsive_control('zau_nav_item_radius', ['label'=>'Скругление пунктов','type'=>\Elementor\Controls_Manager::DIMENSIONS,'size_units'=>['px','%'],'selectors'=>[$scope.' .zau-cabinet-nav a'=>'border-radius:{{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};']]);
         $this->add_group_control(\Elementor\Group_Control_Typography::get_type(), ['name'=>'zau_nav_typography','selector'=>$scope.' .zau-cabinet-nav a']);
         $this->end_controls_section();
 
