@@ -211,7 +211,7 @@
 .zau-auth-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.zau-auth-steps span{padding:8px 9px;border-radius:9px;background:#eef2f0;color:#68756e;font-size:12px;font-weight:700;text-align:center}.zau-auth-steps span.is-active{background:#1f7a4d;color:#fff}
 .zau-auth-method-note,.zau-auth-login-help{margin:0 0 2px!important;padding:10px 12px;border-radius:9px;background:#f2f7f4;color:#56665d!important;font-size:13px}
 .zau-auth-actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:12px}.zau-auth-actions .zau-link-button{padding:10px 8px}
-.zau-auth .zau-auth-submit,.zau-auth-method .zau-union-button{min-width:190px;min-height:48px;background:var(--zau-e-accent,#0878b8);color:#fff!important;border:1px solid var(--zau-e-accent,#0878b8);opacity:1!important;text-indent:0!important;font-size:15px;line-height:1.2}
+.zau-auth .zau-auth-submit,.zau-auth-method .zau-union-button{min-width:190px;min-height:48px;background:var(--zau-e-accent,#0878b8)!important;color:#fff!important;border:0!important;opacity:1!important;text-indent:0!important;font-size:15px!important;line-height:1.2!important}
 .zau-auth .zau-auth-submit span,.zau-auth-method .zau-union-button span{display:inline!important;visibility:visible!important;color:#fff!important;opacity:1!important}
 .zau-auth-sent-note{padding:10px 12px;border-radius:9px;background:#edf8f1;color:#176b46}
 .zau-message.is-success{color:#167044}.zau-register-flow .zau-otp-step,.zau-login-flow .zau-otp-step{gap:12px}
@@ -311,3 +311,74 @@
 .zau-register-flow>.zau-union-form{margin:0;max-width:none;border:0;box-shadow:none;padding:0;background:transparent}
 .zau-register-flow>.zau-union-form .zau-direct-registration-note [data-zau-open-auth-flow]{display:inline;padding:0;margin-left:4px;border:0;background:none;color:#1565c0;text-decoration:underline;cursor:pointer}
 @media(max-width:650px){.zau-auth-choice-intro{text-align:left}.zau-auth-back{width:auto!important}}
+.zau-benefit-description-wrap{display:flex;flex-direction:column;gap:6px}
+.zau-benefit-description-wrap.has-toggle .zau-benefit-description{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
+.zau-benefit-description-wrap.has-toggle .zau-benefit-description.is-expanded{display:block;-webkit-line-clamp:unset;overflow:visible}
+.zau-benefit-desc-toggle{align-self:flex-start;padding:0;border:0;background:none;color:#0878b8;font-weight:700;font-size:13px;cursor:pointer;text-decoration:underline}
+.zau-benefit-desc-toggle:hover,.zau-benefit-desc-toggle:focus{color:#0a5a8a}
+.zau-cabinet-nav-mobile a{display:inline-flex;align-items:center;gap:7px}
+.zau-cabinet-nav-icon{font-size:15px;line-height:1}
+.zau-cabinet-nav-icon.dashicons{width:auto;height:auto;vertical-align:middle}
+.zau-cabinet-nav-label-short{display:none}
+@media(max-width:768px){
+.zau-cabinet-nav-mobile a{flex-direction:column;gap:3px;padding:8px 6px;font-size:11px;text-align:center}
+.zau-cabinet-nav-icon{font-size:18px}
+.zau-cabinet-nav-label-full{display:none}
+.zau-cabinet-nav-label-short{display:block;white-space:nowrap}
+[class*="zau-nav-mobile-fixed-yes"] .zau-cabinet-nav-mobile{position:fixed!important;left:0!important;right:0!important;bottom:0!important;top:auto!important;z-index:999999;margin:0;border-radius:16px 16px 0 0;justify-content:space-around;padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+body:has([class*="zau-nav-mobile-fixed-yes"] .zau-cabinet-nav-mobile){padding-bottom:78px}
+}
+
+/* 2.25 — лёгкая заглушка вместо тяжёлого рендера во время фонового сохранения Elementor */
+.zau-elementor-save-placeholder{padding:16px;border:1px dashed #c3c4c7;border-radius:10px;color:#667085;font-size:13px}
+/* 2.28.0 — архив заявлений со старого сайта (точный перенос 1:1) */
+.zau-legacy-archive{margin-top:24px;display:flex;flex-direction:column;gap:10px}
+.zau-legacy-item{border:1px solid #d9e2ef;border-radius:12px;background:#fff;padding:0 14px}
+.zau-legacy-item summary{cursor:pointer;padding:12px 0;display:flex;flex-wrap:wrap;gap:6px;align-items:baseline}
+.zau-legacy-item summary small{color:#667085}
+.zau-legacy-item.is-legacy_other{border-color:#fedf89;background:#fffcf5}
+.zau-legacy-item.is-legacy_disputed{border-color:#fecdca;background:#fffbfa;opacity:.9}
+.zau-legacy-badge{font-size:12px;padding:2px 8px;border-radius:999px;background:#fef0c7;color:#93370d}
+.is-legacy_disputed .zau-legacy-badge{background:#fee4e2;color:#b42318}
+.zau-legacy-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px 16px;margin:4px 0 12px}
+.zau-legacy-fields dt{font-size:12px;color:#667085}.zau-legacy-fields dd{margin:0;word-break:break-word}
+.zau-legacy-actions{display:flex;flex-wrap:wrap;gap:8px;padding-bottom:14px}
+.zau-legacy-hint{background:#fffaeb;border-radius:8px;padding:8px 10px;margin:0 0 10px;font-size:14px}
+.zau-legacy-profile-note{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:#f5f8ff;border:1px solid #d1e0ff;border-radius:12px;padding:12px 14px;font-size:14px}
+.zau-legacy-profile-note.is-open{background:#fffaeb;border-color:#fedf89}
+.zau-legacy-prefill-note{margin-bottom:14px}
+/* 2.28.1 — памятка «Как зарегистрироваться / забыли пароль» во всплывающем окне */
+.zau-help-open{display:inline-flex;align-items:center;gap:10px;margin:4px 0 14px;padding:10px 16px 10px 10px;border:1px solid #cfe0f5;border-radius:999px;background:#f2f7fd;color:#0d4a91;font:inherit;font-weight:700;font-size:15px;line-height:1.2;cursor:pointer;text-align:left}
+.zau-help-open:hover,.zau-help-open:focus-visible{background:#e3eefb;outline:none;box-shadow:0 0 0 3px rgba(21,101,192,.18)}
+.zau-help-open span{display:grid;place-items:center;flex:0 0 28px;width:28px;height:28px;border-radius:50%;background:#1565c0;color:#fff;font-size:16px}
+.zau-help-modal[hidden]{display:none}
+.zau-help-modal{position:fixed;inset:0;z-index:1000000;display:grid;place-items:center;padding:20px}
+.zau-help-backdrop{position:absolute;inset:0;background:rgba(10,25,45,.62);backdrop-filter:blur(2px)}
+.zau-help-dialog{position:relative;display:flex;flex-direction:column;width:min(560px,100%);max-height:92vh;border-radius:20px;background:#fff;color:#1d2939;box-shadow:0 30px 80px rgba(0,0,0,.3);overflow:hidden;font-size:17px;line-height:1.5}
+.zau-help-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px 10px}
+.zau-help-head strong{font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:#1565c0}
+.zau-help-x{display:grid;place-items:center;width:40px;height:40px;border:0;border-radius:50%;background:#eef2f6;color:#344054;font-size:26px;line-height:1;cursor:pointer}
+.zau-help-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 18px;padding:4px;border-radius:14px;background:#eef3f9}
+.zau-help-tabs button{padding:11px 8px;border:0;border-radius:10px;background:transparent;color:#475467;font:inherit;font-size:16px;font-weight:700;cursor:pointer}
+.zau-help-tabs button.is-active{background:#fff;color:#1565c0;box-shadow:0 2px 8px rgba(16,24,40,.1)}
+.zau-help-body{overflow:auto;padding:6px 18px 8px;-webkit-overflow-scrolling:touch}
+.zau-help-panel h3{margin:14px 0 12px;font-size:24px;line-height:1.2;color:#101828}
+.zau-help-steps{list-style:none;counter-reset:zau-help;margin:0 0 16px;padding:0;display:grid;gap:12px}
+.zau-help-steps li{counter-increment:zau-help;display:grid;grid-template-columns:36px 1fr;gap:12px;align-items:start}
+.zau-help-steps li::before{content:counter(zau-help);display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#1565c0;color:#fff;font-weight:800;font-size:17px}
+.zau-help-steps li>div{display:flex;flex-direction:column;gap:3px;padding-top:5px}
+.zau-help-steps strong{font-size:17px;color:#101828}
+.zau-help-steps span{color:#475467;font-size:16px}
+.zau-help-btn{display:inline-block;margin:2px 0;padding:2px 10px;line-height:1.35;border-radius:8px;background:#1565c0;color:#fff;font-weight:700;font-size:.92em;white-space:nowrap}
+.zau-help-dialog h3,.zau-help-dialog h4{font-family:inherit;font-weight:800;letter-spacing:0}
+.zau-help-subtitle{margin:20px 0 12px;padding:8px 12px;border-left:4px solid #1565c0;border-radius:0 10px 10px 0;background:#f2f7fd;font-size:18px;line-height:1.3;color:#0d3d75}
+.zau-help-subtitle+.zau-help-steps li::before{background:#fff;color:#1565c0;border:2px solid #1565c0;width:32px;height:32px;font-size:15px}
+.zau-help-tip{display:flex;flex-direction:column;gap:2px;margin:6px 0 14px;padding:12px 14px;border-radius:12px;background:#f2f4f7;font-size:15px}
+.zau-help-tip.is-warning{background:#fff7e6;border-left:4px solid #f79009}
+.zau-help-tip.is-good{background:#ecfdf3;border-left:4px solid #12b76a}
+.zau-help-tip span{color:#475467}
+.zau-help-foot{padding:12px 18px calc(12px + env(safe-area-inset-bottom));border-top:1px solid #eaecf0}
+.zau-help-foot .zau-union-button{width:100%;justify-content:center;min-height:50px;font-size:17px}
+.zau-help-inline{margin:8px 0}
+body.zau-help-lock{overflow:hidden}
+@media(max-width:640px){.zau-help-modal{padding:0;place-items:end stretch}.zau-help-dialog{width:100%;max-height:100%;height:100%;border-radius:0}.zau-help-panel h3{font-size:22px}.zau-help-btn{white-space:normal}}

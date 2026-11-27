@@ -2,7 +2,7 @@
 /**
  * Plugin Name: ZAU Профсоюз — регистрация, документы и QR
  * Description: Единый реестр профсоюза с AQNIET Blue UX: регистрация, статусы, филиалы единым текстом, защищённая личная карточка, скрытый wp-admin для участников, акции и скидки, документы/PDF/QR, кабинеты организаций и Elementor.
- * Version: 2.18.2
+ * Version: 2.35.3
  * Author: Dauren / ZAU
  * Requires at least: 6.0
  * Requires PHP: 7.4
@@ -11,8 +11,33 @@
 
 if (!defined('ABSPATH')) { exit; }
 
+/*
+ * Temporary crash catcher: records the last PHP fatal error that happened
+ * anywhere in this plugin's files (e.g. while Elementor is saving a page)
+ * into a stored option, so it can be read on the "Оформление и данные"
+ * settings page without needing FTP/hosting-panel access to the PHP error
+ * log. Overhead is negligible — it only writes to the DB when an actual
+ * fatal is detected.
+ */
+register_shutdown_function(function () {
+    $error = error_get_last();
+    if (!$error) { return; }
+    if (!in_array($error['type'] ?? 0, [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR, E_USER_ERROR], true)) { return; }
+    if (strpos((string) ($error['file'] ?? ''), __DIR__) !== 0) { return; }
+    if (!function_exists('update_option')) { return; }
+    update_option('zau_last_fatal_error', [
+        'message' => (string) $error['message'],
+        'file' => (string) $error['file'],
+        'line' => (int) $error['line'],
+        'time' => function_exists('current_time') ? current_time('mysql') : date('Y-m-d H:i:s'),
+        'request_uri' => (string) ($_SERVER['REQUEST_URI'] ?? ''),
+        'request_method' => (string) ($_SERVER['REQUEST_METHOD'] ?? ''),
+        'action' => (string) ($_POST['action'] ?? $_GET['action'] ?? ''),
+    ], false);
+});
+
 final class ZAU_Certificate_PDF_Generator {
-    const VERSION = '2.18.2';
+    const VERSION = '2.35.3';
     const DB_VERSION = '2.18.2';
     const OPT_DB_VERSION = 'zau_cert_db_version';
     const OPT_SETTINGS = 'zau_cert_settings';
@@ -41,6 +66,7 @@ final class ZAU_Certificate_PDF_Generator {
         add_action('admin_menu', [$this, 'admin_menu']);
         add_action('admin_enqueue_scripts', [$this, 'admin_assets']);
         add_action('admin_notices', [$this, 'admin_notices']);
+        add_action('admin_post_zau_clear_fatal_log', [$this, 'clear_fatal_log']);
 
         add_action('admin_post_zau_cert_save_template', [$this, 'save_template']);
         add_action('wp_ajax_zau_cert_save_template_ajax', [$this, 'ajax_save_template']);
@@ -53,6 +79,8 @@ final class ZAU_Certificate_PDF_Generator {
         add_action('wp_ajax_zau_cert_finalize_document', [$this, 'ajax_finalize_document']);
         add_action('wp_ajax_zau_cert_parse_import', [$this, 'ajax_parse_import']);
         add_action('wp_ajax_zau_cert_prepare_regeneration', [$this, 'ajax_prepare_regeneration']);
+        add_action('admin_post_zau_cert_registry_queue', [$this, 'registry_queue']);
+        add_action('wp_ajax_zau_cert_template_regen', [$this, 'ajax_template_regen']);
 
         add_shortcode('zau_certificate_verify', [$this, 'verify_shortcode']);
         add_shortcode('zau_my_certificates', [$this, 'my_certificates_shortcode']);
@@ -221,7 +249,7 @@ final class ZAU_Certificate_PDF_Generator {
         add_menu_page('Профсоюз', 'Профсоюз', self::CAP_CREATE, 'zau-certificates', [$this, 'page_create'], 'dashicons-groups', 56);
         add_submenu_page('zau-certificates', 'Создать документ', 'Создать документ', self::CAP_CREATE, 'zau-certificates', [$this, 'page_create']);
         add_submenu_page('zau-certificates', 'Шаблоны', 'Шаблоны', self::CAP_MANAGE, 'zau-cert-templates', [$this, 'page_templates']);
-        add_submenu_page('zau-certificates', 'Массовый импорт', 'Массовый импорт', self::CAP_CREATE, 'zau-cert-import', [$this, 'page_import']);
+        add_submenu_page(null, 'Массовый импорт сертификатов', 'Массовый импорт сертификатов', self::CAP_CREATE, 'zau-cert-import', [$this, 'page_import']);
         add_submenu_page('zau-certificates', 'Реестр', 'Реестр', self::CAP_CREATE, 'zau-cert-registry', [$this, 'page_registry']);
         add_submenu_page('zau-certificates', 'Настройки', 'Настройки', self::CAP_MANAGE, 'zau-cert-settings', [$this, 'page_settings']);
         add_submenu_page('zau-certificates', 'Журнал', 'Журнал', self::CAP_MANAGE, 'zau-cert-logs', [$this, 'page_logs']);
@@ -267,9 +295,27 @@ final class ZAU_Certificate_PDF_Generator {
             echo '<div class="notice notice-error is-dismissible"><p>' . esc_html($msg) . '</p></div>';
             return;
         }
-        if (empty($_GET['zau_notice'])) { return; }
-        $msg = sanitize_text_field(wp_unslash($_GET['zau_notice']));
-        echo '<div class="notice notice-success is-dismissible"><p>' . esc_html($msg) . '</p></div>';
+        if (!empty($_GET['zau_notice'])) {
+            $msg = sanitize_text_field(wp_unslash($_GET['zau_notice']));
+            echo '<div class="notice notice-success is-dismissible"><p>' . esc_html($msg) . '</p></div>';
+        }
+        if (current_user_can('manage_options')) {
+            $fatal = get_option('zau_last_fatal_error');
+            if (is_array($fatal) && !empty($fatal['message'])) {
+                $clearUrl = wp_nonce_url(admin_url('admin-post.php?action=zau_clear_fatal_log'), 'zau_clear_fatal_log');
+                echo '<div class="notice notice-error"><p><strong>ZAU Профсоюз: обнаружена ошибка PHP</strong> — время ' . esc_html($fatal['time'] ?? '') . ', адрес запроса ' . esc_html($fatal['request_uri'] ?? '') . ($fatal['action'] ? ' (action=' . esc_html($fatal['action']) . ')' : '') . '.</p>'
+                    . '<pre style="white-space:pre-wrap;background:#f6f7f7;padding:10px;border:1px solid #dcdcde;max-width:100%;overflow:auto;">' . esc_html($fatal['message'] . "\n" . ($fatal['file'] ?? '') . ':' . ($fatal['line'] ?? '')) . '</pre>'
+                    . '<p><a class="button" href="' . esc_url($clearUrl) . '">Скрыть это сообщение</a></p></div>';
+            }
+        }
+    }
+
+    public function clear_fatal_log() {
+        if (!current_user_can('manage_options')) { wp_die('Недостаточно прав.'); }
+        check_admin_referer('zau_clear_fatal_log');
+        delete_option('zau_last_fatal_error');
+        wp_safe_redirect(wp_get_referer() ?: admin_url());
+        exit;
     }
 
     private function require_cap($cap) {
@@ -405,6 +451,14 @@ final class ZAU_Certificate_PDF_Generator {
                             <div id="zau-stage" class="zau-stage" data-orientation="<?php echo esc_attr($orientation); ?>"><img id="zau-stage-bg" alt="" src="<?php echo esc_url($tpl->background_url ?? ''); ?>"><div id="zau-stage-fields"></div></div>
                         </div>
                         <p class="description">Редактор всегда сохраняет точное соотношение сторон страницы. Рекомендуемые размеры: книжная — 1754×2480 px; альбомная — 2480×1754 px. Если пропорции загруженной подложки отличаются, используйте режим «Вместить целиком» либо подготовьте изображение точного размера.</p>
+                    <?php if ($tpl): global $wpdb; $tplDocs = (int)$wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$this->docs_table} WHERE template_id=%d", (int)$tpl->id)); $srvReason = ''; $srvOk = class_exists('ZAU_Server_Render') && ZAU_Server_Render::available($srvReason); ?>
+                    <div class="zau-template-regen" data-zau-template-regen data-docs="<?php echo (int)$tplDocs; ?>">
+                        <label><input type="checkbox" data-zau-regen-after-save> После сохранения пересоздать все документы этого шаблона (<?php echo (int)$tplDocs; ?>) в фоне</label>
+                        <button type="button" class="button" data-zau-regen-now <?php disabled(!$tplDocs); ?>>Пересоздать сейчас</button>
+                        <span data-zau-regen-result></span>
+                        <p class="description">Номера, QR и данные документов сохраняются, файлы PDF заменяются по новому шаблону. <?php echo $srvOk ? 'PDF формируется на сервере — вкладку можно закрыть.' : 'Сервер не может рисовать PDF (' . esc_html($srvReason) . ') — очередь откроется в браузере, держите её открытой.'; ?></p>
+                    </div>
+                    <?php endif; ?>
                     </div>
                     <div class="zau-control-column">
                         <div class="zau-field-list" id="zau-field-list"></div>
@@ -559,10 +613,14 @@ final class ZAU_Certificate_PDF_Generator {
                 'italic' => empty($v['italic']) ? 0 : 1,
                 'lineHeight' => max(0.8, min(2.5, (float)($v['lineHeight'] ?? $def['lineHeight']))),
                 'maxLines' => max(1, min(10, (int)($v['maxLines'] ?? $def['maxLines']))),
-                'height' => max(2, min(100, (float)($v['height'] ?? ($def['height'] ?? 10)))),
+                'height' => max(1, min(100, (float)($v['height'] ?? ($def['height'] ?? 10)))),
                 'fit' => in_array(($v['fit'] ?? ''), ['contain','cover','stretch'], true) ? $v['fit'] : ($def['fit'] ?? 'contain'),
                 'opacity' => max(0.1, min(1, (float)($v['opacity'] ?? ($def['opacity'] ?? 1)))),
+                // Рамка текста: по вертикали текст прижимается к верхней/нижней границе или по центру рамки (Y…Y+height).
+                'valign' => in_array(($v['valign'] ?? ''), ['top','middle','bottom'], true) ? $v['valign'] : (($v['growDirection'] ?? '') === 'up' ? 'legacy_up' : 'top'),
             ];
+            $out[$key]['boxSet'] = empty($v['boxSet']) ? 0 : 1;
+            if ($out[$key]['valign'] === 'legacy_up') { $out[$key]['valign'] = 'top'; $out[$key]['growDirection'] = 'up'; }
             if ($is_qr || $is_image) { $out[$key]['fontSize'] = 8; }
         }
         return $out;
@@ -614,7 +672,8 @@ final class ZAU_Certificate_PDF_Generator {
         $templates = $this->get_templates();
         ?>
         <div class="wrap zau-wrap">
-            <div class="zau-page-head"><div><h1>Массовый импорт</h1><p>Загрузите CSV или XLSX. Документы будут последовательно сформированы в браузере с выбранной ориентацией шаблона.</p></div></div>
+            <?php zau_admin_hub_nav('import'); ?>
+            <div class="zau-page-head"><div><h1>Массовый импорт сертификатов</h1><p>Загрузите CSV или XLSX. Документы будут последовательно сформированы в браузере с выбранной ориентацией шаблона.</p></div></div>
             <?php if (!$templates): ?><div class="notice notice-warning inline"><p>Сначала создайте шаблон.</p></div><?php return; endif; ?>
             <form id="zau-import-form" class="zau-card" enctype="multipart/form-data">
                 <div class="zau-form-grid">
@@ -826,20 +885,29 @@ final class ZAU_Certificate_PDF_Generator {
         if (!preg_match('#^data:image/jpeg;base64,(.+)$#s', $data_url, $m)) { wp_send_json_error(['message'=>'Ожидалось JPEG-изображение документа.'],400); }
         $jpeg=base64_decode(str_replace(' ','+',$m[1]),true);
         if (!$jpeg || strlen($jpeg)<1000) { wp_send_json_error(['message'=>'Повреждённые данные изображения.'],400); }
+        $result = $this->store_document_image($row, $jpeg, $final_document_no, $target_template, $keep_old_files);
+        if (is_wp_error($result)) { wp_send_json_error(['message'=>$result->get_error_message()], 400); }
+        wp_send_json_success($result);
+    }
+
+    /** Сохраняет JPEG документа, делает PDF и обновляет запись (общий путь для браузерной и серверной генерации). */
+    public function store_document_image($row, $jpeg, $final_document_no, $target_template = null, $keep_old_files = false) {
+        global $wpdb;
+        $id = (int)$row->id;
         $size=@getimagesizefromstring($jpeg);
-        if (!$size || ($size[2] ?? 0)!==IMAGETYPE_JPEG) { wp_send_json_error(['message'=>'Неверный формат изображения.'],400); }
+        if (!$size || ($size[2] ?? 0)!==IMAGETYPE_JPEG) { return new WP_Error('finalize', 'Неверный формат изображения.'); }
         $uploads=wp_upload_dir();
-        if (!empty($uploads['error'])) { wp_send_json_error(['message'=>$uploads['error']],500); }
+        if (!empty($uploads['error'])) { return new WP_Error('finalize', $uploads['error']); }
         $sub='zau-certificates/'.wp_date('Y/m');
         $dir=trailingslashit($uploads['basedir']).$sub;
-        if (!wp_mkdir_p($dir)) { wp_send_json_error(['message'=>'Не удалось создать папку для документов.'],500); }
+        if (!wp_mkdir_p($dir)) { return new WP_Error('finalize', 'Не удалось создать папку для документов.'); }
         $revision=max(1,(int)($row->file_revision ?? 0)+1);
         $safe=sanitize_file_name($final_document_no.'-'.$id.'-r'.$revision);
         $jpg_path=trailingslashit($dir).$safe.'.jpg';
         $pdf_path=trailingslashit($dir).$safe.'.pdf';
-        if (file_put_contents($jpg_path,$jpeg,LOCK_EX)===false) { wp_send_json_error(['message'=>'Не удалось сохранить JPG.'],500); }
+        if (file_put_contents($jpg_path,$jpeg,LOCK_EX)===false) { return new WP_Error('finalize', 'Не удалось сохранить JPG.'); }
         $pdf=$this->jpeg_to_pdf($jpeg,(int)$size[0],(int)$size[1]);
-        if (file_put_contents($pdf_path,$pdf,LOCK_EX)===false) { @unlink($jpg_path); wp_send_json_error(['message'=>'Не удалось сохранить PDF.'],500); }
+        if (file_put_contents($pdf_path,$pdf,LOCK_EX)===false) { @unlink($jpg_path); return new WP_Error('finalize', 'Не удалось сохранить PDF.'); }
         $base=trailingslashit($uploads['baseurl']).$sub;
         $jpg_url=$base.'/'.$safe.'.jpg'; $pdf_url=$base.'/'.$safe.'.pdf';
 
@@ -873,7 +941,7 @@ final class ZAU_Certificate_PDF_Generator {
             $update['document_title']=$target_template->name;
         }
         $updated=$wpdb->update($this->docs_table,$update,['id'=>$id]);
-        if ($updated===false) { @unlink($jpg_path); @unlink($pdf_path); wp_send_json_error(['message'=>'Не удалось обновить запись документа.'],500); }
+        if ($updated===false) { @unlink($jpg_path); @unlink($pdf_path); return new WP_Error('finalize', 'Не удалось обновить запись документа.'); }
         if (!$keep_old_files) {
             if (!empty($row->pdf_url) && $row->pdf_url!==$pdf_url) { $this->delete_upload_url($row->pdf_url); }
             if (!empty($row->image_url) && $row->image_url!==$jpg_url) { $this->delete_upload_url($row->image_url); }
@@ -883,7 +951,7 @@ final class ZAU_Certificate_PDF_Generator {
         if ((string)$row->document_no !== $final_document_no) { $this->log('document_number_updated','document',$id,$row->document_no.' → '.$final_document_no); }
         if ($target_template && (int)$row->template_id !== (int)$target_template->id) { $this->log('document_template_updated','document',$id,(int)$row->template_id.' → '.(int)$target_template->id); }
         $this->log('document_created','document',$id,$final_document_no.' revision '.$revision.($keep_old_files?' old files kept':''));
-        wp_send_json_success([
+        return ([
             'id'=>$id,
             'document_no'=>$final_document_no,
             'template_id'=>(int)$fresh->template_id,
@@ -945,26 +1013,102 @@ final class ZAU_Certificate_PDF_Generator {
         return $pdf;
     }
 
+    private function registry_filters() {
+        $f = [
+            's'=>sanitize_text_field(wp_unslash($_GET['s'] ?? '')),
+            'source'=>sanitize_key($_GET['source'] ?? ''),
+            'status'=>sanitize_key($_GET['status'] ?? ''),
+            'files'=>sanitize_key($_GET['files'] ?? ''),
+        ];
+        if (!in_array($f['source'], ['', 'exact', 'new'], true)) { $f['source'] = ''; }
+        if (!in_array($f['status'], ['', 'draft', 'active', 'revoked'], true)) { $f['status'] = ''; }
+        if (!in_array($f['files'], ['', 'missing', 'exists'], true)) { $f['files'] = ''; }
+        return $f;
+    }
+
+    /** WHERE для реестра. Источник «exact» — документы, созданные из перенесённых заявлений старого сайта. */
+    private function registry_where(array $f) {
+        global $wpdb;
+        $where = '1=1'; $args = [];
+        if ($f['s'] !== '') { $like = '%'.$wpdb->esc_like($f['s']).'%'; $where .= ' AND (d.full_name LIKE %s OR d.document_no LIKE %s OR d.organization LIKE %s)'; array_push($args, $like, $like, $like); }
+        $index = class_exists('ZAU_Exact_Migration') ? ZAU_Exact_Migration::docs_index_table() : '';
+        $hasIndex = $index && $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $index)) === $index;
+        if ($f['source'] === 'exact') { $where .= $hasIndex ? " AND d.id IN (SELECT doc_id FROM {$index})" : ' AND 1=0'; }
+        elseif ($f['source'] === 'new' && $hasIndex) { $where .= " AND d.id NOT IN (SELECT doc_id FROM {$index})"; }
+        if ($f['status'] !== '') { $where .= ' AND d.record_status=%s'; $args[] = $f['status']; }
+        if ($f['files'] === 'missing') { $where .= " AND (d.pdf_url IS NULL OR d.pdf_url='')"; }
+        elseif ($f['files'] === 'exists') { $where .= " AND d.pdf_url IS NOT NULL AND d.pdf_url<>''"; }
+        return $args ? $wpdb->prepare($where, $args) : $where;
+    }
+
     public function page_registry() {
         $this->require_cap(self::CAP_CREATE); global $wpdb;
-        $search=sanitize_text_field(wp_unslash($_GET['s'] ?? ''));
-        $where='1=1'; $args=[];
-        if($search!==''){ $like='%'.$wpdb->esc_like($search).'%'; $where.=' AND (full_name LIKE %s OR document_no LIKE %s OR organization LIKE %s)'; $args=[$like,$like,$like]; }
-        $sql="SELECT d.*, t.name template_name FROM {$this->docs_table} d LEFT JOIN {$this->templates_table} t ON t.id=d.template_id WHERE $where ORDER BY d.id DESC LIMIT 500";
-        if($args){ $sql=$wpdb->prepare($sql,$args); }
-        $items=$wpdb->get_results($sql);
+        $f = $this->registry_filters();
+        $where = $this->registry_where($f);
+        $per = 100; $paged = max(1, absint($_GET['paged'] ?? 1));
+        $total = (int)$wpdb->get_var("SELECT COUNT(*) FROM {$this->docs_table} d WHERE $where");
+        $items = $wpdb->get_results("SELECT d.*, t.name template_name FROM {$this->docs_table} d LEFT JOIN {$this->templates_table} t ON t.id=d.template_id WHERE $where ORDER BY d.id DESC LIMIT $per OFFSET ".(($paged-1)*$per));
+        $exactIds = [];
+        if ($items && class_exists('ZAU_Exact_Migration')) {
+            $index = ZAU_Exact_Migration::docs_index_table();
+            if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $index)) === $index) {
+                foreach ((array)$wpdb->get_results("SELECT doc_id,user_id FROM {$index} WHERE doc_id IN (".implode(',', array_map(function ($i) { return (int)$i->id; }, $items)).")") as $r) { $exactIds[(int)$r->doc_id] = (int)$r->user_id; }
+            }
+        }
+        $base = admin_url('admin.php?page=zau-cert-registry');
+        $drafts = ($f['status'] === 'draft' || $f['files'] === 'missing') ? $total : 0;
         ?>
         <div class="wrap zau-wrap"><div class="zau-page-head"><div><h1>Реестр документов</h1><p>Проверка QR продолжает работать и после отзыва: на странице будет показан актуальный статус.</p></div></div>
-        <form method="get" class="zau-search"><input type="hidden" name="page" value="zau-cert-registry"><input type="search" name="s" value="<?php echo esc_attr($search); ?>" placeholder="ФИО, номер или организация"><button class="button">Найти</button></form>
+        <?php if (!empty($_GET['msg'])): ?><div class="notice notice-info is-dismissible"><p><?php echo esc_html(rawurldecode(sanitize_text_field(wp_unslash($_GET['msg'])))); ?></p></div><?php endif; ?>
+        <form method="get" class="zau-search"><input type="hidden" name="page" value="zau-cert-registry"><input type="search" name="s" value="<?php echo esc_attr($f['s']); ?>" placeholder="ФИО, номер или организация">
+            <select name="source"><option value="">Все документы</option><option value="exact" <?php selected($f['source'],'exact'); ?>>Из перенесённых заявлений старого сайта</option><option value="new" <?php selected($f['source'],'new'); ?>>Остальные (новый сайт, прежние PDF)</option></select>
+            <select name="status"><option value="">Любой статус</option><option value="draft" <?php selected($f['status'],'draft'); ?>>Черновик</option><option value="active" <?php selected($f['status'],'active'); ?>>Действителен</option><option value="revoked" <?php selected($f['status'],'revoked'); ?>>Отозван</option></select>
+            <select name="files"><option value="">PDF: любой</option><option value="missing" <?php selected($f['files'],'missing'); ?>>PDF нет</option><option value="exists" <?php selected($f['files'],'exists'); ?>>PDF есть</option></select>
+            <button class="button">Найти</button></form>
+        <p>Найдено: <strong><?php echo (int)$total; ?></strong>
+            <?php if ($drafts && current_user_can(self::CAP_MANAGE) && class_exists('ZAU_Bulk_Regeneration')): ?>
+                · <a class="button button-primary" onclick="return confirm('Поставить в очередь формирования PDF все найденные документы без PDF (<?php echo (int)$drafts; ?>)?');" href="<?php echo esc_url(wp_nonce_url(add_query_arg(array_merge(['action'=>'zau_cert_registry_queue'], array_filter($f)), admin_url('admin-post.php')), self::NONCE)); ?>">Сформировать PDF для найденных черновиков</a>
+            <?php endif; ?></p>
         <table class="widefat striped zau-table"><thead><tr><th>ID</th><th>Документ</th><th>ФИО</th><th>Номер</th><th>Ориентация</th><th>Статус</th><th>Файлы</th><th></th></tr></thead><tbody>
         <?php if(!$items):?><tr><td colspan="8">Документы не найдены.</td></tr><?php endif;?>
         <?php foreach($items as $item):$effective_status=$this->document_is_member_exit_revoked($item)?'revoked':$item->record_status;?><tr>
-            <td><?php echo (int)$item->id;?></td><td><?php echo esc_html($item->template_name ?: $item->document_title);?><br><small><?php echo esc_html($item->created_at);?></small></td><td><strong><?php echo esc_html($item->full_name);?></strong><br><small><?php echo esc_html($item->organization);?></small></td><td><?php echo esc_html($item->document_no);?></td><td><?php echo $item->orientation==='portrait'?'Книжная':'Альбомная';?></td>
-            <td><span class="zau-status zau-status-<?php echo esc_attr($effective_status);?>"><?php echo esc_html($this->status_label($effective_status));?></span></td>
+            <td><?php echo (int)$item->id;?></td><td><?php echo esc_html($item->template_name ?: $item->document_title);?><br><small><?php echo esc_html($item->created_at);?></small><?php if(isset($exactIds[(int)$item->id])):?><br><a class="zau-status zau-status-active" style="font-size:11px" href="<?php echo esc_url(admin_url('admin.php?page=zau-exact-audit&person='.(int)$exactIds[(int)$item->id]));?>">со старого сайта · заявление от <?php echo esc_html($item->issue_date);?></a><?php endif;?></td><td><strong><?php echo esc_html($item->full_name);?></strong><br><small><?php echo esc_html($item->organization);?></small></td><td><?php echo esc_html($item->document_no);?></td><td><?php echo $item->orientation==='portrait'?'Книжная':'Альбомная';?></td>
+            <td><span class="zau-status zau-status-<?php echo esc_attr($effective_status);?>"><?php echo esc_html($this->status_label($effective_status));?></span><?php if($effective_status==='draft'&&empty($item->pdf_url)):?><br><small>PDF ещё не нарисован</small><?php endif;?></td>
             <td><?php if($item->pdf_url):?><a target="_blank" rel="noopener" href="<?php echo esc_url($this->secure_document_url($item));?>">PDF</a> · <?php endif;?><a target="_blank" rel="noopener" href="<?php echo esc_url($this->verify_url($item->verify_token));?>">Проверка</a></td>
-            <td class="zau-actions"><?php if(current_user_can(self::CAP_MANAGE)):?><a class="button button-primary" href="<?php echo esc_url(admin_url('admin.php?page=zau-cert-regenerate&id='.(int)$item->id));?>">Пересоздать PDF</a> <?php if($effective_status==='active'):?><a class="button" href="<?php echo esc_url(wp_nonce_url(admin_url('admin-post.php?action=zau_cert_document_action&do=revoke&id='.(int)$item->id),self::NONCE));?>">Отозвать</a><?php elseif($effective_status==='revoked'):?><a class="button" href="<?php echo esc_url(wp_nonce_url(admin_url('admin-post.php?action=zau_cert_document_action&do=restore&id='.(int)$item->id),self::NONCE));?>">Восстановить</a><?php endif;?> <?php if($item->pdf_url||$item->image_url):?><a class="button" onclick="return confirm('Удалить только PDF/JPG, оставив запись, номер, QR и данные заявки?');" href="<?php echo esc_url(wp_nonce_url(admin_url('admin-post.php?action=zau_cert_document_action&do=clear_files&id='.(int)$item->id),self::NONCE));?>">Удалить файлы</a><?php endif;?> <a class="button button-link-delete" onclick="return confirm('Удалить запись и созданные файлы без возможности восстановления из этой строки?');" href="<?php echo esc_url(wp_nonce_url(admin_url('admin-post.php?action=zau_cert_document_action&do=delete&id='.(int)$item->id),self::NONCE));?>">Удалить запись</a><?php else:?>—<?php endif;?></td>
-        </tr><?php endforeach;?></tbody></table></div>
+            <td class="zau-actions"><?php if(current_user_can(self::CAP_MANAGE)):?><a class="button button-primary" href="<?php echo esc_url(admin_url('admin.php?page=zau-cert-regenerate&id='.(int)$item->id));?>"><?php echo empty($item->pdf_url)?'Сформировать PDF':'Пересоздать PDF';?></a> <?php if($effective_status==='active'):?><a class="button" href="<?php echo esc_url(wp_nonce_url(admin_url('admin-post.php?action=zau_cert_document_action&do=revoke&id='.(int)$item->id),self::NONCE));?>">Отозвать</a><?php elseif($effective_status==='revoked'):?><a class="button" href="<?php echo esc_url(wp_nonce_url(admin_url('admin-post.php?action=zau_cert_document_action&do=restore&id='.(int)$item->id),self::NONCE));?>">Восстановить</a><?php endif;?> <?php if($item->pdf_url||$item->image_url):?><a class="button" onclick="return confirm('Удалить только PDF/JPG, оставив запись, номер, QR и данные заявки?');" href="<?php echo esc_url(wp_nonce_url(admin_url('admin-post.php?action=zau_cert_document_action&do=clear_files&id='.(int)$item->id),self::NONCE));?>">Удалить файлы</a><?php endif;?> <a class="button button-link-delete" onclick="return confirm('Удалить запись и созданные файлы без возможности восстановления из этой строки?');" href="<?php echo esc_url(wp_nonce_url(admin_url('admin-post.php?action=zau_cert_document_action&do=delete&id='.(int)$item->id),self::NONCE));?>">Удалить запись</a><?php else:?>—<?php endif;?></td>
+        </tr><?php endforeach;?></tbody></table>
+        <?php $pages = max(1, (int)ceil($total / $per)); if ($pages > 1): ?><p><?php for ($i = 1; $i <= $pages; $i++): if ($i > 3 && $i < $pages - 2 && abs($i - $paged) > 2) { if ($i === 4 || $i === $pages - 3) { echo '… '; } continue; } ?><a class="button<?php echo $i === $paged ? ' button-primary' : ''; ?>" href="<?php echo esc_url(add_query_arg(array_merge(array_filter($f), ['paged'=>$i]), $base)); ?>"><?php echo (int)$i; ?></a> <?php endfor; ?></p><?php endif; ?>
+        </div>
         <?php
+    }
+
+    /** Пересоздать все документы шаблона (после правки шаблона) — фоновой очередью. */
+    public function ajax_template_regen() {
+        $this->require_ajax_cap(self::CAP_MANAGE);
+        check_ajax_referer(self::NONCE, 'nonce');
+        global $wpdb;
+        $id = absint($_POST['template_id'] ?? 0);
+        if (!$id || !$this->get_template($id)) { wp_send_json_error(['message'=>'Шаблон не найден.'], 404); }
+        $ids = $wpdb->get_col($wpdb->prepare("SELECT id FROM {$this->docs_table} WHERE template_id=%d ORDER BY id ASC", $id));
+        if (!$ids) { wp_send_json_error(['message'=>'По этому шаблону ещё нет документов.'], 400); }
+        if (!class_exists('ZAU_Bulk_Regeneration')) { wp_send_json_error(['message'=>'Модуль массового пересоздания не загружен.'], 500); }
+        $job = ZAU_Bulk_Regeneration::instance()->create_job_for_documents($ids, ['update_number'=>0, 'keep_old_files'=>0, 'skip_without_signature'=>0, 'delay_ms'=>100, 'max_retries'=>2, 'server'=>1]);
+        if (!$job) { wp_send_json_error(['message'=>'Не удалось создать очередь.'], 500); }
+        $this->log('template_regen_queued', 'template', $id, count($ids) . ' documents, job ' . $job);
+        wp_send_json_success(['job_id'=>$job, 'count'=>count($ids), 'job_url'=>admin_url('admin.php?page=zau-cert-bulk-regenerate&job=' . $job)]);
+    }
+
+    public function registry_queue() {
+        $this->require_cap(self::CAP_MANAGE);
+        check_admin_referer(self::NONCE);
+        global $wpdb;
+        $f = $this->registry_filters();
+        $where = $this->registry_where($f) . " AND (d.pdf_url IS NULL OR d.pdf_url='') AND d.template_id>0";
+        $ids = $wpdb->get_col("SELECT d.id FROM {$this->docs_table} d WHERE $where ORDER BY d.id ASC LIMIT 100000");
+        $job = ($ids && class_exists('ZAU_Bulk_Regeneration')) ? ZAU_Bulk_Regeneration::instance()->create_job_for_documents($ids, ['update_number'=>0, 'keep_old_files'=>0, 'skip_without_signature'=>0, 'delay_ms'=>100, 'max_retries'=>2, 'server'=>1]) : 0;
+        if (!$job) { wp_safe_redirect(add_query_arg(array_merge(['page'=>'zau-cert-registry', 'msg'=>rawurlencode('Черновиков без PDF по этому фильтру нет.')], array_filter($f)), admin_url('admin.php'))); exit; }
+        wp_safe_redirect(admin_url('admin.php?page=zau-cert-bulk-regenerate&job=' . (int)$job));
+        exit;
     }
 
     public function page_regenerate() {
@@ -993,20 +1137,24 @@ final class ZAU_Certificate_PDF_Generator {
     public function ajax_prepare_regeneration() {
         $this->require_ajax_cap(self::CAP_MANAGE);
         check_ajax_referer(self::NONCE, 'nonce');
-        global $wpdb;
-        $id = absint($_POST['document_id'] ?? 0);
-        $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$this->docs_table} WHERE id=%d", $id));
-        if (!$row) { wp_send_json_error(['message'=>'Документ не найден.'], 404); }
+        $payload = $this->regeneration_payload(absint($_POST['document_id'] ?? 0), absint($_POST['target_template_id'] ?? 0), !isset($_POST['update_number']) || absint($_POST['update_number']) === 1);
+        if (is_wp_error($payload)) { wp_send_json_error(['message'=>$payload->get_error_message()], 404); }
+        wp_send_json_success($payload);
+    }
 
-        $target_template_id = absint($_POST['target_template_id'] ?? 0);
+    /** Данные для перерисовки документа (браузером или сервером). */
+    public function regeneration_payload($id, $target_template_id = 0, $apply_current_number = true) {
+        global $wpdb;
+        $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$this->docs_table} WHERE id=%d", (int)$id));
+        if (!$row) { return new WP_Error('not_found', 'Документ не найден.'); }
+        $target_template_id = absint($target_template_id);
         $template_id = $target_template_id ?: (int)$row->template_id;
         $tpl = $this->get_template($template_id);
         if (!$tpl) {
-            wp_send_json_error(['message'=>$target_template_id ? 'Выбранный новый шаблон удалён или недоступен.' : 'У документа нет доступного шаблона. Выберите целевой шаблон для массового пересоздания.'], 404);
+            return new WP_Error('no_template', $target_template_id ? 'Выбранный новый шаблон удалён или недоступен.' : 'У документа нет доступного шаблона. Выберите целевой шаблон для массового пересоздания.');
         }
 
         $old_number = (string)$row->document_no;
-        $apply_current_number = !isset($_POST['update_number']) || absint($_POST['update_number']) === 1;
         if ($apply_current_number) {
             $new_number = $this->format_document_number($tpl, (int)$row->id);
             if ($new_number !== '') { $row->document_no = $new_number; }
@@ -1055,7 +1203,7 @@ final class ZAU_Certificate_PDF_Generator {
             'stamp_url'=>$this->normalize_upload_asset_url($stamp_url),
             'verify_url'=>$this->verify_url($row->verify_token),
         ]);
-        wp_send_json_success([
+        return ([
             'id'=>(int)$row->id,
             'template_id'=>(int)$tpl->id,
             'target_template_applied'=>$target_template_id ? 1 : 0,
@@ -1281,6 +1429,83 @@ final class ZAU_Certificate_PDF_Generator {
 
 }
 
+if (!function_exists('zau_fputcsv')) {
+    /**
+     * fputcsv() с явными параметрами: в PHP 8.4 вызов без $escape выводит
+     * предупреждение Deprecated прямо в скачиваемый CSV и портит файл.
+     */
+    function zau_fputcsv($handle, array $fields, $separator = ',') {
+        return fputcsv($handle, $fields, $separator, '"', '\\');
+    }
+}
+
+if (!function_exists('zau_admin_hub_nav')) {
+    /**
+     * Shared tab strip for the consolidated admin screens ("Импорт и
+     * перенос данных", "Пользователи и доступ", "Оформление и данные").
+     * Each merged tool keeps its own page callback and URL — this just
+     * prints a common WordPress nav-tab bar above the tool's own content
+     * so switching between them feels like one screen instead of a long
+     * flat submenu.
+     */
+    function zau_admin_hub_nav($group) {
+        $groups = [
+            'import' => [
+                'title' => 'Импорт и перенос данных',
+                'tabs' => [
+                    'zau-exact-migration' => 'Точный перенос 1:1',
+                    'zau-exact-audit' => 'Проверка ФИО и подписей',
+                    'zau-exact-regen' => 'Пересоздание и активация',
+                    'zau-universal-import' => 'Импорт аккаунтов',
+                    'zau-remote-bridge-import' => 'Перенос со старого сайта',
+                    'zau-legacy-migration' => 'Перенос старых данных (WPForms)',
+                    'zau-remote-profile-repair' => 'Исправить профили',
+                    'zau-union-org-audit' => 'Проверка организаций',
+                    'zau-cert-import' => 'Массовый импорт сертификатов',
+                ],
+            ],
+            'users' => [
+                'title' => 'Пользователи и доступ',
+                'tabs' => [
+                    'zau-union-members' => 'Участники и доступ',
+                    'zau-union-submissions' => 'Заявки участников',
+                    'zau-union-member-statuses' => 'Статусы и одобрение',
+                    'zau-union-login-history' => 'История входов',
+                ],
+            ],
+            'design' => [
+                'title' => 'Оформление и данные',
+                'tabs' => [
+                    'zau-union-settings' => 'Вход, PIN и дизайн',
+                    'zau-union-forms' => 'Формы регистрации',
+                    'zau-union-organizations' => 'Организации и БИН',
+                    'zau-union-branches' => 'Филиалы и реквизиты',
+                ],
+                'links' => [
+                    'edit.php?post_type=zau_union_info' => 'Материалы',
+                    'edit.php?post_type=zau_union_benefit' => 'Акции и скидки',
+                    'edit.php?post_type=zau_union_tab' => 'Вкладки кабинета',
+                ],
+            ],
+        ];
+        if (empty($groups[$group])) { return; }
+        $g = $groups[$group];
+        $current = sanitize_key((string) ($_GET['page'] ?? ''));
+        $ajaxTabs = in_array($group, ['users', 'design'], true);
+        echo '<h1 class="zau-hub-title">' . esc_html($g['title']) . '</h1>';
+        echo '<h2 class="nav-tab-wrapper zau-hub-tabs"' . ($ajaxTabs ? ' data-zau-admin-tabs="1"' : '') . '>';
+        foreach ($g['tabs'] as $slug => $label) {
+            $active = $current === $slug ? ' nav-tab-active' : '';
+            $attr = $ajaxTabs ? ' data-zau-tab-slug="' . esc_attr($slug) . '"' : '';
+            echo '<a class="nav-tab' . esc_attr($active) . '"' . $attr . ' href="' . esc_url(admin_url('admin.php?page=' . $slug)) . '">' . esc_html($label) . '</a>';
+        }
+        foreach ((array) ($g['links'] ?? []) as $path => $label) {
+            echo '<a class="nav-tab" href="' . esc_url(admin_url($path)) . '">' . esc_html($label) . '</a>';
+        }
+        echo '</h2>';
+    }
+}
+
 require_once __DIR__ . '/includes/class-zau-union-module.php';
 require_once __DIR__ . '/includes/class-zau-legacy-migration.php';
 require_once __DIR__ . '/includes/class-zau-bulk-regeneration.php';
@@ -1289,6 +1514,8 @@ require_once __DIR__ . '/includes/class-zau-universal-import.php';
 require_once __DIR__ . '/includes/class-zau-remote-smart-dedup.php';
 require_once __DIR__ . '/includes/class-zau-remote-bridge-import.php';
 require_once __DIR__ . '/includes/class-zau-remote-profile-repair.php';
+require_once __DIR__ . '/includes/class-zau-server-render.php';
+require_once __DIR__ . '/includes/class-zau-exact-migration.php';
 require_once __DIR__ . '/includes/class-zau-elementor.php';
 ZAU_Union_Elementor::init();
 

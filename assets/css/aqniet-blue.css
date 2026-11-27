@@ -96,14 +96,14 @@
   box-shadow:0 10px 22px rgba(21,101,192,.24);
 }
 .zau-secondary-button,.zau-registry-doc-button{
-  background:var(--zau-btn2-bg,#fff);
-  color:var(--zau-btn2-color,var(--zau-brand))!important;
-  border:1px solid var(--zau-btn2-border,#B8D2F3);
-  box-shadow:none;
+  background:#fff!important;
+  color:var(--zau-brand)!important;
+  border:1px solid #B8D2F3!important;
+  box-shadow:none!important;
 }
-.zau-secondary-button:hover,.zau-secondary-button:focus,.zau-registry-doc-button:hover,.zau-registry-doc-button:focus{
-  background:var(--zau-btn2-bg-hover,var(--zau-brand-soft));
-  color:var(--zau-btn2-color-hover,var(--zau-brand-dark))!important;
+.zau-secondary-button:hover,.zau-registry-doc-button:hover{
+  background:var(--zau-brand-soft)!important;
+  color:var(--zau-brand-dark)!important;
 }
 .zau-link-button{color:var(--zau-brand);font-weight:700}
 .zau-union-panel input,
@@ -201,10 +201,11 @@
 .zau-auth-tab{color:#475467;border-radius:10px}
 .zau-auth-tab.is-active{background:var(--zau-brand);color:#fff;box-shadow:0 5px 15px rgba(21,101,192,.2)}
 .zau-auth-method-note,.zau-auth-login-help,.zau-pin-reset{
-  background:var(--zau-brand-faint);
-  border-color:#D5E5F8;
-  color:var(--zau-muted);
+  background:var(--zau-brand-faint)!important;
+  border-color:#D5E5F8!important;
+  color:var(--zau-muted)!important;
 }
+.zau-auth .zau-auth-submit,.zau-auth-method .zau-union-button{background:var(--zau-brand)!important}
 .zau-auth-sent-note{background:var(--zau-success-soft);color:var(--zau-success)}
 
 /* Registration form */
@@ -307,7 +308,7 @@
 .zau-aqniet-step-title h3{margin:0;font-size:21px;color:var(--zau-ink)}
 .zau-aqniet-step-nav{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:20px}
 .zau-aqniet-step-nav button{min-width:140px}
-.zau-aqniet-step-nav .zau-aqniet-prev{background:var(--zau-btn2-bg,#fff);color:var(--zau-btn2-color,var(--zau-brand))!important;border-color:var(--zau-btn2-border,#B8D2F3);box-shadow:none}
+.zau-aqniet-step-nav .zau-aqniet-prev{background:#fff!important;color:var(--zau-brand)!important;border-color:#B8D2F3!important;box-shadow:none!important}
 .zau-aqniet-step-form.is-step-ready>.zau-form-actions{display:none}
 .zau-aqniet-step-form.is-step-ready.is-last-step>.zau-form-actions{display:flex}
 
@@ -564,28 +565,22 @@
     flex:1 0 68px;
     min-width:68px;
     min-height:58px;
-    padding:29px 5px 5px;
+    padding:8px 5px 5px;
     font-size:10px;
     line-height:1.05;
     text-align:center;
-    background:transparent;
-    color:var(--zau-nav-color,#667085);
-    box-shadow:none;
+    background:transparent!important;
+    color:#667085!important;
+    box-shadow:none!important;
   }
-  .zau-aqniet-cabinet.has-mobile-bottom-nav .zau-cabinet-nav a::before{
-    position:absolute;top:6px;left:50%;transform:translateX(-50%);
-    display:grid;place-items:center;width:24px;height:24px;
-    color:currentColor;font-size:19px;font-weight:700;
-  }
-  .zau-aqniet-cabinet .zau-cabinet-nav a[data-zau-tab="home"]::before{content:"⌂"}
-  .zau-aqniet-cabinet .zau-cabinet-nav a[data-zau-tab="documents"]::before{content:"▤"}
-  .zau-aqniet-cabinet .zau-cabinet-nav a[data-zau-tab="submissions"]::before{content:"✓"}
-  .zau-aqniet-cabinet .zau-cabinet-nav a[data-zau-tab="members"]::before{content:"♙"}
-  .zau-aqniet-cabinet .zau-cabinet-nav a[data-zau-tab="registry"]::before{content:"☷"}
-  .zau-aqniet-cabinet .zau-cabinet-nav a[data-zau-tab="info"]::before{content:"i"}
-  .zau-aqniet-cabinet .zau-cabinet-nav a[data-zau-tab="logins"]::before{content:"↻"}
+  /* Значки этих вкладок теперь рисует span.zau-cabinet-nav-icon (см.
+     union-public.css) — настраивается через Elementor. Старый набор
+     ::before-иконок ниже удалён 2.27.1: он рисовался поверх нового
+     значка независимо от него, отсюда «задвоенные» иконки на телефоне
+     ровно у тех вкладок, что были в этом списке (Карточка и Акции в
+     него не входили и поэтому не дублировались). */
   .zau-aqniet-cabinet.has-mobile-bottom-nav .zau-cabinet-nav a.is-active,
-  .zau-aqniet-cabinet.has-mobile-bottom-nav .zau-cabinet-nav a[aria-selected="true"]{color:var(--zau-nav-active-color,var(--zau-brand))}
+  .zau-aqniet-cabinet.has-mobile-bottom-nav .zau-cabinet-nav a[aria-selected="true"]{color:var(--zau-brand)!important}
   .zau-aqniet-cabinet.has-mobile-bottom-nav .zau-cabinet-nav a.is-active::after{
     content:"";position:absolute;top:2px;left:50%;transform:translateX(-50%);width:28px;height:3px;border-radius:999px;background:var(--zau-brand)
   }
@@ -635,3 +630,6 @@
 
 /* 2.17.2 — акции: админ-предпросмотр и диагностика */
 .zau-benefit-admin-preview{display:grid;gap:3px;margin:0 0 12px;padding:10px 12px;border:1px solid #f0c36d;border-radius:12px;background:#fff8e8;color:#7a4b00;font-size:13px}.zau-benefit-admin-preview strong{font-size:13px}.zau-benefit-admin-preview span{line-height:1.35}.zau-benefit-diagnostics{margin-top:14px;padding:16px;border:1px solid #f0c36d;border-radius:14px;background:#fffaf0;color:#5f430d}.zau-benefit-diagnostics ul{margin:10px 0 0 20px}.zau-benefit-diagnostics li{margin:6px 0}.zau-benefit-diagnostics p{margin:10px 0 0}
+
+/* 2.24 — управляемое соотношение сторон изображения акции */
+.zau-benefit-image.zau-benefit-ratio-1-1{aspect-ratio:1/1}.zau-benefit-image.zau-benefit-ratio-4-3{aspect-ratio:4/3}.zau-benefit-image.zau-benefit-ratio-16-9{aspect-ratio:16/9}.zau-benefit-image[class*="zau-benefit-ratio-"] img{height:100%}

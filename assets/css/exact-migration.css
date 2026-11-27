@@ -1,0 +1,32 @@
+.zau-exact-principles ol{margin-left:18px}.zau-exact-principles li{margin-bottom:6px}
+.zau-exact-summary{border-radius:12px;padding:14px 16px;margin:12px 0;display:flex;flex-direction:column;gap:4px}
+.zau-exact-summary.is-ok{background:#ecfdf3;color:#067647;border:1px solid #abefc6}
+.zau-exact-summary.is-bad{background:#fef3f2;color:#b42318;border:1px solid #fecdca}
+.zau-exact-summary strong{font-size:16px}
+.zau-exact-inline{display:inline-flex;gap:6px;align-items:center;margin:2px 6px 2px 0}
+.zau-exact-tabs .button{margin-bottom:6px}
+.zau-exact-legend{list-style:disc;margin-left:20px}
+.zau-audit-filter{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:12px 0}
+.zau-audit-filter input[type=search]{min-width:220px}
+.zau-audit-table td{vertical-align:top}
+.zau-audit-table tr.is-diff td{background:#fffbfa}
+.zau-audit-badge{display:inline-block;margin-top:4px;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600}
+.zau-audit-badge.is-ok{background:#ecfdf3;color:#067647}
+.zau-audit-badge.is-bad{background:#fef3f2;color:#b42318}
+.zau-audit-badge.is-none{background:#f2f4f7;color:#475467}
+.zau-audit-sig{display:block;max-width:160px;max-height:70px;background:#fff;border:1px solid #e4e7ec;border-radius:6px;padding:2px}
+.zau-audit-nosig{color:#98a2b3}
+.zau-audit-pages .button{margin:2px}
+.zau-person-checks{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.zau-person-checks li{font-size:14px}
+.zau-exact-wrap td small{color:#667085;margin-right:6px}
+
+/* Массовое исправление ФИО */
+.zau-namefix-steps { margin-left: 1.4em; }
+.zau-namefix-steps li { margin: 0 0 10px; line-height: 2.2; }
+.zau-namefix-steps label { margin-right: 12px; white-space: nowrap; }
+.zau-namefix-plan { margin-top: 6px; padding: 6px 8px; border-left: 4px solid #999; background: #f6f7f7; }
+.zau-namefix-plan.is-strong { border-color: #d63638; background: #fcf0f1; }
+.zau-namefix-plan.is-plain { border-color: #dba617; background: #fcf9e8; }
+.zau-namefix-plan.is-review { border-color: #2271b1; background: #f0f6fc; }
+.zau-namefix-plan.is-done { border-color: #00a32a; background: #edfaef; }

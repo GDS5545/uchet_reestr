@@ -82,7 +82,7 @@ final class ZAU_Remote_Bridge_Import {
 
     public function admin_menu() {
         add_submenu_page(
-            'zau-certificates',
+            null,
             'Перенос со старого сайта',
             'Перенос старого сайта',
             ZAU_Certificate_PDF_Generator::CAP_MANAGE,
@@ -470,14 +470,14 @@ final class ZAU_Remote_Bridge_Import {
         header('Content-Disposition: attachment; filename="zau-smart-import-report-'.wp_date('Y-m-d-H-i').'.csv"');
         echo "\xEF\xBB\xBF";
         $out=fopen('php://output','w');
-        fputcsv($out,['Тип','Старый User ID','Старый Entry ID','Форма','Дата','Решение','Причина','Сила совпадения','ФИО','ИИН','Email','Телефон','Новый User ID','Новая заявка ID'],';');
+        zau_fputcsv($out,['Тип','Старый User ID','Старый Entry ID','Форма','Дата','Решение','Причина','Сила совпадения','ФИО','ИИН','Email','Телефон','Новый User ID','Новая заявка ID'],';');
         $offset=0;
         do {
             $rows=ZAU_Remote_Smart_Dedup::instance()->report_rows($token,$offset,1000);
             foreach ($rows as $row) {
                 $canonical=json_decode((string)$row['canonical_json'],true);
                 if (!is_array($canonical)) $canonical=[];
-                fputcsv($out,[
+                zau_fputcsv($out,[
                     $row['record_type'],$row['legacy_user_id'],$row['legacy_entry_id'],$row['form_title'],$row['record_at'],
                     $row['decision'],$row['message'] ?: $row['person_message'],$row['identity_strength'],
                     $canonical['full_name'] ?? '',$this->mask_iin($canonical['iin'] ?? ''),$this->mask_email($canonical['email'] ?? ''),$this->mask_phone($canonical['phone'] ?? ''),
@@ -687,8 +687,8 @@ final class ZAU_Remote_Bridge_Import {
         header('Content-Disposition: attachment; filename="' . sanitize_file_name($prefix . '-' . wp_date('Y-m-d-H-i') . '.csv') . '"');
         echo "\xEF\xBB\xBF";
         $out = fopen('php://output', 'w');
-        fputcsv($out, $headers, ';');
-        foreach ($rows as $row) { fputcsv($out, call_user_func($mapper, $row), ';'); }
+        zau_fputcsv($out, $headers, ';');
+        foreach ($rows as $row) { zau_fputcsv($out, call_user_func($mapper, $row), ';'); }
         fclose($out); exit;
     }
 
@@ -699,7 +699,9 @@ final class ZAU_Remote_Bridge_Import {
         $pdfJob=(array)get_option(self::PDF_JOB_OPT,[]);
         ?>
         <div class="wrap zau-remote-wrap">
+            <?php zau_admin_hub_nav('import'); ?>
             <h1>Перенос со старого сайта — ФИО + email и точная связь заявлений</h1>
+            <div class="notice notice-error inline"><p><strong>Устаревший инструмент.</strong> Он объединяет людей по ФИО и email и собирает профиль из всех заявлений аккаунта — из-за этого в кабинеты попадали чужие данные. Используйте <a href="<?php echo esc_url(admin_url('admin.php?page=zau-exact-migration')); ?>">«Точный перенос 1:1»</a>.</p></div>
             <?php if (!empty($_GET['saved'])): ?><div class="notice notice-success is-dismissible"><p>Настройки подключения сохранены.</p></div><?php endif; ?>
             <div class="notice notice-warning inline"><p><strong>Перед настоящим переносом сделайте резервные копии обеих баз и каталогов uploads.</strong> Сначала выполните полный пробный анализ и проверьте строки «требуется проверка».</p></div>
 
