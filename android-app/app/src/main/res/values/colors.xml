@@ -2,5 +2,5 @@
 <resources>
     <color name="status_bar">#1565C0</color>
     <color name="navigation_bar">#FFFFFF</color>
-    <color name="ic_launcher_background">#1565C0</color>
+    <color name="ic_launcher_background">#FFFFFF</color>
 </resources>
