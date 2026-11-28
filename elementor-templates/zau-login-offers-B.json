@@ -1,0 +1,546 @@
+{
+ "version": "0.4",
+ "title": "ZAU — вход: Б — баннеры по бокам",
+ "type": "page",
+ "content": [
+  {
+   "id": "d411fa6",
+   "elType": "container",
+   "isInner": false,
+   "settings": {
+    "content_width": "full",
+    "padding": {
+     "unit": "px",
+     "top": "0",
+     "right": "0",
+     "bottom": "0",
+     "left": "0",
+     "isLinked": true
+    }
+   },
+   "elements": [
+    {
+     "id": "2c17b8e",
+     "elType": "widget",
+     "widgetType": "zau-union-header",
+     "settings": {
+      "logo_source": "theme",
+      "menu": "",
+      "show_lang": "yes",
+      "lang_text": "Қазақша",
+      "show_button": "yes",
+      "button_text": "Войти",
+      "button_url": "#zau-login",
+      "sticky": "yes",
+      "items": [
+       {
+        "_id": "91d26ab",
+        "title": "Главная",
+        "url": "/"
+       },
+       {
+        "_id": "4a829a9",
+        "title": "Акции и скидки",
+        "url": "#zau-offers"
+       },
+       {
+        "_id": "5249f51",
+        "title": "Новости",
+        "url": "#zau-news"
+       }
+      ]
+     },
+     "elements": []
+    }
+   ]
+  },
+  {
+   "id": "cc589f8",
+   "elType": "container",
+   "isInner": false,
+   "settings": {
+    "content_width": "boxed",
+    "boxed_width": {
+     "unit": "px",
+     "size": 1240,
+     "sizes": []
+    },
+    "flex_direction": "row",
+    "flex_direction_tablet": "column",
+    "flex_direction_mobile": "column",
+    "flex_gap": {
+     "column": "24",
+     "row": "24",
+     "isLinked": true,
+     "unit": "px",
+     "size": 24
+    },
+    "flex_align_items": "flex-start",
+    "padding": {
+     "unit": "px",
+     "top": "32",
+     "right": "16",
+     "bottom": "32",
+     "left": "16",
+     "isLinked": false
+    },
+    "padding_mobile": {
+     "unit": "px",
+     "top": "16",
+     "right": "16",
+     "bottom": "16",
+     "left": "16",
+     "isLinked": true
+    }
+   },
+   "elements": [
+    {
+     "id": "1debc26",
+     "elType": "container",
+     "isInner": true,
+     "settings": {
+      "flex_direction": "column",
+      "flex_gap": {
+       "column": "14",
+       "row": "14",
+       "isLinked": true,
+       "unit": "px",
+       "size": 14
+      },
+      "content_width": "full",
+      "width": {
+       "unit": "%",
+       "size": 23,
+       "sizes": []
+      },
+      "width_tablet": {
+       "unit": "%",
+       "size": 100,
+       "sizes": []
+      },
+      "width_mobile": {
+       "unit": "%",
+       "size": 100,
+       "sizes": []
+      },
+      "flex_justify_content": "space-between",
+      "background_background": "gradient",
+      "background_color": "#1565C0",
+      "background_color_b": "#0E9AA7",
+      "background_gradient_angle": {
+       "unit": "deg",
+       "size": 160,
+       "sizes": []
+      },
+      "border_radius": {
+       "unit": "px",
+       "top": "18",
+       "right": "18",
+       "bottom": "18",
+       "left": "18",
+       "isLinked": true
+      },
+      "padding": {
+       "unit": "px",
+       "top": "24",
+       "right": "24",
+       "bottom": "24",
+       "left": "24",
+       "isLinked": true
+      },
+      "min_height": {
+       "unit": "px",
+       "size": 420,
+       "sizes": []
+      },
+      "min_height_mobile": {
+       "unit": "px",
+       "size": 0,
+       "sizes": []
+      }
+     },
+     "elements": [
+      {
+       "id": "d98065e",
+       "elType": "widget",
+       "widgetType": "heading",
+       "settings": {
+        "title": "Членство со скидками",
+        "header_size": "h2",
+        "title_color": "#FFFFFF",
+        "typography_typography": "custom",
+        "typography_font_size": {
+         "unit": "px",
+         "size": 24,
+         "sizes": []
+        },
+        "typography_font_weight": "800"
+       },
+       "elements": []
+      },
+      {
+       "id": "5751f75",
+       "elType": "widget",
+       "widgetType": "text-editor",
+       "settings": {
+        "editor": "Клиники, санатории, аптеки: партнёры профсоюза",
+        "text_color": "#FFFFFF",
+        "typography_typography": "custom",
+        "typography_font_size": {
+         "unit": "px",
+         "size": 15,
+         "sizes": []
+        }
+       },
+       "elements": []
+      },
+      {
+       "id": "143a5f6",
+       "elType": "widget",
+       "widgetType": "button",
+       "settings": {
+        "text": "Смотреть акции",
+        "link": {
+         "url": "#zau-offers",
+         "is_external": "",
+         "nofollow": ""
+        },
+        "button_background_color": "#FFFFFF",
+        "background_color": "#FFFFFF",
+        "button_text_color": "#0D47A1",
+        "border_radius": {
+         "unit": "px",
+         "top": "12",
+         "right": "12",
+         "bottom": "12",
+         "left": "12",
+         "isLinked": true
+        },
+        "typography_typography": "custom",
+        "typography_font_weight": "700"
+       },
+       "elements": []
+      }
+     ]
+    },
+    {
+     "id": "3b1939a",
+     "elType": "container",
+     "isInner": true,
+     "settings": {
+      "flex_direction": "column",
+      "flex_gap": {
+       "column": "14",
+       "row": "14",
+       "isLinked": true,
+       "unit": "px",
+       "size": 14
+      },
+      "content_width": "full",
+      "width": {
+       "unit": "%",
+       "size": 46,
+       "sizes": []
+      },
+      "width_tablet": {
+       "unit": "%",
+       "size": 100,
+       "sizes": []
+      },
+      "width_mobile": {
+       "unit": "%",
+       "size": 100,
+       "sizes": []
+      },
+      "_flex_order_mobile": "start",
+      "_flex_order_tablet": "start"
+     },
+     "elements": [
+      {
+       "id": "7b0bc8d",
+       "elType": "widget",
+       "widgetType": "zau-union-portal",
+       "settings": {
+        "_element_id": "zau-login",
+        "default_flow": "choice",
+        "show_start_choice": "yes",
+        "show_flow_tabs": "yes",
+        "show_help": "yes",
+        "mobile_steps": "yes"
+       },
+       "elements": []
+      }
+     ]
+    },
+    {
+     "id": "cdd7f9f",
+     "elType": "container",
+     "isInner": true,
+     "settings": {
+      "flex_direction": "column",
+      "flex_gap": {
+       "column": "14",
+       "row": "14",
+       "isLinked": true,
+       "unit": "px",
+       "size": 14
+      },
+      "content_width": "full",
+      "width": {
+       "unit": "%",
+       "size": 23,
+       "sizes": []
+      },
+      "width_tablet": {
+       "unit": "%",
+       "size": 100,
+       "sizes": []
+      },
+      "width_mobile": {
+       "unit": "%",
+       "size": 100,
+       "sizes": []
+      },
+      "flex_justify_content": "space-between",
+      "background_background": "gradient",
+      "background_color": "#0E9AA7",
+      "background_color_b": "#0B6F79",
+      "background_gradient_angle": {
+       "unit": "deg",
+       "size": 160,
+       "sizes": []
+      },
+      "border_radius": {
+       "unit": "px",
+       "top": "18",
+       "right": "18",
+       "bottom": "18",
+       "left": "18",
+       "isLinked": true
+      },
+      "padding": {
+       "unit": "px",
+       "top": "24",
+       "right": "24",
+       "bottom": "24",
+       "left": "24",
+       "isLinked": true
+      },
+      "min_height": {
+       "unit": "px",
+       "size": 420,
+       "sizes": []
+      },
+      "min_height_mobile": {
+       "unit": "px",
+       "size": 0,
+       "sizes": []
+      }
+     },
+     "elements": [
+      {
+       "id": "9b4ddbe",
+       "elType": "widget",
+       "widgetType": "heading",
+       "settings": {
+        "title": "Вступите за 5 минут",
+        "header_size": "h2",
+        "title_color": "#FFFFFF",
+        "typography_typography": "custom",
+        "typography_font_size": {
+         "unit": "px",
+         "size": 24,
+         "sizes": []
+        },
+        "typography_font_weight": "800"
+       },
+       "elements": []
+      },
+      {
+       "id": "45cf642",
+       "elType": "widget",
+       "widgetType": "text-editor",
+       "settings": {
+        "editor": "Анкета, подпись на экране и документы в PDF",
+        "text_color": "#FFFFFF",
+        "typography_typography": "custom",
+        "typography_font_size": {
+         "unit": "px",
+         "size": 15,
+         "sizes": []
+        }
+       },
+       "elements": []
+      },
+      {
+       "id": "b0c3a4a",
+       "elType": "widget",
+       "widgetType": "button",
+       "settings": {
+        "text": "Как это работает",
+        "link": {
+         "url": "#zau-login",
+         "is_external": "",
+         "nofollow": ""
+        },
+        "button_background_color": "#FFFFFF",
+        "background_color": "#FFFFFF",
+        "button_text_color": "#0B6F79",
+        "border_radius": {
+         "unit": "px",
+         "top": "12",
+         "right": "12",
+         "bottom": "12",
+         "left": "12",
+         "isLinked": true
+        },
+        "typography_typography": "custom",
+        "typography_font_weight": "700"
+       },
+       "elements": []
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ff30499",
+   "elType": "container",
+   "isInner": false,
+   "settings": {
+    "content_width": "boxed",
+    "boxed_width": {
+     "unit": "px",
+     "size": 1240,
+     "sizes": []
+    },
+    "flex_direction": "row",
+    "flex_direction_tablet": "column",
+    "flex_direction_mobile": "column",
+    "flex_gap": {
+     "column": "24",
+     "row": "24",
+     "isLinked": true,
+     "unit": "px",
+     "size": 24
+    },
+    "flex_align_items": "flex-start",
+    "padding": {
+     "unit": "px",
+     "top": "0",
+     "right": "16",
+     "bottom": "32",
+     "left": "16",
+     "isLinked": false
+    },
+    "padding_mobile": {
+     "unit": "px",
+     "top": "16",
+     "right": "16",
+     "bottom": "16",
+     "left": "16",
+     "isLinked": true
+    }
+   },
+   "elements": [
+    {
+     "id": "f03e791",
+     "elType": "container",
+     "isInner": true,
+     "settings": {
+      "flex_direction": "column",
+      "flex_gap": {
+       "column": "14",
+       "row": "14",
+       "isLinked": true,
+       "unit": "px",
+       "size": 14
+      },
+      "content_width": "full",
+      "width": {
+       "unit": "%",
+       "size": 64,
+       "sizes": []
+      },
+      "width_tablet": {
+       "unit": "%",
+       "size": 100,
+       "sizes": []
+      },
+      "width_mobile": {
+       "unit": "%",
+       "size": 100,
+       "sizes": []
+      }
+     },
+     "elements": [
+      {
+       "id": "d0a9f94",
+       "elType": "widget",
+       "widgetType": "zau-union-public-benefits",
+       "settings": {
+        "_element_id": "zau-offers",
+        "title": "Акции и скидки",
+        "limit": 3,
+        "excerpt_words": 18,
+        "guest_url": "#zau-login",
+        "zau_ts_columns": "3",
+        "zau_ts_columns_tablet": "2",
+        "zau_ts_columns_mobile": "1"
+       },
+       "elements": []
+      }
+     ]
+    },
+    {
+     "id": "17f8499",
+     "elType": "container",
+     "isInner": true,
+     "settings": {
+      "flex_direction": "column",
+      "flex_gap": {
+       "column": "14",
+       "row": "14",
+       "isLinked": true,
+       "unit": "px",
+       "size": 14
+      },
+      "content_width": "full",
+      "width": {
+       "unit": "%",
+       "size": 30,
+       "sizes": []
+      },
+      "width_tablet": {
+       "unit": "%",
+       "size": 100,
+       "sizes": []
+      },
+      "width_mobile": {
+       "unit": "%",
+       "size": 100,
+       "sizes": []
+      }
+     },
+     "elements": [
+      {
+       "id": "4c0f87f",
+       "elType": "widget",
+       "widgetType": "zau-union-public-news",
+       "settings": {
+        "_element_id": "zau-news",
+        "title": "Новости профсоюза",
+        "source": "both",
+        "limit": 3,
+        "gate": "yes",
+        "guest_url": "#zau-login"
+       },
+       "elements": []
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "page_settings": []
+}

@@ -50,6 +50,7 @@ final class ZAU_Union_Module {
         add_filter('manage_zau_union_tab_posts_columns', [$this, 'cabinet_tab_columns']);
         add_action('manage_zau_union_tab_posts_custom_column', [$this, 'cabinet_tab_column_content'], 10, 2);
         add_action('wp_enqueue_scripts', [$this, 'public_assets']);
+        add_filter('do_shortcode_tag', [$this, 'enqueue_assets_for_shortcode'], 10, 2);
         add_filter('show_admin_bar', [$this, 'filter_admin_bar']);
         add_action('admin_init', [$this, 'restrict_wp_admin'], 1);
         add_filter('login_redirect', [$this, 'filter_wordpress_login_redirect'], 20, 3);
@@ -825,6 +826,7 @@ final class ZAU_Union_Module {
             'bin_api_region_path'=>'region',
             'design_primary'=>'#1565C0',
             'design_mobile_steps'=>1,
+            'assets_everywhere'=>0,
             'design_mobile_bottom_nav'=>1,
             'design_quick_actions'=>1,
             'design_document_search'=>1,
@@ -947,7 +949,49 @@ final class ZAU_Union_Module {
         return $types;
     }
 
+    /**
+     * Стили и скрипты плагина регистрируются на каждой странице, но подключаются только там, где они нужны:
+     * на страницах с шорткодами/виджетами ZAU и на служебных страницах из настроек. Если блок ZAU появился
+     * в неожиданном месте (шапка, подвал, всплывающее окно), файлы подключаются в момент его вывода.
+     */
     public function public_assets() {
+        $this->register_public_assets();
+        $settings = $this->settings();
+        if (!empty($settings['assets_everywhere']) || apply_filters('zau_union_load_assets_everywhere', false) || $this->request_needs_public_assets($settings)) {
+            $this->enqueue_public_assets();
+        }
+    }
+
+    public function enqueue_assets_for_shortcode($output, $tag) {
+        if (strpos((string)$tag, 'zau_') === 0) { $this->enqueue_public_assets(); }
+        return $output;
+    }
+
+    public function enqueue_public_assets() {
+        wp_enqueue_style('zau-union-public');
+        wp_enqueue_style('zau-aqniet-blue');
+        wp_enqueue_script('zau-union-qrcode');
+        wp_enqueue_script('zau-union-public');
+        wp_enqueue_script('zau-aqniet-blue');
+    }
+
+    private function request_needs_public_assets($settings) {
+        if (is_admin()) { return false; }
+        if (isset($_GET['elementor-preview'])) { return true; }
+        if (!is_singular()) { return false; }
+        $id = (int)get_queried_object_id();
+        if (!$id) { return false; }
+        foreach (['login_page_id','form_page_id','cabinet_page_id','org_registry_page_id'] as $key) {
+            if (!empty($settings[$key]) && (int)$settings[$key] === $id) { return true; }
+        }
+        $post = get_post($id);
+        if ($post && (strpos((string)$post->post_content, '[zau_') !== false || strpos((string)$post->post_content, 'zau-union') !== false)) { return true; }
+        $elementor = get_post_meta($id, '_elementor_data', true);
+        if (is_string($elementor) && $elementor !== '' && (strpos($elementor, 'zau-union-') !== false || strpos($elementor, 'zau_') !== false)) { return true; }
+        return false;
+    }
+
+    private function register_public_assets() {
         $cssPath=dirname(__DIR__).'/assets/css/union-public.css';
         $jsPath=dirname(__DIR__).'/assets/js/union-public.js';
         $designCssPath=dirname(__DIR__).'/assets/css/aqniet-blue.css';
@@ -956,12 +1000,11 @@ final class ZAU_Union_Module {
         $jsVersion=self::VERSION.(is_file($jsPath)?'.'.(string)filemtime($jsPath):'');
         $designCssVersion=self::VERSION.(is_file($designCssPath)?'.'.(string)filemtime($designCssPath):'');
         $designJsVersion=self::VERSION.(is_file($designJsPath)?'.'.(string)filemtime($designJsPath):'');
-        wp_enqueue_style('dashicons');
-        wp_enqueue_style('zau-union-public', plugins_url('../assets/css/union-public.css', __FILE__), ['dashicons'], $cssVersion);
-        wp_enqueue_style('zau-aqniet-blue', plugins_url('../assets/css/aqniet-blue.css', __FILE__), ['zau-union-public'], $designCssVersion);
-        wp_enqueue_script('zau-union-qrcode', plugins_url('../assets/js/qrcode.min.js', __FILE__), [], '1.0.0', true);
-        wp_enqueue_script('zau-union-public', plugins_url('../assets/js/union-public.js', __FILE__), ['zau-union-qrcode'], $jsVersion, true);
-        wp_enqueue_script('zau-aqniet-blue', plugins_url('../assets/js/aqniet-blue.js', __FILE__), ['zau-union-public'], $designJsVersion, true);
+        wp_register_style('zau-union-public', plugins_url('../assets/css/union-public.css', __FILE__), ['dashicons'], $cssVersion);
+        wp_register_style('zau-aqniet-blue', plugins_url('../assets/css/aqniet-blue.css', __FILE__), ['zau-union-public'], $designCssVersion);
+        wp_register_script('zau-union-qrcode', plugins_url('../assets/js/qrcode.min.js', __FILE__), [], '1.0.0', true);
+        wp_register_script('zau-union-public', plugins_url('../assets/js/union-public.js', __FILE__), ['zau-union-qrcode'], $jsVersion, true);
+        wp_register_script('zau-aqniet-blue', plugins_url('../assets/js/aqniet-blue.js', __FILE__), ['zau-union-public'], $designJsVersion, true);
         $settings = $this->settings();
         wp_localize_script('zau-union-public', 'ZAUUnionData', [
             'ajaxUrl'=>admin_url('admin-ajax.php'),
@@ -2119,6 +2162,7 @@ final class ZAU_Union_Module {
         <table class="form-table">
             <tr><th>Основной цвет</th><td><input type="color" name="design_primary" value="<?php echo esc_attr($s['design_primary']?:'#1565C0');?>"> <code><?php echo esc_html($s['design_primary']?:'#1565C0');?></code><p class="description">Базовый цвет готового интерфейса. В Elementor его можно переопределить отдельно для каждого виджета.</p></td></tr>
             <tr><th>Пошаговая мобильная форма</th><td><label><input type="checkbox" name="design_mobile_steps" value="1" <?php checked(!empty($s['design_mobile_steps']));?>> Разбивать регистрацию на понятные шаги</label></td></tr>
+            <tr><th>Скорость сайта</th><td><label><input type="checkbox" name="assets_everywhere" value="1" <?php checked(!empty($s['assets_everywhere']));?>> Загружать стили и скрипты плагина на всех страницах</label><p class="description">По умолчанию выключено: файлы плагина подключаются только на страницах с формами, кабинетом, акциями и виджетами ZAU, остальные страницы сайта открываются быстрее. Включите, если где-то на сайте пропали стили плагина.</p></td></tr>
             <tr><th>Нижняя навигация</th><td><label><input type="checkbox" name="design_mobile_bottom_nav" value="1" <?php checked(!empty($s['design_mobile_bottom_nav']));?>> Закреплять вкладки кабинета внизу телефона</label></td></tr>
             <tr><th>Быстрые действия</th><td><label><input type="checkbox" name="design_quick_actions" value="1" <?php checked(!empty($s['design_quick_actions']));?>> Показывать карточки быстрых действий на главной</label></td></tr>
             <tr><th>Поиск документов</th><td><label><input type="checkbox" name="design_document_search" value="1" <?php checked(!empty($s['design_document_search']));?>> Показывать поиск и фильтр во вкладке «Документы»</label></td></tr>
@@ -2145,7 +2189,7 @@ final class ZAU_Union_Module {
         $this->require_cap(ZAU_Certificate_PDF_Generator::CAP_MANAGE); check_admin_referer(self::NONCE);
         $s=$this->settings();
         foreach(['default_form_id','login_page_id','form_page_id','cabinet_page_id','org_registry_page_id','otp_expiry','otp_resend','otp_max_attempts'] as $k)$s[$k]=absint($_POST[$k]??0);
-        foreach(['auth_otp_email','auth_otp_phone','auth_pin_enabled','auth_password_enabled','auth_show_tabs','auth_show_recovery','pin_device_only','design_mobile_steps','design_mobile_bottom_nav','design_quick_actions','design_document_search','auto_member_status_on_approval','member_card_member_edit','member_card_tab_enabled','hide_admin_for_non_admin','benefits_tab_enabled','redirect_after_registration','redirect_after_login'] as $k)$s[$k]=empty($_POST[$k])?0:1;
+        foreach(['auth_otp_email','auth_otp_phone','auth_pin_enabled','auth_password_enabled','auth_show_tabs','auth_show_recovery','pin_device_only','design_mobile_steps','design_mobile_bottom_nav','design_quick_actions','design_document_search','auto_member_status_on_approval','member_card_member_edit','member_card_tab_enabled','hide_admin_for_non_admin','benefits_tab_enabled','redirect_after_registration','redirect_after_login','assets_everywhere'] as $k)$s[$k]=empty($_POST[$k])?0:1;
         $primary=sanitize_hex_color(wp_unslash($_POST['design_primary']??''));
         $s['design_primary']=$primary?:'#1565C0';
         $allowedSensitive=[];

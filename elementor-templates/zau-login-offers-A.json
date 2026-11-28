@@ -1,10 +1,61 @@
 {
  "version": "0.4",
- "title": "ZAU — вход с акциями и новостями (А)",
+ "title": "ZAU — вход: А — равные колонки",
  "type": "page",
  "content": [
   {
-   "id": "3c39c20",
+   "id": "66559a6",
+   "elType": "container",
+   "isInner": false,
+   "settings": {
+    "content_width": "full",
+    "padding": {
+     "unit": "px",
+     "top": "0",
+     "right": "0",
+     "bottom": "0",
+     "left": "0",
+     "isLinked": true
+    }
+   },
+   "elements": [
+    {
+     "id": "24e4400",
+     "elType": "widget",
+     "widgetType": "zau-union-header",
+     "settings": {
+      "logo_source": "theme",
+      "menu": "",
+      "show_lang": "yes",
+      "lang_text": "Қазақша",
+      "show_button": "yes",
+      "button_text": "Войти",
+      "button_url": "#zau-login",
+      "sticky": "yes",
+      "items": [
+       {
+        "_id": "8b0e715",
+        "title": "Главная",
+        "url": "/"
+       },
+       {
+        "_id": "3bf7c37",
+        "title": "Акции и скидки",
+        "url": "#zau-offers"
+       },
+       {
+        "_id": "06d85c5",
+        "title": "Новости",
+        "url": "#zau-news"
+       }
+      ]
+     },
+     "elements": []
+    }
+   ]
+  },
+  {
+   "id": "ebb8e3b",
    "elType": "container",
    "isInner": false,
    "settings": {
@@ -27,9 +78,9 @@
     "flex_align_items": "flex-start",
     "padding": {
      "unit": "px",
-     "top": "40",
+     "top": "32",
      "right": "16",
-     "bottom": "40",
+     "bottom": "32",
      "left": "16",
      "isLinked": false
     },
@@ -44,7 +95,7 @@
    },
    "elements": [
     {
-     "id": "3e9421c",
+     "id": "d5482a9",
      "elType": "container",
      "isInner": true,
      "settings": {
@@ -59,7 +110,7 @@
       "content_width": "full",
       "width": {
        "unit": "%",
-       "size": 28,
+       "size": 27,
        "sizes": []
       },
       "width_tablet": {
@@ -75,13 +126,13 @@
      },
      "elements": [
       {
-       "id": "eee65f5",
+       "id": "656c90b",
        "elType": "widget",
        "widgetType": "zau-union-public-benefits",
        "settings": {
+        "_element_id": "zau-offers",
         "title": "Акции и скидки",
         "limit": 3,
-        "show_excerpt": "yes",
         "excerpt_words": 18,
         "guest_url": "#zau-login"
        },
@@ -90,7 +141,7 @@
      ]
     },
     {
-     "id": "70eae67",
+     "id": "a5ff518",
      "elType": "container",
      "isInner": true,
      "settings": {
@@ -105,7 +156,7 @@
       "content_width": "full",
       "width": {
        "unit": "%",
-       "size": 44,
+       "size": 42,
        "sizes": []
       },
       "width_tablet": {
@@ -123,7 +174,7 @@
      },
      "elements": [
       {
-       "id": "e502116",
+       "id": "0a29b9f",
        "elType": "widget",
        "widgetType": "zau-union-portal",
        "settings": {
@@ -139,7 +190,7 @@
      ]
     },
     {
-     "id": "28a7902",
+     "id": "0e15637",
      "elType": "container",
      "isInner": true,
      "settings": {
@@ -154,7 +205,7 @@
       "content_width": "full",
       "width": {
        "unit": "%",
-       "size": 28,
+       "size": 27,
        "sizes": []
       },
       "width_tablet": {
@@ -170,10 +221,11 @@
      },
      "elements": [
       {
-       "id": "9f02e8d",
+       "id": "0bc0dbc",
        "elType": "widget",
        "widgetType": "zau-union-public-news",
        "settings": {
+        "_element_id": "zau-news",
         "title": "Новости профсоюза",
         "source": "both",
         "limit": 3,

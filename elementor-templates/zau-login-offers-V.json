@@ -1,0 +1,363 @@
+{
+ "version": "0.4",
+ "title": "ZAU — вход: В — синяя сцена",
+ "type": "page",
+ "content": [
+  {
+   "id": "40a2123",
+   "elType": "container",
+   "isInner": false,
+   "settings": {
+    "content_width": "full",
+    "padding": {
+     "unit": "px",
+     "top": "0",
+     "right": "0",
+     "bottom": "0",
+     "left": "0",
+     "isLinked": true
+    }
+   },
+   "elements": [
+    {
+     "id": "947bec5",
+     "elType": "widget",
+     "widgetType": "zau-union-header",
+     "settings": {
+      "logo_source": "theme",
+      "menu": "",
+      "show_lang": "yes",
+      "lang_text": "Қазақша",
+      "show_button": "yes",
+      "button_text": "Войти",
+      "button_url": "#zau-login",
+      "sticky": "yes",
+      "items": [
+       {
+        "_id": "3c40d2a",
+        "title": "Главная",
+        "url": "/"
+       },
+       {
+        "_id": "ffbb149",
+        "title": "Акции и скидки",
+        "url": "#zau-offers"
+       },
+       {
+        "_id": "4978278",
+        "title": "Новости",
+        "url": "#zau-news"
+       }
+      ]
+     },
+     "elements": []
+    }
+   ]
+  },
+  {
+   "id": "613c281",
+   "elType": "container",
+   "isInner": false,
+   "settings": {
+    "content_width": "full",
+    "flex_direction": "column",
+    "flex_gap": {
+     "column": "8",
+     "row": "8",
+     "isLinked": true,
+     "unit": "px",
+     "size": 8
+    },
+    "padding": {
+     "unit": "px",
+     "top": "40",
+     "right": "16",
+     "bottom": "24",
+     "left": "16",
+     "isLinked": false
+    },
+    "padding_mobile": {
+     "unit": "px",
+     "top": "24",
+     "right": "0",
+     "bottom": "8",
+     "left": "0",
+     "isLinked": false
+    },
+    "background_background": "gradient",
+    "background_color": "#0D47A1",
+    "background_color_b": "#1A74D1",
+    "background_gradient_angle": {
+     "unit": "deg",
+     "size": 180,
+     "sizes": []
+    }
+   },
+   "elements": [
+    {
+     "id": "a90ebb4",
+     "elType": "widget",
+     "widgetType": "heading",
+     "settings": {
+      "title": "Ваше членство в профсоюзе в одном кабинете",
+      "header_size": "h1",
+      "title_color": "#FFFFFF",
+      "typography_typography": "custom",
+      "typography_font_size": {
+       "unit": "px",
+       "size": 34,
+       "sizes": []
+      },
+      "typography_font_weight": "800",
+      "align": "center"
+     },
+     "elements": []
+    },
+    {
+     "id": "108e360",
+     "elType": "widget",
+     "widgetType": "text-editor",
+     "settings": {
+      "editor": "Войдите или зарегистрируйтесь за пять минут",
+      "text_color": "#CFE1F8",
+      "typography_typography": "custom",
+      "typography_font_size": {
+       "unit": "px",
+       "size": 17,
+       "sizes": []
+      },
+      "align": "center"
+     },
+     "elements": []
+    },
+    {
+     "id": "e455d52",
+     "elType": "container",
+     "isInner": true,
+     "settings": {
+      "content_width": "boxed",
+      "boxed_width": {
+       "unit": "px",
+       "size": 1240,
+       "sizes": []
+      },
+      "flex_direction": "row",
+      "flex_direction_tablet": "column",
+      "flex_direction_mobile": "column",
+      "flex_gap": {
+       "column": "24",
+       "row": "24",
+       "isLinked": true,
+       "unit": "px",
+       "size": 24
+      },
+      "flex_align_items": "flex-start",
+      "padding": {
+       "unit": "px",
+       "top": "32",
+       "right": "16",
+       "bottom": "32",
+       "left": "16",
+       "isLinked": false
+      },
+      "padding_mobile": {
+       "unit": "px",
+       "top": "16",
+       "right": "16",
+       "bottom": "16",
+       "left": "16",
+       "isLinked": true
+      }
+     },
+     "elements": [
+      {
+       "id": "9e290d9",
+       "elType": "container",
+       "isInner": true,
+       "settings": {
+        "flex_direction": "column",
+        "flex_gap": {
+         "column": "14",
+         "row": "14",
+         "isLinked": true,
+         "unit": "px",
+         "size": 14
+        },
+        "content_width": "full",
+        "width": {
+         "unit": "%",
+         "size": 27,
+         "sizes": []
+        },
+        "width_tablet": {
+         "unit": "%",
+         "size": 100,
+         "sizes": []
+        },
+        "width_mobile": {
+         "unit": "%",
+         "size": 100,
+         "sizes": []
+        }
+       },
+       "elements": [
+        {
+         "id": "ddfcfc6",
+         "elType": "widget",
+         "widgetType": "zau-union-public-benefits",
+         "settings": {
+          "_element_id": "zau-offers",
+          "title": "Акции и скидки",
+          "limit": 2,
+          "excerpt_words": 18,
+          "guest_url": "#zau-login",
+          "zau_ts_card_bg": "rgba(255,255,255,.14)",
+          "zau_ts_card_border_border": "solid",
+          "zau_ts_card_border_width": {
+           "unit": "px",
+           "top": "1",
+           "right": "1",
+           "bottom": "1",
+           "left": "1",
+           "isLinked": true
+          },
+          "zau_ts_card_border_color": "rgba(255,255,255,.32)",
+          "zau_ts_head_color": "#CFE1F8",
+          "zau_ts_sub_color": "#CFE1F8",
+          "zau_ts_title_color": "#FFFFFF",
+          "zau_ts_text_color": "#E6EFFB",
+          "zau_ts_date_color": "#CFE1F8",
+          "zau_ts_badge_bg": "#FFFFFF",
+          "zau_ts_badge_color": "#0D47A1",
+          "zau_ts_link_color": "#FFFFFF",
+          "zau_ts_link_hover": "#FFFFFF",
+          "zau_ts_lock_color": "#FFFFFF"
+         },
+         "elements": []
+        }
+       ]
+      },
+      {
+       "id": "4d12782",
+       "elType": "container",
+       "isInner": true,
+       "settings": {
+        "flex_direction": "column",
+        "flex_gap": {
+         "column": "14",
+         "row": "14",
+         "isLinked": true,
+         "unit": "px",
+         "size": 14
+        },
+        "content_width": "full",
+        "width": {
+         "unit": "%",
+         "size": 42,
+         "sizes": []
+        },
+        "width_tablet": {
+         "unit": "%",
+         "size": 100,
+         "sizes": []
+        },
+        "width_mobile": {
+         "unit": "%",
+         "size": 100,
+         "sizes": []
+        },
+        "_flex_order_mobile": "start",
+        "_flex_order_tablet": "start"
+       },
+       "elements": [
+        {
+         "id": "f945ffa",
+         "elType": "widget",
+         "widgetType": "zau-union-portal",
+         "settings": {
+          "_element_id": "zau-login",
+          "default_flow": "choice",
+          "show_start_choice": "yes",
+          "show_flow_tabs": "yes",
+          "show_help": "yes",
+          "mobile_steps": "yes"
+         },
+         "elements": []
+        }
+       ]
+      },
+      {
+       "id": "1337349",
+       "elType": "container",
+       "isInner": true,
+       "settings": {
+        "flex_direction": "column",
+        "flex_gap": {
+         "column": "14",
+         "row": "14",
+         "isLinked": true,
+         "unit": "px",
+         "size": 14
+        },
+        "content_width": "full",
+        "width": {
+         "unit": "%",
+         "size": 27,
+         "sizes": []
+        },
+        "width_tablet": {
+         "unit": "%",
+         "size": 100,
+         "sizes": []
+        },
+        "width_mobile": {
+         "unit": "%",
+         "size": 100,
+         "sizes": []
+        }
+       },
+       "elements": [
+        {
+         "id": "20ad2cf",
+         "elType": "widget",
+         "widgetType": "zau-union-public-news",
+         "settings": {
+          "_element_id": "zau-news",
+          "title": "Новости профсоюза",
+          "source": "both",
+          "limit": 2,
+          "gate": "yes",
+          "guest_url": "#zau-login",
+          "zau_ts_card_bg": "rgba(255,255,255,.14)",
+          "zau_ts_card_border_border": "solid",
+          "zau_ts_card_border_width": {
+           "unit": "px",
+           "top": "1",
+           "right": "1",
+           "bottom": "1",
+           "left": "1",
+           "isLinked": true
+          },
+          "zau_ts_card_border_color": "rgba(255,255,255,.32)",
+          "zau_ts_head_color": "#CFE1F8",
+          "zau_ts_sub_color": "#CFE1F8",
+          "zau_ts_title_color": "#FFFFFF",
+          "zau_ts_text_color": "#E6EFFB",
+          "zau_ts_date_color": "#CFE1F8",
+          "zau_ts_badge_bg": "#FFFFFF",
+          "zau_ts_badge_color": "#0D47A1",
+          "zau_ts_link_color": "#FFFFFF",
+          "zau_ts_link_hover": "#FFFFFF",
+          "zau_ts_lock_color": "#FFFFFF"
+         },
+         "elements": []
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "page_settings": []
+}

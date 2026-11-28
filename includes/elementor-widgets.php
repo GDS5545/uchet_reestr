@@ -10,7 +10,15 @@ abstract class ZAU_Union_Elementor_Widget_Base extends \Elementor\Widget_Base {
     public function get_categories() { return ['zau-union']; }
     public function get_keywords() { return ['ZAU', 'AQNIET', 'профсоюз', 'личный кабинет', 'форма', 'документы']; }
 
+    /** true, когда страницу открывает обычный посетитель: списки для панели Elementor тогда не нужны. */
+    protected static function is_visitor_view() {
+        if (is_admin() || wp_doing_ajax()) { return false; }
+        if (isset($_GET['elementor-preview'])) { return false; }
+        return !(class_exists('\\Elementor\\Plugin') && \Elementor\Plugin::$instance->editor && \Elementor\Plugin::$instance->editor->is_edit_mode());
+    }
+
     protected function get_form_options() {
+        if (self::is_visitor_view()) { return [0 => 'Основная активная форма']; }
         global $wpdb;
         $table = $wpdb->prefix . 'zau_union_forms';
         $exists = $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $table));
@@ -545,7 +553,8 @@ class ZAU_Union_Cabinet_Section_Widget extends ZAU_Union_Elementor_Widget_Base {
     protected function register_controls() {
         $builtInTabs=['home'=>'Главная','documents'=>'Документы','submissions'=>'Заявления','card'=>'Личная карточка','benefits'=>'Акции и скидки','members'=>'Участники','registry'=>'Реестр организации','info'=>'Материалы','logins'=>'История входов'];
         $customTabs=[];
-        foreach(get_posts(['post_type'=>'zau_union_tab','post_status'=>'publish','numberposts'=>-1,'orderby'=>['menu_order'=>'ASC','date'=>'ASC']]) as $tabPost){
+        $tabPosts=self::is_visitor_view() ? [] : get_posts(['post_type'=>'zau_union_tab','post_status'=>'publish','numberposts'=>-1,'orderby'=>['menu_order'=>'ASC','date'=>'ASC']]);
+        foreach($tabPosts as $tabPost){
             if(get_post_meta($tabPost->ID,'_zau_tab_enabled',true)==='0')continue;
             $slug=sanitize_title((string)get_post_meta($tabPost->ID,'_zau_tab_slug',true));
             if(!$slug)$slug='custom-'.$tabPost->ID;
@@ -926,5 +935,130 @@ class ZAU_Union_Elementor_Public_News_Widget extends ZAU_Union_Elementor_Teaser_
             . ' gate="' . $this->yn($s, 'gate') . '" show_lock="' . $this->yn($s, 'show_lock') . '" guest_url="' . esc_attr(sanitize_text_field($s['guest_url'] ?? '#zau-login')) . '"'
             . ' show_heading="' . $this->yn($s, 'show_heading') . '" title="' . esc_attr(sanitize_text_field($s['title'] ?? '')) . '" subtitle="' . esc_attr(sanitize_text_field($s['subtitle'] ?? '')) . '"]';
         $this->wrap(do_shortcode($sc));
+    }
+}
+
+
+class ZAU_Union_Elementor_Header_Widget extends \Elementor\Widget_Base {
+    public function get_name() { return 'zau-union-header'; }
+    public function get_title() { return 'ZAU — шапка сайта'; }
+    public function get_icon() { return 'eicon-header'; }
+    public function get_categories() { return ['zau-union']; }
+    public function get_keywords() { return ['ZAU', 'шапка', 'логотип', 'меню', 'header']; }
+    public function get_style_depends() { return ['zau-header']; }
+    public function get_script_depends() { return ['zau-header']; }
+
+    private function menu_options() {
+        $options = ['' => 'Свои пункты (список ниже)'];
+        if (is_admin() || wp_doing_ajax() || isset($_GET['elementor-preview'])) {
+            foreach (wp_get_nav_menus() as $m) { $options[$m->term_id] = $m->name; }
+        }
+        return $options;
+    }
+
+    protected function register_controls() {
+        $C = \Elementor\Controls_Manager::class;
+        $this->start_controls_section('content_logo', ['label' => 'Логотип']);
+        $this->add_control('logo_source', ['label' => 'Откуда взять логотип', 'type' => $C::SELECT, 'default' => 'theme', 'options' => ['theme' => 'Логотип сайта из темы (Внешний вид → Настроить → Идентификация)', 'custom' => 'Загрузить свой']]);
+        $this->add_control('logo_custom', ['label' => 'Свой логотип', 'type' => $C::MEDIA, 'condition' => ['logo_source' => 'custom']]);
+        $this->add_control('logo_link', ['label' => 'Ссылка логотипа', 'type' => $C::URL, 'placeholder' => home_url('/')]);
+        $this->end_controls_section();
+
+        $this->start_controls_section('content_menu', ['label' => 'Меню']);
+        $this->add_control('menu', ['label' => 'Меню сайта', 'type' => $C::SELECT, 'default' => '', 'options' => $this->menu_options()]);
+        $repeater = new \Elementor\Repeater();
+        $repeater->add_control('title', ['label' => 'Название', 'type' => $C::TEXT, 'default' => 'Пункт']);
+        $repeater->add_control('url', ['label' => 'Ссылка', 'type' => $C::TEXT, 'default' => '/']);
+        $this->add_control('items', ['label' => 'Свои пункты', 'type' => $C::REPEATER, 'fields' => $repeater->get_controls(), 'title_field' => '{{{ title }}}', 'condition' => ['menu' => ''],
+            'default' => [['title' => 'Главная', 'url' => '/'], ['title' => 'Акции и скидки', 'url' => '#zau-offers'], ['title' => 'Новости', 'url' => '#zau-news']]]);
+        $this->end_controls_section();
+
+        $this->start_controls_section('content_actions', ['label' => 'Кнопки справа']);
+        $this->add_control('show_lang', ['label' => 'Ссылка на другой язык', 'type' => $C::SWITCHER, 'return_value' => 'yes', 'default' => 'yes']);
+        $this->add_control('lang_text', ['label' => 'Текст', 'type' => $C::TEXT, 'default' => 'Қазақша', 'condition' => ['show_lang' => 'yes']]);
+        $this->add_control('lang_url', ['label' => 'Ссылка', 'type' => $C::TEXT, 'default' => '#', 'condition' => ['show_lang' => 'yes']]);
+        $this->add_control('show_button', ['label' => 'Кнопка входа', 'type' => $C::SWITCHER, 'return_value' => 'yes', 'default' => 'yes']);
+        $this->add_control('button_text', ['label' => 'Текст кнопки', 'type' => $C::TEXT, 'default' => 'Войти', 'condition' => ['show_button' => 'yes']]);
+        $this->add_control('button_url', ['label' => 'Ссылка кнопки', 'type' => $C::TEXT, 'default' => '#zau-login', 'condition' => ['show_button' => 'yes']]);
+        $this->add_control('sticky', ['label' => 'Закреплять шапку при прокрутке', 'type' => $C::SWITCHER, 'return_value' => 'yes', 'default' => 'yes']);
+        $this->end_controls_section();
+
+        $h = '{{WRAPPER}} .zau-hdr';
+        $this->start_controls_section('style_bar', ['label' => 'Шапка', 'tab' => $C::TAB_STYLE]);
+        $this->add_control('hdr_bg', ['label' => 'Фон', 'type' => $C::COLOR, 'selectors' => [$h => 'background:{{VALUE}};--zau-hdr-bg:{{VALUE}};']]);
+        $this->add_control('hdr_text', ['label' => 'Цвет текста', 'type' => $C::COLOR, 'selectors' => [$h => 'color:{{VALUE}};--zau-hdr-text:{{VALUE}};']]);
+        $this->add_control('hdr_accent', ['label' => 'Акцентный цвет (кнопка, наведение)', 'type' => $C::COLOR, 'selectors' => [$h => '--zau-hdr-accent:{{VALUE}};']]);
+        $this->add_control('hdr_border', ['label' => 'Цвет нижней линии', 'type' => $C::COLOR, 'selectors' => [$h => 'border-bottom-color:{{VALUE}};']]);
+        $this->add_group_control(\Elementor\Group_Control_Box_Shadow::get_type(), ['name' => 'hdr_shadow', 'selector' => $h]);
+        $this->add_responsive_control('hdr_height', ['label' => 'Минимальная высота', 'type' => $C::SLIDER, 'size_units' => ['px'], 'range' => ['px' => ['min' => 48, 'max' => 160]], 'selectors' => [$h . ' .zau-hdr-inner' => 'min-height:{{SIZE}}{{UNIT}};']]);
+        $this->add_responsive_control('hdr_padding', ['label' => 'Отступы', 'type' => $C::DIMENSIONS, 'size_units' => ['px'], 'selectors' => [$h . ' .zau-hdr-inner' => 'padding:{{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};']]);
+        $this->add_responsive_control('hdr_width', ['label' => 'Максимальная ширина содержимого', 'type' => $C::SLIDER, 'size_units' => ['px'], 'range' => ['px' => ['min' => 600, 'max' => 1800]], 'selectors' => [$h . ' .zau-hdr-inner' => 'max-width:{{SIZE}}{{UNIT}};']]);
+        $this->end_controls_section();
+
+        $this->start_controls_section('style_logo', ['label' => 'Логотип', 'tab' => $C::TAB_STYLE]);
+        $this->add_responsive_control('logo_height', ['label' => 'Максимальная высота', 'type' => $C::SLIDER, 'size_units' => ['px'], 'range' => ['px' => ['min' => 20, 'max' => 140]], 'selectors' => [$h . ' .zau-hdr-logo img' => 'max-height:{{SIZE}}{{UNIT}};']]);
+        $this->add_group_control(\Elementor\Group_Control_Typography::get_type(), ['name' => 'logo_text_typo', 'label' => 'Типографика названия (если нет картинки)', 'selector' => $h . ' .zau-hdr-logo']);
+        $this->end_controls_section();
+
+        $this->start_controls_section('style_menu', ['label' => 'Меню', 'tab' => $C::TAB_STYLE]);
+        $this->add_group_control(\Elementor\Group_Control_Typography::get_type(), ['name' => 'menu_typo', 'selector' => $h . ' .zau-hdr-menu a, ' . $h . ' .zau-hdr-lang']);
+        $this->add_control('menu_color', ['label' => 'Цвет пунктов', 'type' => $C::COLOR, 'selectors' => [$h . ' .zau-hdr-menu a, ' . $h . ' .zau-hdr-lang' => 'color:{{VALUE}};']]);
+        $this->add_control('menu_hover_color', ['label' => 'Цвет при наведении', 'type' => $C::COLOR, 'selectors' => [$h . ' .zau-hdr-menu a:hover, ' . $h . ' .zau-hdr-menu a:focus-visible, ' . $h . ' .zau-hdr-lang:hover' => 'color:{{VALUE}};']]);
+        $this->add_control('menu_hover_bg', ['label' => 'Фон при наведении', 'type' => $C::COLOR, 'selectors' => [$h . ' .zau-hdr-menu a:hover, ' . $h . ' .zau-hdr-menu a:focus-visible' => 'background:{{VALUE}};']]);
+        $this->add_control('menu_panel_bg', ['label' => 'Фон раскрытого меню на телефоне', 'type' => $C::COLOR, 'selectors' => [$h . ' .zau-hdr-panel' => 'background:{{VALUE}};']]);
+        $this->end_controls_section();
+
+        $b = $h . ' .zau-hdr-cta';
+        $this->start_controls_section('style_button', ['label' => 'Кнопка входа', 'tab' => $C::TAB_STYLE]);
+        $this->add_group_control(\Elementor\Group_Control_Typography::get_type(), ['name' => 'btn_typo', 'selector' => $b]);
+        $this->add_control('btn_bg', ['label' => 'Фон', 'type' => $C::COLOR, 'selectors' => [$b => 'background:{{VALUE}};']]);
+        $this->add_control('btn_text', ['label' => 'Цвет текста', 'type' => $C::COLOR, 'selectors' => [$b => 'color:{{VALUE}};']]);
+        $this->add_control('btn_hover_bg', ['label' => 'Фон при наведении', 'type' => $C::COLOR, 'selectors' => [$b . ':hover, ' . $b . ':focus-visible' => 'background:{{VALUE}};filter:none;']]);
+        $this->add_responsive_control('btn_radius', ['label' => 'Скругление', 'type' => $C::DIMENSIONS, 'size_units' => ['px', '%'], 'selectors' => [$b => 'border-radius:{{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};']]);
+        $this->add_responsive_control('btn_padding', ['label' => 'Отступы', 'type' => $C::DIMENSIONS, 'size_units' => ['px'], 'selectors' => [$b => 'padding:{{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};']]);
+        $this->end_controls_section();
+    }
+
+    private function logo_html($s) {
+        $home = !empty($s['logo_link']['url']) ? esc_url($s['logo_link']['url']) : esc_url(home_url('/'));
+        $img = '';
+        if (($s['logo_source'] ?? 'theme') === 'custom' && !empty($s['logo_custom']['url'])) {
+            $img = '<img src="' . esc_url($s['logo_custom']['url']) . '" alt="' . esc_attr(get_bloginfo('name')) . '">';
+        } else {
+            $id = (int)get_theme_mod('custom_logo');
+            if ($id) { $img = wp_get_attachment_image($id, 'full', false, ['class' => 'custom-logo', 'alt' => get_bloginfo('name'), 'loading' => 'eager']); }
+        }
+        $inner = $img !== '' ? $img : '<span>' . esc_html(get_bloginfo('name')) . '</span>';
+        return '<a class="zau-hdr-logo" href="' . $home . '">' . $inner . '</a>';
+    }
+
+    protected function render() {
+        $s = $this->get_settings_for_display();
+        $uid = 'zau-hdr-' . $this->get_id();
+        $menuHtml = '';
+        $menuId = absint($s['menu'] ?? 0);
+        if ($menuId) {
+            $menuHtml = wp_nav_menu(['menu' => $menuId, 'container' => false, 'menu_class' => 'zau-hdr-menu', 'depth' => 1, 'fallback_cb' => false, 'echo' => false]);
+        }
+        if ($menuHtml === '' || $menuHtml === false) {
+            $menuHtml = '<ul class="zau-hdr-menu">';
+            foreach ((array)($s['items'] ?? []) as $item) {
+                if (($item['title'] ?? '') === '') { continue; }
+                $menuHtml .= '<li><a href="' . esc_url($item['url'] ?? '#') . '">' . esc_html($item['title']) . '</a></li>';
+            }
+            $menuHtml .= '</ul>';
+        }
+        echo '<header class="zau-hdr' . ((($s['sticky'] ?? 'yes') === 'yes') ? ' is-sticky' : '') . '" data-zau-hdr><div class="zau-hdr-inner">';
+        echo $this->logo_html($s); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+        echo '<div class="zau-hdr-panel" id="' . esc_attr($uid) . '"><nav aria-label="Главное меню">' . $menuHtml . '</nav>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+        if (($s['show_lang'] ?? 'yes') === 'yes' && ($s['lang_text'] ?? '') !== '') {
+            echo '<a class="zau-hdr-lang" href="' . esc_url($s['lang_url'] ?? '#') . '">' . esc_html($s['lang_text']) . '</a>';
+        }
+        echo '</div>';
+        if (($s['show_button'] ?? 'yes') === 'yes' && ($s['button_text'] ?? '') !== '') {
+            echo '<a class="zau-hdr-cta" href="' . esc_attr(sanitize_text_field($s['button_url'] ?? '#zau-login')) . '">' . esc_html($s['button_text']) . '</a>';
+        }
+        echo '<button type="button" class="zau-hdr-burger" data-zau-hdr-burger aria-expanded="false" aria-controls="' . esc_attr($uid) . '" aria-label="Меню"><span></span></button>';
+        echo '</div></header>';
     }
 }

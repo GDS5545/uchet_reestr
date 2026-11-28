@@ -1,0 +1,245 @@
+{
+ "version": "0.4",
+ "title": "ZAU — вход: Г — сетка акций слева",
+ "type": "page",
+ "content": [
+  {
+   "id": "9db165c",
+   "elType": "container",
+   "isInner": false,
+   "settings": {
+    "content_width": "full",
+    "padding": {
+     "unit": "px",
+     "top": "0",
+     "right": "0",
+     "bottom": "0",
+     "left": "0",
+     "isLinked": true
+    }
+   },
+   "elements": [
+    {
+     "id": "9abcc4b",
+     "elType": "widget",
+     "widgetType": "zau-union-header",
+     "settings": {
+      "logo_source": "theme",
+      "menu": "",
+      "show_lang": "yes",
+      "lang_text": "Қазақша",
+      "show_button": "yes",
+      "button_text": "Войти",
+      "button_url": "#zau-login",
+      "sticky": "yes",
+      "items": [
+       {
+        "_id": "e7cefa3",
+        "title": "Главная",
+        "url": "/"
+       },
+       {
+        "_id": "0c14d73",
+        "title": "Акции и скидки",
+        "url": "#zau-offers"
+       },
+       {
+        "_id": "2f64cb7",
+        "title": "Новости",
+        "url": "#zau-news"
+       }
+      ]
+     },
+     "elements": []
+    }
+   ]
+  },
+  {
+   "id": "ef43a9e",
+   "elType": "container",
+   "isInner": false,
+   "settings": {
+    "content_width": "boxed",
+    "boxed_width": {
+     "unit": "px",
+     "size": 1240,
+     "sizes": []
+    },
+    "flex_direction": "row",
+    "flex_direction_tablet": "column",
+    "flex_direction_mobile": "column",
+    "flex_gap": {
+     "column": "24",
+     "row": "24",
+     "isLinked": true,
+     "unit": "px",
+     "size": 24
+    },
+    "flex_align_items": "flex-start",
+    "padding": {
+     "unit": "px",
+     "top": "32",
+     "right": "16",
+     "bottom": "32",
+     "left": "16",
+     "isLinked": false
+    },
+    "padding_mobile": {
+     "unit": "px",
+     "top": "16",
+     "right": "16",
+     "bottom": "16",
+     "left": "16",
+     "isLinked": true
+    }
+   },
+   "elements": [
+    {
+     "id": "1ffb0df",
+     "elType": "container",
+     "isInner": true,
+     "settings": {
+      "flex_direction": "column",
+      "flex_gap": {
+       "column": "14",
+       "row": "14",
+       "isLinked": true,
+       "unit": "px",
+       "size": 14
+      },
+      "content_width": "full",
+      "width": {
+       "unit": "%",
+       "size": 38,
+       "sizes": []
+      },
+      "width_tablet": {
+       "unit": "%",
+       "size": 100,
+       "sizes": []
+      },
+      "width_mobile": {
+       "unit": "%",
+       "size": 100,
+       "sizes": []
+      }
+     },
+     "elements": [
+      {
+       "id": "2311566",
+       "elType": "widget",
+       "widgetType": "zau-union-public-benefits",
+       "settings": {
+        "_element_id": "zau-offers",
+        "title": "Акции и скидки",
+        "limit": 4,
+        "excerpt_words": 18,
+        "guest_url": "#zau-login",
+        "zau_ts_columns": "2",
+        "zau_ts_columns_mobile": "1"
+       },
+       "elements": []
+      }
+     ]
+    },
+    {
+     "id": "452bcf4",
+     "elType": "container",
+     "isInner": true,
+     "settings": {
+      "flex_direction": "column",
+      "flex_gap": {
+       "column": "14",
+       "row": "14",
+       "isLinked": true,
+       "unit": "px",
+       "size": 14
+      },
+      "content_width": "full",
+      "width": {
+       "unit": "%",
+       "size": 30,
+       "sizes": []
+      },
+      "width_tablet": {
+       "unit": "%",
+       "size": 100,
+       "sizes": []
+      },
+      "width_mobile": {
+       "unit": "%",
+       "size": 100,
+       "sizes": []
+      },
+      "_flex_order_mobile": "start",
+      "_flex_order_tablet": "start"
+     },
+     "elements": [
+      {
+       "id": "9daee36",
+       "elType": "widget",
+       "widgetType": "zau-union-portal",
+       "settings": {
+        "_element_id": "zau-login",
+        "default_flow": "choice",
+        "show_start_choice": "yes",
+        "show_flow_tabs": "yes",
+        "show_help": "yes",
+        "mobile_steps": "yes"
+       },
+       "elements": []
+      }
+     ]
+    },
+    {
+     "id": "f1bba10",
+     "elType": "container",
+     "isInner": true,
+     "settings": {
+      "flex_direction": "column",
+      "flex_gap": {
+       "column": "14",
+       "row": "14",
+       "isLinked": true,
+       "unit": "px",
+       "size": 14
+      },
+      "content_width": "full",
+      "width": {
+       "unit": "%",
+       "size": 26,
+       "sizes": []
+      },
+      "width_tablet": {
+       "unit": "%",
+       "size": 100,
+       "sizes": []
+      },
+      "width_mobile": {
+       "unit": "%",
+       "size": 100,
+       "sizes": []
+      }
+     },
+     "elements": [
+      {
+       "id": "8385971",
+       "elType": "widget",
+       "widgetType": "zau-union-public-news",
+       "settings": {
+        "_element_id": "zau-news",
+        "title": "Новости профсоюза",
+        "source": "both",
+        "limit": 4,
+        "gate": "yes",
+        "guest_url": "#zau-login"
+       },
+       "elements": []
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "page_settings": []
+}
