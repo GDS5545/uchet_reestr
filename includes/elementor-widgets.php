@@ -1105,3 +1105,41 @@ class ZAU_Union_Elementor_Header_Widget extends \Elementor\Widget_Base {
         echo '</div></header>';
     }
 }
+
+
+class ZAU_Union_Elementor_Install_App_Widget extends \Elementor\Widget_Base {
+    public function get_name() { return 'zau-union-install-app'; }
+    public function get_title() { return 'ZAU — установить приложение'; }
+    public function get_icon() { return 'eicon-device-mobile'; }
+    public function get_categories() { return ['zau-union']; }
+    public function get_keywords() { return ['ZAU', 'приложение', 'установить', 'PWA', 'android']; }
+    protected function register_controls() {
+        $C = \Elementor\Controls_Manager::class;
+        $this->start_controls_section('content', ['label' => 'Кнопка']);
+        $this->add_control('note', ['type' => $C::RAW_HTML, 'raw' => 'Кнопка появляется только там, где установку можно выполнить: в Chrome на Android и на iPhone (с подсказкой). В уже установленном приложении и на компьютере без поддержки она скрыта. В редакторе её не видно. Название, иконка и цвета: «Профсоюз → Приложение».', 'content_classes' => 'elementor-panel-alert elementor-panel-alert-info']);
+        $this->add_control('label', ['label' => 'Текст кнопки', 'type' => $C::TEXT, 'default' => 'Установить приложение']);
+        $this->add_control('hint', ['label' => 'Подсказка для iPhone', 'type' => $C::TEXTAREA, 'rows' => 3, 'default' => 'На iPhone: нажмите «Поделиться» в Safari и выберите «На экран Домой».']);
+        $this->add_responsive_control('align', ['label' => 'Выравнивание', 'type' => $C::CHOOSE, 'options' => ['left' => ['title' => 'Слева', 'icon' => 'eicon-text-align-left'], 'center' => ['title' => 'По центру', 'icon' => 'eicon-text-align-center'], 'right' => ['title' => 'Справа', 'icon' => 'eicon-text-align-right']], 'selectors' => ['{{WRAPPER}} .zau-pwa-install' => 'text-align:{{VALUE}};']]);
+        $this->end_controls_section();
+        $b = '{{WRAPPER}} .zau-pwa-btn';
+        $this->start_controls_section('style_btn', ['label' => 'Кнопка', 'tab' => $C::TAB_STYLE]);
+        $this->add_group_control(\Elementor\Group_Control_Typography::get_type(), ['name' => 'btn_typo', 'selector' => $b]);
+        $this->add_control('btn_bg', ['label' => 'Фон', 'type' => $C::COLOR, 'selectors' => [$b => 'background-color:{{VALUE}};border-color:{{VALUE}};']]);
+        $this->add_control('btn_color', ['label' => 'Цвет текста', 'type' => $C::COLOR, 'selectors' => [$b => 'color:{{VALUE}}!important;']]);
+        $this->add_control('btn_hover_bg', ['label' => 'Фон при наведении', 'type' => $C::COLOR, 'selectors' => [$b . ':hover, ' . $b . ':focus' => 'background-color:{{VALUE}};border-color:{{VALUE}};']]);
+        $this->add_responsive_control('btn_radius', ['label' => 'Скругление', 'type' => $C::DIMENSIONS, 'size_units' => ['px', '%'], 'selectors' => [$b => 'border-radius:{{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};']]);
+        $this->add_responsive_control('btn_padding', ['label' => 'Отступы', 'type' => $C::DIMENSIONS, 'size_units' => ['px', 'em'], 'selectors' => [$b => 'padding:{{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};']]);
+        $this->add_group_control(\Elementor\Group_Control_Box_Shadow::get_type(), ['name' => 'btn_shadow', 'selector' => $b]);
+        $this->end_controls_section();
+        $this->start_controls_section('style_hint', ['label' => 'Подсказка', 'tab' => $C::TAB_STYLE]);
+        $this->add_control('hint_color', ['label' => 'Цвет текста', 'type' => $C::COLOR, 'selectors' => ['{{WRAPPER}} .zau-pwa-hint' => 'color:{{VALUE}};']]);
+        $this->add_group_control(\Elementor\Group_Control_Typography::get_type(), ['name' => 'hint_typo', 'selector' => '{{WRAPPER}} .zau-pwa-hint']);
+        $this->end_controls_section();
+    }
+    protected function render() {
+        $s = $this->get_settings_for_display();
+        echo '<div class="zau-elementor-interface zau-aqniet-blue zau-elementor-zau-union-install-app">';
+        echo do_shortcode('[zau_install_app label="' . esc_attr(sanitize_text_field($s['label'] ?? 'Установить приложение')) . '" hint="' . esc_attr(sanitize_text_field($s['hint'] ?? '')) . '"]'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+        echo '</div>';
+    }
+}

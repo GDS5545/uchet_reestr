@@ -414,3 +414,9 @@ body.zau-help-lock{overflow:hidden}
   .zau-split-layout.is-register .zau-union-panel.zau-auth{max-width:1100px;margin-left:auto;margin-right:auto}
 }
 @media(prefers-reduced-motion:reduce){.zau-split-layout,.zau-split-layout .zau-side,.zau-split-layout .zau-center{transition:none!important}}
+
+
+/* 2.39 — кнопка установки приложения */
+.zau-pwa-install[hidden],.zau-pwa-hint[hidden]{display:none!important}
+.zau-pwa-install{margin:8px 0}
+.zau-pwa-hint{margin:10px 0 0;font-size:13px;line-height:1.45;color:#667085}

@@ -1,0 +1,286 @@
+<?php
+if (!defined('ABSPATH')) { exit; }
+
+/**
+ * Установка сайта как приложения (PWA): манифест, сервис-воркер, иконки из логотипа сайта,
+ * кнопка «Установить приложение» и страница «нет соединения».
+ *
+ * Сервис-воркер обрабатывает только переходы по страницам (сеть в приоритете) и ничего не кэширует:
+ * личный кабинет, формы и запросы входа никогда не сохраняются на устройстве. Без интернета
+ * показывается простая страница «Нет соединения».
+ */
+final class ZAU_PWA {
+    const OPT = 'zau_pwa_settings';
+
+    public static function init() {
+        add_action('init', [__CLASS__, 'maybe_serve'], 1);
+        add_action('wp_head', [__CLASS__, 'head_tags'], 3);
+        add_action('wp_footer', [__CLASS__, 'footer_script'], 30);
+        add_action('admin_menu', [__CLASS__, 'admin_menu'], 99);
+        add_action('admin_post_zau_pwa_save', [__CLASS__, 'save_settings']);
+        add_shortcode('zau_install_app', [__CLASS__, 'install_shortcode']);
+    }
+
+    public static function settings() {
+        $cabinetId = absint(((array)get_option('zau_union_settings', []))['cabinet_page_id'] ?? 0);
+        return wp_parse_args((array)get_option(self::OPT, []), [
+            'enabled' => 1,
+            'name' => 'Реестр AQNIET',
+            'short_name' => 'Реестр AQNIET',
+            'description' => 'Личный кабинет и реестр членов профсоюза',
+            'theme_color' => '#1565C0',
+            'background_color' => '#FFFFFF',
+            'icon_bg' => '#FFFFFF',
+            'icon_id' => 0,
+            'start_url' => '',
+            'cabinet_page_id' => $cabinetId,
+        ]);
+    }
+
+    private static function enabled() { return !empty(self::settings()['enabled']); }
+
+    private static function url($what) { return add_query_arg('zau_pwa', $what, home_url('/')); }
+
+    private static function start_url($s) {
+        if (!empty($s['start_url'])) { return esc_url_raw($s['start_url']); }
+        if (!empty($s['cabinet_page_id'])) { $u = get_permalink((int)$s['cabinet_page_id']); if ($u) { return $u; } }
+        return home_url('/');
+    }
+
+    /* ---------- иконки ---------- */
+
+    private static function source_id($s) {
+        $id = absint($s['icon_id'] ?? 0);
+        if (!$id) { $id = (int)get_theme_mod('custom_logo'); }
+        if (!$id) { $id = (int)get_option('site_icon'); }
+        return $id;
+    }
+
+    private static function hex_rgb($hex, $default = [255, 255, 255]) {
+        $hex = ltrim((string)$hex, '#');
+        if (!preg_match('/^[0-9a-f]{6}$/i', $hex)) { return $default; }
+        return [hexdec(substr($hex, 0, 2)), hexdec(substr($hex, 2, 2)), hexdec(substr($hex, 4, 2))];
+    }
+
+    /** Квадратная иконка нужного размера из логотипа на фоне; создаётся один раз и хранится в uploads/zau-pwa. */
+    public static function icon_url($size, $maskable = false) {
+        $s = self::settings();
+        $id = self::source_id($s);
+        $file = $id ? get_attached_file($id) : '';
+        $mime = $id ? get_post_mime_type($id) : '';
+        $dir = wp_upload_dir();
+        if (!empty($dir['error'])) { return $id ? (string)wp_get_attachment_url($id) : ''; }
+        $hash = substr(md5($id . '|' . ($s['icon_bg'] ?? '') . '|' . ($file && is_file($file) ? filemtime($file) : 0)), 0, 8);
+        $name = 'icon-' . (int)$size . ($maskable ? '-m' : '') . '-' . $hash . '.png';
+        $path = trailingslashit($dir['basedir']) . 'zau-pwa/' . $name;
+        $url = trailingslashit($dir['baseurl']) . 'zau-pwa/' . $name;
+        if (is_file($path)) { return $url; }
+        if (!function_exists('imagecreatetruecolor') || !function_exists('imagepng')) { return $id ? (string)wp_get_attachment_url($id) : ''; }
+        wp_mkdir_p(dirname($path));
+        $canvas = imagecreatetruecolor($size, $size);
+        $rgb = self::hex_rgb($s['icon_bg']);
+        imagefill($canvas, 0, 0, imagecolorallocate($canvas, $rgb[0], $rgb[1], $rgb[2]));
+        if ($file && is_file($file) && strpos((string)$mime, 'svg') === false) {
+            $data = @file_get_contents($file);
+            $src = $data ? @imagecreatefromstring($data) : false;
+            if ($src) {
+                $sw = imagesx($src); $sh = imagesy($src);
+                $box = $size * ($maskable ? 0.6 : 0.8);
+                $scale = min($box / max(1, $sw), $box / max(1, $sh));
+                $dw = max(1, (int)round($sw * $scale)); $dh = max(1, (int)round($sh * $scale));
+                imagealphablending($canvas, true);
+                imagecopyresampled($canvas, $src, (int)(($size - $dw) / 2), (int)(($size - $dh) / 2), 0, 0, $dw, $dh, $sw, $sh);
+                imagedestroy($src);
+            }
+        } else {
+            $brand = self::hex_rgb($s['theme_color'], [21, 101, 192]);
+            imagefill($canvas, 0, 0, imagecolorallocate($canvas, $brand[0], $brand[1], $brand[2]));
+        }
+        imagepng($canvas, $path, 6);
+        imagedestroy($canvas);
+        return is_file($path) ? $url : '';
+    }
+
+    private static function clear_icons() {
+        $dir = wp_upload_dir();
+        if (!empty($dir['error'])) { return; }
+        foreach ((array)glob(trailingslashit($dir['basedir']) . 'zau-pwa/icon-*.png') as $f) { @unlink($f); }
+    }
+
+    /* ---------- отдача манифеста, сервис-воркера и страницы без сети ---------- */
+
+    public static function maybe_serve() {
+        if (empty($_GET['zau_pwa']) || is_admin()) { return; }
+        $what = sanitize_key(wp_unslash($_GET['zau_pwa']));
+        if (!in_array($what, ['manifest', 'sw', 'offline'], true) || !self::enabled()) { return; }
+        $s = self::settings();
+        if ($what === 'manifest') {
+            $icons = [];
+            foreach ([[192, false], [512, false], [512, true]] as $spec) {
+                $u = self::icon_url($spec[0], $spec[1]);
+                if ($u) { $icons[] = ['src' => $u, 'sizes' => $spec[0] . 'x' . $spec[0], 'type' => 'image/png', 'purpose' => $spec[1] ? 'maskable' : 'any']; }
+            }
+            $home = home_url('/');
+            $manifest = [
+                'id' => $home, 'name' => $s['name'], 'short_name' => $s['short_name'], 'description' => $s['description'],
+                'start_url' => self::start_url($s), 'scope' => $home, 'display' => 'standalone',
+                'theme_color' => $s['theme_color'], 'background_color' => $s['background_color'],
+                'lang' => 'ru', 'icons' => $icons,
+            ];
+            nocache_headers();
+            header('Content-Type: application/manifest+json; charset=utf-8');
+            header('Cache-Control: public, max-age=3600');
+            echo wp_json_encode($manifest, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            exit;
+        }
+        if ($what === 'sw') {
+            nocache_headers();
+            header('Content-Type: application/javascript; charset=utf-8');
+            header('Cache-Control: no-cache, max-age=0');
+            $allowed = wp_parse_url(home_url('/'), PHP_URL_PATH) ?: '/';
+            header('Service-Worker-Allowed: ' . $allowed);
+            $ver = md5(ZAU_Certificate_PDF_Generator::VERSION . wp_json_encode($s));
+            $offline = wp_json_encode(self::url('offline'));
+            echo "/* ZAU PWA {$ver} */\n";
+            echo "const CACHE='zau-pwa-'+" . wp_json_encode(substr($ver, 0, 8)) . ";const OFFLINE={$offline};\n";
+            echo "self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.add(new Request(OFFLINE,{cache:'reload'}))).then(()=>self.skipWaiting()));});\n";
+            echo "self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.indexOf('zau-pwa-')===0&&n!==CACHE).map(n=>caches.delete(n)))).then(()=>self.clients.claim()));});\n";
+            echo "self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET'||r.mode!=='navigate')return;e.respondWith(fetch(r).catch(()=>caches.open(CACHE).then(c=>c.match(OFFLINE)).then(x=>x||new Response('Нет соединения',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}}))));});\n";
+            exit;
+        }
+        // offline
+        nocache_headers();
+        header('Content-Type: text/html; charset=utf-8');
+        $c = esc_attr($s['theme_color']);
+        echo '<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="' . $c . '"><title>Нет соединения</title>';
+        echo '<style>body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;font:16px/1.5 -apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:#f6f8fb;color:#344054;text-align:center}main{max-width:360px}h1{margin:0 0 8px;font-size:24px;color:#101828}p{margin:0 0 20px}button{min-height:48px;padding:0 24px;border:0;border-radius:12px;background:' . $c . ';color:#fff;font:inherit;font-weight:700;cursor:pointer}</style></head><body><main><h1>Нет соединения</h1><p>Проверьте интернет и повторите попытку. Личные данные на устройстве не сохраняются.</p><button type="button" onclick="location.reload()">Повторить</button></main></body></html>';
+        exit;
+    }
+
+    /* ---------- теги в <head> и регистрация ---------- */
+
+    private static function front_ok() {
+        if (!self::enabled() || is_admin() || wp_doing_ajax()) { return false; }
+        if (isset($_GET['elementor-preview']) || (class_exists('\\Elementor\\Plugin') && \Elementor\Plugin::$instance->editor && \Elementor\Plugin::$instance->editor->is_edit_mode())) { return false; }
+        return true;
+    }
+
+    public static function head_tags() {
+        if (!self::front_ok()) { return; }
+        $s = self::settings();
+        echo '<link rel="manifest" href="' . esc_url(self::url('manifest')) . '">' . "\n";
+        echo '<meta name="theme-color" content="' . esc_attr($s['theme_color']) . '">' . "\n";
+        echo '<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">';
+        echo '<meta name="apple-mobile-web-app-title" content="' . esc_attr($s['short_name']) . '">' . "\n";
+        $touch = self::icon_url(180);
+        if ($touch) { echo '<link rel="apple-touch-icon" href="' . esc_url($touch) . '">' . "\n"; }
+    }
+
+    public static function footer_script() {
+        if (!self::front_ok()) { return; }
+        $sw = wp_json_encode(self::url('sw'));
+        $scope = wp_json_encode(wp_parse_url(home_url('/'), PHP_URL_PATH) ?: '/');
+        ?>
+<script>(function(){if(!('serviceWorker' in navigator))return;var dp=null,st=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,ios=/iphone|ipad|ipod/i.test(navigator.userAgent)&&!window.MSStream;
+function show(on){document.querySelectorAll('[data-zau-pwa-wrap]').forEach(function(w){w.hidden=!on;});}
+window.addEventListener('load',function(){navigator.serviceWorker.register(<?php echo $sw; ?>,{scope:<?php echo $scope; ?>}).catch(function(){});});
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();dp=e;if(!st)show(true);});
+window.addEventListener('appinstalled',function(){dp=null;show(false);});
+document.addEventListener('DOMContentLoaded',function(){if(!st&&(ios||dp))show(true);});
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-zau-pwa-install]');if(!b)return;if(dp){dp.prompt();dp.userChoice.then(function(){dp=null;show(false);},function(){});}else if(ios){var h=document.querySelector('[data-zau-pwa-hint]');if(h)h.hidden=!h.hidden;}});})();</script>
+        <?php
+    }
+
+    /* ---------- кнопка установки ---------- */
+
+    public static function install_shortcode($atts = []) {
+        $a = shortcode_atts([
+            'label' => 'Установить приложение',
+            'hint' => 'На iPhone: нажмите «Поделиться» в Safari и выберите «На экран Домой».',
+        ], (array)$atts, 'zau_install_app');
+        if (!self::enabled()) { return ''; }
+        return '<div class="zau-pwa-install" data-zau-pwa-wrap hidden><button type="button" class="zau-union-button zau-pwa-btn" data-zau-pwa-install>' . esc_html($a['label']) . '</button><p class="zau-pwa-hint" data-zau-pwa-hint hidden>' . esc_html($a['hint']) . '</p></div>';
+    }
+
+    /* ---------- страница настроек ---------- */
+
+    public static function admin_menu() {
+        add_submenu_page('zau-certificates', 'Приложение (PWA)', 'Приложение', ZAU_Certificate_PDF_Generator::CAP_MANAGE, 'zau-pwa', [__CLASS__, 'page']);
+    }
+
+    public static function save_settings() {
+        if (!current_user_can(ZAU_Certificate_PDF_Generator::CAP_MANAGE)) { wp_die('Недостаточно прав.'); }
+        check_admin_referer('zau_pwa_save');
+        $color = function ($v, $d) { $v = sanitize_hex_color(wp_unslash($v ?? '')); return $v ?: $d; };
+        $s = [
+            'enabled' => empty($_POST['enabled']) ? 0 : 1,
+            'name' => sanitize_text_field(wp_unslash($_POST['name'] ?? '')) ?: 'Реестр AQNIET',
+            'short_name' => sanitize_text_field(wp_unslash($_POST['short_name'] ?? '')) ?: 'Реестр AQNIET',
+            'description' => sanitize_text_field(wp_unslash($_POST['description'] ?? '')),
+            'theme_color' => $color($_POST['theme_color'] ?? '', '#1565C0'),
+            'background_color' => $color($_POST['background_color'] ?? '', '#FFFFFF'),
+            'icon_bg' => $color($_POST['icon_bg'] ?? '', '#FFFFFF'),
+            'icon_id' => absint($_POST['icon_id'] ?? 0),
+            'start_url' => esc_url_raw(wp_unslash($_POST['start_url'] ?? '')),
+        ];
+        update_option(self::OPT, $s, false);
+        self::clear_icons();
+        wp_safe_redirect(admin_url('admin.php?page=zau-pwa&saved=1'));
+        exit;
+    }
+
+    public static function page() {
+        if (!current_user_can(ZAU_Certificate_PDF_Generator::CAP_MANAGE)) { wp_die('Недостаточно прав.'); }
+        wp_enqueue_media();
+        $s = self::settings();
+        $iconId = self::source_id($s);
+        $preview = self::icon_url(192);
+        $gd = function_exists('imagecreatetruecolor');
+        ?>
+        <div class="wrap">
+            <h1>Приложение для телефона</h1>
+            <?php if (!empty($_GET['saved'])): ?><div class="notice notice-success is-dismissible"><p>Сохранено.</p></div><?php endif; ?>
+            <p>Сайт можно установить на телефон как приложение: иконка на экране, открытие без адресной строки. Установка идёт прямо с сайта, магазин приложений не нужен.</p>
+            <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+                <input type="hidden" name="action" value="zau_pwa_save">
+                <?php wp_nonce_field('zau_pwa_save'); ?>
+                <table class="form-table" role="presentation">
+                    <tr><th>Приложение</th><td><label><input type="checkbox" name="enabled" value="1" <?php checked(!empty($s['enabled'])); ?>> Включить установку сайта как приложения</label></td></tr>
+                    <tr><th><label for="zp-name">Название</label></th><td><input id="zp-name" class="regular-text" name="name" value="<?php echo esc_attr($s['name']); ?>"></td></tr>
+                    <tr><th><label for="zp-short">Название под иконкой</label></th><td><input id="zp-short" class="regular-text" name="short_name" value="<?php echo esc_attr($s['short_name']); ?>"><p class="description">Короткое, до 12–14 символов, иначе телефон обрежет.</p></td></tr>
+                    <tr><th><label for="zp-desc">Описание</label></th><td><input id="zp-desc" class="large-text" name="description" value="<?php echo esc_attr($s['description']); ?>"></td></tr>
+                    <tr><th><label for="zp-theme">Цвет строки состояния</label></th><td><input id="zp-theme" type="color" name="theme_color" value="<?php echo esc_attr($s['theme_color']); ?>"></td></tr>
+                    <tr><th><label for="zp-bg">Цвет заставки</label></th><td><input id="zp-bg" type="color" name="background_color" value="<?php echo esc_attr($s['background_color']); ?>"></td></tr>
+                    <tr><th>Иконка</th><td>
+                        <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+                            <?php if ($preview): ?><img src="<?php echo esc_url($preview); ?>" alt="" width="96" height="96" style="border-radius:20px;border:1px solid #ccd"><?php else: ?><span>Иконка не найдена</span><?php endif; ?>
+                            <div>
+                                <input type="hidden" id="zp-icon" name="icon_id" value="<?php echo (int)$s['icon_id']; ?>">
+                                <button type="button" class="button" id="zp-pick">Выбрать картинку</button>
+                                <button type="button" class="button" id="zp-reset">Взять логотип сайта</button>
+                                <p class="description">Если ничего не выбрано, берётся логотип из темы («Внешний вид → Настроить → Идентификация»), затем значок сайта. Лучше квадратный PNG от 512×512 px.</p>
+                                <label>Фон под логотипом <input type="color" name="icon_bg" value="<?php echo esc_attr($s['icon_bg']); ?>"></label>
+                            </div>
+                        </div>
+                    </td></tr>
+                    <tr><th><label for="zp-start">Страница при запуске</label></th><td><input id="zp-start" class="large-text" type="url" name="start_url" value="<?php echo esc_attr($s['start_url']); ?>" placeholder="<?php echo esc_attr(self::start_url(array_merge($s, ['start_url' => '']))); ?>"><p class="description">Пусто: открывается личный кабинет (страница из настроек плагина) либо главная.</p></td></tr>
+                </table>
+                <?php submit_button('Сохранить'); ?>
+            </form>
+            <h2>Проверка</h2>
+            <ul style="list-style:disc;margin-left:20px">
+                <li>Защищённое соединение (HTTPS): <strong><?php echo is_ssl() ? 'да' : 'нет, установка работает только по HTTPS'; ?></strong></li>
+                <li>Иконка: <strong><?php echo $iconId ? 'найдена' : 'не найдена, будет цветной квадрат'; ?></strong><?php if (!$gd): ?> · расширение GD на сервере отключено, иконка берётся как есть<?php endif; ?></li>
+                <li>Манифест: <a href="<?php echo esc_url(self::url('manifest')); ?>" target="_blank" rel="noopener"><?php echo esc_html(self::url('manifest')); ?></a></li>
+            </ul>
+            <p>Как установить: откройте сайт в Chrome на Android, нажмите меню «⋮» и «Установить приложение» (или кнопку «Установить приложение» на странице, если вы добавили её виджетом). На iPhone: Safari, «Поделиться», «На экран Домой».</p>
+        </div>
+        <script>
+        (function(){var pick=document.getElementById('zp-pick'),reset=document.getElementById('zp-reset'),f=document.getElementById('zp-icon');
+        if(pick&&window.wp&&wp.media){pick.addEventListener('click',function(){var m=wp.media({title:'Иконка приложения',button:{text:'Выбрать'},multiple:false,library:{type:'image'}});m.on('select',function(){f.value=m.state().get('selection').first().id;});m.open();});}
+        if(reset)reset.addEventListener('click',function(){f.value='0';});})();
+        </script>
+        <?php
+    }
+}
+ZAU_PWA::init();

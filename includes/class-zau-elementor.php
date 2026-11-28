@@ -37,5 +37,6 @@ final class ZAU_Union_Elementor {
         $widgets_manager->register(new ZAU_Union_Elementor_Public_Benefits_Widget());
         $widgets_manager->register(new ZAU_Union_Elementor_Public_News_Widget());
         $widgets_manager->register(new ZAU_Union_Elementor_Header_Widget());
+        $widgets_manager->register(new ZAU_Union_Elementor_Install_App_Widget());
     }
 }
