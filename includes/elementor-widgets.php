@@ -123,6 +123,40 @@ abstract class ZAU_Union_Elementor_Widget_Base extends \Elementor\Widget_Base {
         $this->end_controls_section();
     }
 
+    /** Тексты первого экрана: заголовок, пояснение, карточки «Зарегистрироваться» и «Войти», кнопка справки. */
+    protected function register_auth_text_controls() {
+        $C = \Elementor\Controls_Manager::class;
+        $this->start_controls_section('zau_auth_texts', ['label' => 'Тексты первого экрана']);
+        $this->add_control('texts_note', ['type' => $C::RAW_HTML, 'raw' => 'Оставьте поле пустым, чтобы использовалась стандартная надпись (она показана серым).', 'content_classes' => 'elementor-panel-alert elementor-panel-alert-info']);
+        $fields = [
+            'text_heading' => ['Главный заголовок', 'Личный кабинет профсоюза'],
+            'text_description' => ['Пояснение под заголовком', 'Сначала выберите: создать новый кабинет или войти в существующий.'],
+            'text_choice_title' => ['Вопрос над карточками', 'Что вы хотите сделать?'],
+            'text_choice_text' => ['Пояснение под вопросом', 'После выбора откроется только нужный раздел.'],
+            'text_register_title' => ['Карточка регистрации: название', 'Зарегистрироваться'],
+            'text_register_text' => ['Карточка регистрации: подпись', 'Создать кабинет и заполнить заявление'],
+            'text_register_icon' => ['Карточка регистрации: значок', '+'],
+            'text_login_title' => ['Карточка входа: название', 'Войти'],
+            'text_login_text' => ['Карточка входа: подпись', 'Открыть существующий личный кабинет'],
+            'text_login_icon' => ['Карточка входа: значок', '↪'],
+            'text_help_label' => ['Кнопка справки', 'Как зарегистрироваться или войти?'],
+        ];
+        foreach ($fields as $id => $f) {
+            $this->add_control($id, ['label' => $f[0], 'type' => $C::TEXT, 'placeholder' => $f[1], 'label_block' => true]);
+        }
+        $this->end_controls_section();
+    }
+
+    protected function auth_text_attributes($settings) {
+        $map = ['heading'=>'text_heading','description'=>'text_description','choice_title'=>'text_choice_title','choice_text'=>'text_choice_text','register_title'=>'text_register_title','register_text'=>'text_register_text','register_icon'=>'text_register_icon','login_title'=>'text_login_title','login_text'=>'text_login_text','login_icon'=>'text_login_icon','help_label'=>'text_help_label'];
+        $out = '';
+        foreach ($map as $attr => $key) {
+            $v = trim((string)($settings[$key] ?? ''));
+            if ($v !== '') { $out .= ' ' . $attr . '="' . esc_attr(str_replace(['"', '[', ']'], ['', '', ''], sanitize_text_field($v))) . '"'; }
+        }
+        return $out;
+    }
+
     protected function auth_shortcode_attributes($settings) {
         $methods=[]; if(($settings['enable_otp']??'yes')==='yes')$methods[]='otp'; if(($settings['enable_pin']??'yes')==='yes')$methods[]='pin'; if(($settings['enable_password']??'yes')==='yes')$methods[]='password';
         $channels=[]; if(($settings['otp_email']??'yes')==='yes')$channels[]='email'; if(($settings['otp_phone']??'yes')==='yes')$channels[]='phone';
@@ -476,6 +510,7 @@ class ZAU_Union_Elementor_Auth_Widget extends ZAU_Union_Elementor_Widget_Base {
         $this->start_controls_section('content', ['label'=>'Содержимое']);
         $this->add_control('return_url', ['label'=>'Куда перейти после входа','type'=>\Elementor\Controls_Manager::URL,'placeholder'=>home_url('/lk-profsoyuz/')]);
         $this->end_controls_section();
+        $this->register_auth_text_controls();
         $this->register_auth_method_controls();
         $this->register_common_content_controls();
         $this->register_style_controls();
@@ -483,7 +518,7 @@ class ZAU_Union_Elementor_Auth_Widget extends ZAU_Union_Elementor_Widget_Base {
     protected function render() {
         $s = $this->get_settings_for_display();
         $url = !empty($s['return_url']['url']) ? esc_url_raw($s['return_url']['url']) : '';
-        $shortcode = '[zau_union_auth' . ($url ? ' return_url="' . esc_attr($url) . '"' : '') . $this->auth_shortcode_attributes($s) . ']';
+        $shortcode = '[zau_union_auth' . ($url ? ' return_url="' . esc_attr($url) . '"' : '') . $this->auth_shortcode_attributes($s) . $this->auth_text_attributes($s) . ']';
         $this->render_shortcode_in_wrapper($shortcode, $this->wrapper_classes_from_settings($s));
     }
 }
@@ -527,6 +562,7 @@ class ZAU_Union_Elementor_Portal_Widget extends ZAU_Union_Elementor_Widget_Base 
         $this->add_control('login_return_url', ['label'=>'После входа перейти','type'=>\Elementor\Controls_Manager::URL,'placeholder'=>home_url('/lk-profsoyuz/'),'description'=>'Переход только для существующего участника. После подтверждения новой регистрации откроется анкета на этой странице.']);
         $this->add_control('mobile_steps', ['label'=>'Пошаговая форма AQNIET','type'=>\Elementor\Controls_Manager::SWITCHER,'return_value'=>'yes','default'=>'yes']);
         $this->end_controls_section();
+        $this->register_auth_text_controls();
         $this->register_auth_method_controls();
         $this->register_common_content_controls();
         $this->register_style_controls();
@@ -542,7 +578,7 @@ class ZAU_Union_Elementor_Portal_Widget extends ZAU_Union_Elementor_Widget_Base 
         $startScreen=(($s['show_start_choice']??'yes')==='yes')?'yes':'no';
         if($flow==='choice')$startScreen='yes';
         $fallbackFlow=$flow==='choice'?'register':$flow;
-        $this->render_shortcode_in_wrapper('[zau_union_portal' . ($id ? ' id="'.$id.'"' : '') . ' pin_setup="'.esc_attr($pin).'" mobile_steps="'.$mobileSteps.'" default_flow="'.esc_attr($fallbackFlow).'" start_screen="'.$startScreen.'" show_flow_tabs="'.$showFlow.'"' . ($loginUrl?' login_return_url="'.esc_attr($loginUrl).'"':'') . $this->auth_shortcode_attributes($s) . ']', $this->wrapper_classes_from_settings($s));
+        $this->render_shortcode_in_wrapper('[zau_union_portal' . ($id ? ' id="'.$id.'"' : '') . ' pin_setup="'.esc_attr($pin).'" mobile_steps="'.$mobileSteps.'" default_flow="'.esc_attr($fallbackFlow).'" start_screen="'.$startScreen.'" show_flow_tabs="'.$showFlow.'"' . ($loginUrl?' login_return_url="'.esc_attr($loginUrl).'"':'') . $this->auth_shortcode_attributes($s) . $this->auth_text_attributes($s) . ']', $this->wrapper_classes_from_settings($s));
     }
 }
 
