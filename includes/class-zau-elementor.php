@@ -25,5 +25,7 @@ final class ZAU_Union_Elementor {
         $widgets_manager->register(new ZAU_Union_Elementor_Org_Registry_Widget());
         $widgets_manager->register(new ZAU_Union_Elementor_Verify_Widget());
         $widgets_manager->register(new ZAU_Union_Elementor_My_Documents_Widget());
+        $widgets_manager->register(new ZAU_Union_Elementor_Public_Benefits_Widget());
+        $widgets_manager->register(new ZAU_Union_Elementor_Public_News_Widget());
     }
 }

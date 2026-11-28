@@ -109,6 +109,7 @@ abstract class ZAU_Union_Elementor_Widget_Base extends \Elementor\Widget_Base {
         $this->add_control('default_method', ['label'=>'Открывать первым','type'=>\Elementor\Controls_Manager::SELECT,'default'=>'otp','options'=>['otp'=>'Одноразовый код','pin'=>'Постоянный PIN','password'=>'Логин и пароль']]);
         $this->add_control('show_method_tabs', ['label'=>'Показывать вкладки','type'=>\Elementor\Controls_Manager::SWITCHER,'return_value'=>'yes','default'=>'yes']);
         $this->add_control('show_recovery', ['label'=>'Показывать восстановление','type'=>\Elementor\Controls_Manager::SWITCHER,'return_value'=>'yes','default'=>'yes']);
+        $this->add_control('show_help', ['label'=>'Показывать кнопку справки «Как зарегистрироваться или войти?»','type'=>\Elementor\Controls_Manager::SWITCHER,'return_value'=>'yes','default'=>'yes']);
         $this->add_control('show_remember', ['label'=>'Показывать «Запомнить меня»','type'=>\Elementor\Controls_Manager::SWITCHER,'return_value'=>'yes','default'=>'yes']);
         $this->add_control('pin_device_only', ['label'=>'PIN без email на привязанном устройстве','type'=>\Elementor\Controls_Manager::SWITCHER,'return_value'=>'yes','default'=>'yes','condition'=>['enable_pin'=>'yes']]);
         $this->end_controls_section();
@@ -117,7 +118,7 @@ abstract class ZAU_Union_Elementor_Widget_Base extends \Elementor\Widget_Base {
     protected function auth_shortcode_attributes($settings) {
         $methods=[]; if(($settings['enable_otp']??'yes')==='yes')$methods[]='otp'; if(($settings['enable_pin']??'yes')==='yes')$methods[]='pin'; if(($settings['enable_password']??'yes')==='yes')$methods[]='password';
         $channels=[]; if(($settings['otp_email']??'yes')==='yes')$channels[]='email'; if(($settings['otp_phone']??'yes')==='yes')$channels[]='phone';
-        return ' methods="'.esc_attr($methods?implode(',',$methods):'none').'" otp_channels="'.esc_attr($channels?implode(',',$channels):'none').'" default_method="'.esc_attr(sanitize_key($settings['default_method']??'otp')).'" show_tabs="'.((($settings['show_method_tabs']??'yes')==='yes')?'yes':'no').'" show_recovery="'.((($settings['show_recovery']??'yes')==='yes')?'yes':'no').'" show_remember="'.((($settings['show_remember']??'yes')==='yes')?'yes':'no').'" pin_device_only="'.((($settings['pin_device_only']??'yes')==='yes')?'yes':'no').'"';
+        return ' methods="'.esc_attr($methods?implode(',',$methods):'none').'" otp_channels="'.esc_attr($channels?implode(',',$channels):'none').'" default_method="'.esc_attr(sanitize_key($settings['default_method']??'otp')).'" show_tabs="'.((($settings['show_method_tabs']??'yes')==='yes')?'yes':'no').'" show_recovery="'.((($settings['show_recovery']??'yes')==='yes')?'yes':'no').'" show_remember="'.((($settings['show_remember']??'yes')==='yes')?'yes':'no').'" pin_device_only="'.((($settings['pin_device_only']??'yes')==='yes')?'yes':'no').'" show_help="'.((($settings['show_help']??'yes')==='yes')?'yes':'no').'"';
     }
 
     protected function register_style_controls() {
@@ -368,6 +369,39 @@ abstract class ZAU_Union_Elementor_Widget_Base extends \Elementor\Widget_Base {
         $this->add_control('zau_method_active_text', ['label'=>'Текст выбранного способа','type'=>$C::COLOR,'selectors'=>[$tab.'.is-active'=>'color:{{VALUE}};']]);
         $this->add_responsive_control('zau_method_radius', ['label'=>'Скругление способов','type'=>$C::DIMENSIONS,'size_units'=>['px','%'],'selectors'=>[$tab=>'border-radius:{{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};']]);
         $this->add_responsive_control('zau_method_padding', ['label'=>'Отступы способов','type'=>$C::DIMENSIONS,'size_units'=>['px','em'],'selectors'=>[$tab=>'padding:{{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};']]);
+        $this->end_controls_section();
+
+        $C2=\Elementor\Controls_Manager::class;
+        $help_btn=$scope.' .zau-help-open';
+        $this->start_controls_section('zau_style_help', ['label' => 'Справка, подсказки и ссылки входа', 'tab' => \Elementor\Controls_Manager::TAB_STYLE]);
+        $this->add_control('zau_help_btn_heading', ['label'=>'Кнопка справки','type'=>$C2::HEADING]);
+        $this->add_group_control(\Elementor\Group_Control_Typography::get_type(), ['name'=>'zau_help_btn_typography','selector'=>$help_btn]);
+        $this->add_control('zau_help_btn_text', ['label'=>'Цвет текста','type'=>$C2::COLOR,'selectors'=>[$help_btn=>'color:{{VALUE}};']]);
+        $this->add_control('zau_help_btn_bg', ['label'=>'Фон','type'=>$C2::COLOR,'selectors'=>[$help_btn=>'background:{{VALUE}};']]);
+        $this->add_control('zau_help_btn_border', ['label'=>'Граница','type'=>$C2::COLOR,'selectors'=>[$help_btn=>'border-color:{{VALUE}};']]);
+        $this->add_control('zau_help_btn_hover_bg', ['label'=>'Фон при наведении','type'=>$C2::COLOR,'selectors'=>[$help_btn.':hover, '.$help_btn.':focus-visible'=>'background:{{VALUE}};']]);
+        $this->add_control('zau_help_icon_bg', ['label'=>'Фон значка «?»','type'=>$C2::COLOR,'selectors'=>[$help_btn.' span'=>'background:{{VALUE}};']]);
+        $this->add_control('zau_help_icon_color', ['label'=>'Цвет значка «?»','type'=>$C2::COLOR,'selectors'=>[$help_btn.' span'=>'color:{{VALUE}};']]);
+        $this->add_responsive_control('zau_help_btn_radius', ['label'=>'Скругление','type'=>$C2::DIMENSIONS,'size_units'=>['px','%'],'selectors'=>[$help_btn=>'border-radius:{{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};']]);
+        $this->add_responsive_control('zau_help_btn_padding', ['label'=>'Отступы','type'=>$C2::DIMENSIONS,'size_units'=>['px','em'],'selectors'=>[$help_btn=>'padding:{{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};']]);
+
+        $this->add_control('zau_help_modal_heading', ['label'=>'Окно справки','type'=>$C2::HEADING,'separator'=>'before']);
+        $this->add_control('zau_help_overlay', ['label'=>'Затемнение','type'=>$C2::COLOR,'selectors'=>[$scope.' .zau-help-backdrop'=>'background:{{VALUE}};']]);
+        $this->add_control('zau_help_dialog_bg', ['label'=>'Фон окна','type'=>$C2::COLOR,'selectors'=>[$scope.' .zau-help-dialog'=>'background:{{VALUE}};']]);
+        $this->add_control('zau_help_title_color', ['label'=>'Цвет заголовка окна','type'=>$C2::COLOR,'selectors'=>[$scope.' .zau-help-head strong'=>'color:{{VALUE}};']]);
+        $this->add_control('zau_help_text_color', ['label'=>'Цвет заголовков и шагов','type'=>$C2::COLOR,'selectors'=>[$scope.' .zau-help-panel h3, '.$scope.' .zau-help-steps strong'=>'color:{{VALUE}};']]);
+        $this->add_control('zau_help_tab_active', ['label'=>'Активная вкладка: текст','type'=>$C2::COLOR,'selectors'=>[$scope.' .zau-help-tabs button.is-active'=>'color:{{VALUE}};']]);
+        $this->add_control('zau_help_step_number', ['label'=>'Номера шагов: фон','type'=>$C2::COLOR,'selectors'=>[$scope.' .zau-help-steps li::before'=>'background:{{VALUE}};']]);
+        $this->add_responsive_control('zau_help_dialog_radius', ['label'=>'Скругление окна','type'=>$C2::DIMENSIONS,'size_units'=>['px','%'],'selectors'=>[$scope.' .zau-help-dialog'=>'border-radius:{{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};']]);
+        $this->add_responsive_control('zau_help_dialog_width', ['label'=>'Ширина окна','type'=>$C2::SLIDER,'size_units'=>['px'],'range'=>['px'=>['min'=>320,'max'=>900]],'selectors'=>[$scope.' .zau-help-dialog'=>'width:min({{SIZE}}{{UNIT}},100%);']]);
+
+        $this->add_control('zau_login_extras_heading', ['label'=>'Подсказки на странице входа','type'=>$C2::HEADING,'separator'=>'before']);
+        $this->add_group_control(\Elementor\Group_Control_Typography::get_type(), ['name'=>'zau_intro_title_typography','label'=>'Типографика «Что вы хотите сделать?»','selector'=>$scope.' .zau-auth-choice-intro strong']);
+        $this->add_control('zau_intro_title_color', ['label'=>'Цвет «Что вы хотите сделать?»','type'=>$C2::COLOR,'selectors'=>[$scope.' .zau-auth-choice-intro strong'=>'color:{{VALUE}};']]);
+        $this->add_control('zau_intro_text_color', ['label'=>'Цвет пояснения под ним','type'=>$C2::COLOR,'selectors'=>[$scope.' .zau-auth-choice-intro span'=>'color:{{VALUE}};']]);
+        $this->add_control('zau_back_color', ['label'=>'Ссылка «← Вернуться к выбору»','type'=>$C2::COLOR,'selectors'=>[$scope.' .zau-auth-back'=>'color:{{VALUE}};']]);
+        $this->add_control('zau_note_bg', ['label'=>'Фон подсказок (под способом входа)','type'=>$C2::COLOR,'selectors'=>[$scope.' .zau-auth-method-note, '.$scope.' .zau-auth-login-help, '.$scope.' .zau-pin-reset'=>'background:{{VALUE}};']]);
+        $this->add_control('zau_note_color', ['label'=>'Цвет текста подсказок','type'=>$C2::COLOR,'selectors'=>[$scope.' .zau-auth-method-note, '.$scope.' .zau-auth-login-help, '.$scope.' .zau-pin-reset'=>'color:{{VALUE}};']]);
         $this->end_controls_section();
 
         $this->start_controls_section('zau_style_navigation', ['label' => 'Навигация кабинета', 'tab' => \Elementor\Controls_Manager::TAB_STYLE]);
@@ -731,5 +765,166 @@ class ZAU_Union_Elementor_My_Documents_Widget extends ZAU_Union_Elementor_Widget
     protected function render() {
         $s = $this->get_settings_for_display();
         $this->render_shortcode_in_wrapper('[zau_my_certificates' . $this->auth_shortcode_attributes($s) . ']', $this->wrapper_classes_from_settings($s));
+    }
+}
+
+
+/**
+ * Общая база для публичных анонсов (акции и новости): свои стили, без обязательной авторизации.
+ */
+abstract class ZAU_Union_Elementor_Teaser_Widget_Base extends \Elementor\Widget_Base {
+    public function get_categories() { return ['zau-union']; }
+    public function get_keywords() { return ['ZAU', 'AQNIET', 'профсоюз', 'акции', 'новости', 'анонс']; }
+
+    protected function in_editor() {
+        return class_exists('\\Elementor\\Plugin') && \Elementor\Plugin::$instance->editor && \Elementor\Plugin::$instance->editor->is_edit_mode();
+    }
+
+    protected function post_options($type, $limit = 100) {
+        if (!$this->in_editor()) { return []; }
+        $options = [];
+        foreach (get_posts(['post_type'=>$type,'post_status'=>'publish','numberposts'=>$limit,'orderby'=>'date','order'=>'DESC']) as $p) {
+            $options[$p->ID] = $p->post_title !== '' ? $p->post_title : ('#' . $p->ID);
+        }
+        return $options;
+    }
+
+    protected function register_teaser_style_controls() {
+        $C = \Elementor\Controls_Manager::class;
+        $scope = '{{WRAPPER}} .zau-teasers';
+        $card = $scope . ' .zau-teaser-card';
+        $this->start_controls_section('zau_ts_layout', ['label'=>'Список и карточки','tab'=>$C::TAB_STYLE]);
+        $this->add_responsive_control('zau_ts_columns', ['label'=>'Колонок','type'=>$C::SELECT,'options'=>['1'=>'1','2'=>'2','3'=>'3','4'=>'4'],'selectors'=>[$scope.' .zau-teaser-list'=>'grid-template-columns:repeat({{VALUE}},minmax(0,1fr));']]);
+        $this->add_responsive_control('zau_ts_gap', ['label'=>'Расстояние между карточками','type'=>$C::SLIDER,'size_units'=>['px'],'range'=>['px'=>['min'=>0,'max'=>60]],'selectors'=>[$scope.' .zau-teaser-list'=>'gap:{{SIZE}}{{UNIT}};']]);
+        $this->add_control('zau_ts_card_bg', ['label'=>'Фон карточки','type'=>$C::COLOR,'selectors'=>[$card=>'background:{{VALUE}};']]);
+        $this->add_group_control(\Elementor\Group_Control_Border::get_type(), ['name'=>'zau_ts_card_border','selector'=>$card]);
+        $this->add_responsive_control('zau_ts_card_radius', ['label'=>'Скругление','type'=>$C::DIMENSIONS,'size_units'=>['px','%'],'selectors'=>[$card=>'border-radius:{{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};']]);
+        $this->add_responsive_control('zau_ts_card_padding', ['label'=>'Отступы внутри','type'=>$C::DIMENSIONS,'size_units'=>['px','em'],'selectors'=>[$scope.' .zau-teaser-body'=>'padding:{{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};']]);
+        $this->add_group_control(\Elementor\Group_Control_Box_Shadow::get_type(), ['name'=>'zau_ts_card_shadow','selector'=>$card]);
+        $this->end_controls_section();
+
+        $this->start_controls_section('zau_ts_heading', ['label'=>'Заголовок блока','tab'=>$C::TAB_STYLE]);
+        $this->add_control('zau_ts_head_color', ['label'=>'Цвет','type'=>$C::COLOR,'selectors'=>[$scope.' .zau-teasers-head h3'=>'color:{{VALUE}};']]);
+        $this->add_group_control(\Elementor\Group_Control_Typography::get_type(), ['name'=>'zau_ts_head_typography','selector'=>$scope.' .zau-teasers-head h3']);
+        $this->add_control('zau_ts_sub_color', ['label'=>'Цвет описания','type'=>$C::COLOR,'selectors'=>[$scope.' .zau-teasers-head p'=>'color:{{VALUE}};']]);
+        $this->end_controls_section();
+
+        $this->start_controls_section('zau_ts_text', ['label'=>'Тексты карточки','tab'=>$C::TAB_STYLE]);
+        $this->add_control('zau_ts_title_color', ['label'=>'Цвет названия','type'=>$C::COLOR,'selectors'=>[$scope.' .zau-teaser-title'=>'color:{{VALUE}};']]);
+        $this->add_group_control(\Elementor\Group_Control_Typography::get_type(), ['name'=>'zau_ts_title_typography','label'=>'Типографика названия','selector'=>$scope.' .zau-teaser-title']);
+        $this->add_control('zau_ts_text_color', ['label'=>'Цвет текста','type'=>$C::COLOR,'selectors'=>[$scope.' .zau-teaser-text, '.$scope.' .zau-teaser-meta'=>'color:{{VALUE}};']]);
+        $this->add_group_control(\Elementor\Group_Control_Typography::get_type(), ['name'=>'zau_ts_text_typography','label'=>'Типографика текста','selector'=>$scope.' .zau-teaser-text, '.$scope.' .zau-teaser-meta']);
+        $this->add_control('zau_ts_date_color', ['label'=>'Цвет даты','type'=>$C::COLOR,'selectors'=>[$scope.' .zau-teaser-date'=>'color:{{VALUE}};']]);
+        $this->end_controls_section();
+
+        $this->start_controls_section('zau_ts_badge', ['label'=>'Бейдж скидки','tab'=>$C::TAB_STYLE]);
+        $this->add_control('zau_ts_badge_bg', ['label'=>'Фон','type'=>$C::COLOR,'selectors'=>[$scope.' .zau-teaser-badge'=>'background:{{VALUE}};']]);
+        $this->add_control('zau_ts_badge_color', ['label'=>'Цвет текста','type'=>$C::COLOR,'selectors'=>[$scope.' .zau-teaser-badge'=>'color:{{VALUE}};']]);
+        $this->add_group_control(\Elementor\Group_Control_Typography::get_type(), ['name'=>'zau_ts_badge_typography','selector'=>$scope.' .zau-teaser-badge']);
+        $this->add_responsive_control('zau_ts_badge_radius', ['label'=>'Скругление','type'=>$C::DIMENSIONS,'size_units'=>['px','%'],'selectors'=>[$scope.' .zau-teaser-badge'=>'border-radius:{{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};']]);
+        $this->end_controls_section();
+
+        $this->start_controls_section('zau_ts_image', ['label'=>'Картинка','tab'=>$C::TAB_STYLE]);
+        $this->add_responsive_control('zau_ts_image_height', ['label'=>'Высота','type'=>$C::SLIDER,'size_units'=>['px'],'range'=>['px'=>['min'=>60,'max'=>400]],'selectors'=>[$scope.' .zau-teaser-image'=>'aspect-ratio:auto;height:{{SIZE}}{{UNIT}};']]);
+        $this->add_responsive_control('zau_ts_image_radius', ['label'=>'Скругление','type'=>$C::DIMENSIONS,'size_units'=>['px','%'],'selectors'=>[$scope.' .zau-teaser-image'=>'border-radius:{{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};']]);
+        $this->end_controls_section();
+
+        $this->start_controls_section('zau_ts_link', ['label'=>'Ссылка «Читать полностью / Войдите»','tab'=>$C::TAB_STYLE]);
+        $this->add_group_control(\Elementor\Group_Control_Typography::get_type(), ['name'=>'zau_ts_link_typography','selector'=>$scope.' .zau-teaser-link']);
+        $this->add_control('zau_ts_link_color', ['label'=>'Цвет','type'=>$C::COLOR,'selectors'=>[$scope.' .zau-teaser-link'=>'color:{{VALUE}};']]);
+        $this->add_control('zau_ts_link_hover', ['label'=>'Цвет при наведении','type'=>$C::COLOR,'selectors'=>[$scope.' .zau-teaser-link:hover, '.$scope.' .zau-teaser-link:focus'=>'color:{{VALUE}};']]);
+        $this->add_control('zau_ts_lock_color', ['label'=>'Цвет ссылки для гостей','type'=>$C::COLOR,'selectors'=>[$scope.' .zau-teaser-lock'=>'color:{{VALUE}};']]);
+        $this->end_controls_section();
+    }
+
+    protected function yn($settings, $key, $default = 'yes') {
+        return (($settings[$key] ?? $default) === 'yes') ? 'yes' : 'no';
+    }
+
+    protected function wrap($html) {
+        echo '<div class="zau-elementor-interface zau-aqniet-blue zau-elementor-' . esc_attr(sanitize_html_class($this->get_name())) . '">';
+        echo $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+        echo '</div>';
+    }
+}
+
+class ZAU_Union_Elementor_Public_Benefits_Widget extends ZAU_Union_Elementor_Teaser_Widget_Base {
+    public function get_name() { return 'zau-union-public-benefits'; }
+    public function get_title() { return 'ZAU — акции (анонсы для гостей)'; }
+    public function get_icon() { return 'eicon-price-list'; }
+    protected function register_controls() {
+        $C = \Elementor\Controls_Manager::class;
+        $this->start_controls_section('content', ['label'=>'Акции']);
+        $this->add_control('note', ['type'=>$C::RAW_HTML,'raw'=>'Берутся акции из раздела «Профсоюз → Акции и скидки». Гость видит название, скидку и короткий анонс. Полный текст, промокод и ссылка партнёра открываются только после входа в кабинет.','content_classes'=>'elementor-panel-alert elementor-panel-alert-info']);
+        $this->add_control('title', ['label'=>'Заголовок блока','type'=>$C::TEXT,'default'=>'Акции и скидки']);
+        $this->add_control('subtitle', ['label'=>'Описание','type'=>$C::TEXTAREA,'rows'=>2]);
+        $this->add_control('show_heading', ['label'=>'Показывать заголовок','type'=>$C::SWITCHER,'return_value'=>'yes','default'=>'yes']);
+        $this->add_control('ids', ['label'=>'Показать только эти акции (пусто = все подходящие)','type'=>$C::SELECT2,'multiple'=>true,'options'=>$this->post_options('zau_union_benefit'),'label_block'=>true]);
+        $this->add_control('only_public', ['label'=>'Не анонсировать акции, ограниченные по статусу, организации или филиалу','type'=>$C::SWITCHER,'return_value'=>'yes','default'=>'yes','description'=>'Включено: гостям показываются только акции с отметкой «Показывать всем зарегистрированным».']);
+        $this->add_control('limit', ['label'=>'Сколько показать','type'=>$C::NUMBER,'default'=>4,'min'=>1,'max'=>24]);
+        $this->add_control('order_by', ['label'=>'Сортировка','type'=>$C::SELECT,'default'=>'menu_order','options'=>['menu_order'=>'Как в админке','date'=>'По дате','title'=>'По названию']]);
+        $this->add_control('order', ['label'=>'Порядок','type'=>$C::SELECT,'default'=>'ASC','options'=>['ASC'=>'По возрастанию','DESC'=>'По убыванию']]);
+        $this->add_control('show_image', ['label'=>'Картинка','type'=>$C::SWITCHER,'return_value'=>'yes','default'=>'yes']);
+        $this->add_control('show_badge', ['label'=>'Бейдж скидки','type'=>$C::SWITCHER,'return_value'=>'yes','default'=>'yes']);
+        $this->add_control('show_partner', ['label'=>'Партнёр','type'=>$C::SWITCHER,'return_value'=>'yes','default'=>'yes']);
+        $this->add_control('show_excerpt', ['label'=>'Короткий анонс','type'=>$C::SWITCHER,'return_value'=>'yes','default'=>'yes']);
+        $this->add_control('excerpt_words', ['label'=>'Слов в анонсе','type'=>$C::NUMBER,'default'=>22,'min'=>5,'max'=>80,'condition'=>['show_excerpt'=>'yes']]);
+        $this->add_control('show_expiry', ['label'=>'Срок действия','type'=>$C::SWITCHER,'return_value'=>'yes','default'=>'yes']);
+        $this->add_control('show_lock', ['label'=>'Показывать гостю ссылку «Войдите, чтобы прочитать»','type'=>$C::SWITCHER,'return_value'=>'yes','default'=>'yes']);
+        $this->add_control('guest_url', ['label'=>'Куда ведёт ссылка для гостя','type'=>$C::TEXT,'default'=>'#zau-login','description'=>'Якорь формы входа: задайте виджету входа в «Дополнительно → CSS ID» значение zau-login. Можно указать и адрес страницы входа.']);
+        $this->add_control('button_text', ['label'=>'Текст ссылки для вошедшего','type'=>$C::TEXT,'default'=>'Подробнее в кабинете']);
+        $this->add_control('detail_url', ['label'=>'Адрес для вошедшего (пусто = вкладка акций в кабинете)','type'=>$C::TEXT]);
+        $this->end_controls_section();
+        $this->register_teaser_style_controls();
+    }
+    protected function render() {
+        $s = $this->get_settings_for_display();
+        $ids = is_array($s['ids'] ?? null) ? implode(',', array_map('absint', $s['ids'])) : '';
+        $sc = '[zau_public_benefits limit="' . absint($s['limit'] ?? 4) . '" ids="' . esc_attr($ids) . '" order_by="' . esc_attr(sanitize_key($s['order_by'] ?? 'menu_order')) . '" order="' . esc_attr(strtoupper($s['order'] ?? 'ASC') === 'DESC' ? 'DESC' : 'ASC') . '"'
+            . ' only_public="' . $this->yn($s, 'only_public') . '" show_image="' . $this->yn($s, 'show_image') . '" show_badge="' . $this->yn($s, 'show_badge') . '" show_partner="' . $this->yn($s, 'show_partner') . '"'
+            . ' show_excerpt="' . $this->yn($s, 'show_excerpt') . '" excerpt_words="' . absint($s['excerpt_words'] ?? 22) . '" show_expiry="' . $this->yn($s, 'show_expiry') . '" show_lock="' . $this->yn($s, 'show_lock') . '"'
+            . ' show_heading="' . $this->yn($s, 'show_heading') . '" title="' . esc_attr(sanitize_text_field($s['title'] ?? '')) . '" subtitle="' . esc_attr(sanitize_text_field($s['subtitle'] ?? '')) . '"'
+            . ' guest_url="' . esc_attr(sanitize_text_field($s['guest_url'] ?? '#zau-login')) . '" button_text="' . esc_attr(sanitize_text_field($s['button_text'] ?? '')) . '" detail_url="' . esc_attr(esc_url_raw($s['detail_url'] ?? '')) . '"]';
+        $this->wrap(do_shortcode($sc));
+    }
+}
+
+class ZAU_Union_Elementor_Public_News_Widget extends ZAU_Union_Elementor_Teaser_Widget_Base {
+    public function get_name() { return 'zau-union-public-news'; }
+    public function get_title() { return 'ZAU — новости (анонсы)'; }
+    public function get_icon() { return 'eicon-post-list'; }
+    protected function register_controls() {
+        $C = \Elementor\Controls_Manager::class;
+        $cats = [];
+        if ($this->in_editor()) { foreach (get_categories(['hide_empty'=>false]) as $c) { $cats[$c->term_id] = $c->name; } }
+        $this->start_controls_section('content', ['label'=>'Новости']);
+        $this->add_control('title', ['label'=>'Заголовок блока','type'=>$C::TEXT,'default'=>'Новости профсоюза']);
+        $this->add_control('subtitle', ['label'=>'Описание','type'=>$C::TEXTAREA,'rows'=>2]);
+        $this->add_control('show_heading', ['label'=>'Показывать заголовок','type'=>$C::SWITCHER,'return_value'=>'yes','default'=>'yes']);
+        $this->add_control('source', ['label'=>'Откуда брать','type'=>$C::SELECT,'default'=>'posts','options'=>['posts'=>'Записи сайта (посты)','plugin'=>'Материалы кабинета (плагин)','both'=>'Записи и материалы вместе']]);
+        $this->add_control('categories', ['label'=>'Рубрики записей (пусто = все)','type'=>$C::SELECT2,'multiple'=>true,'options'=>$cats,'label_block'=>true,'condition'=>['source'=>['posts','both']]]);
+        $this->add_control('post_ids', ['label'=>'Или выбрать записи вручную','type'=>$C::SELECT2,'multiple'=>true,'options'=>$this->post_options('post'),'label_block'=>true,'condition'=>['source'=>['posts','both']]]);
+        $this->add_control('plugin_ids', ['label'=>'Выбрать материалы кабинета (пусто = последние)','type'=>$C::SELECT2,'multiple'=>true,'options'=>$this->post_options('zau_union_info'),'label_block'=>true,'condition'=>['source'=>['plugin','both']]]);
+        $this->add_control('limit', ['label'=>'Сколько показать','type'=>$C::NUMBER,'default'=>3,'min'=>1,'max'=>24]);
+        $this->add_control('order', ['label'=>'Порядок по дате','type'=>$C::SELECT,'default'=>'DESC','options'=>['DESC'=>'Сначала новые','ASC'=>'Сначала старые']]);
+        $this->add_control('show_image', ['label'=>'Картинка','type'=>$C::SWITCHER,'return_value'=>'yes','default'=>'']);
+        $this->add_control('show_date', ['label'=>'Дата','type'=>$C::SWITCHER,'return_value'=>'yes','default'=>'yes']);
+        $this->add_control('show_excerpt', ['label'=>'Короткий анонс','type'=>$C::SWITCHER,'return_value'=>'yes','default'=>'yes']);
+        $this->add_control('excerpt_words', ['label'=>'Слов в анонсе','type'=>$C::NUMBER,'default'=>18,'min'=>5,'max'=>80,'condition'=>['show_excerpt'=>'yes']]);
+        $this->add_control('gate', ['label'=>'Ссылка «Читать полностью» только после входа','type'=>$C::SWITCHER,'return_value'=>'yes','default'=>'yes','description'=>'Гость видит анонс и ссылку на вход. Материалы кабинета недоступны гостям. Обычные записи сайта остаются доступны по прямому адресу, закройте их отдельно, если нужно.']);
+        $this->add_control('show_lock', ['label'=>'Показывать гостю ссылку «Войдите, чтобы прочитать»','type'=>$C::SWITCHER,'return_value'=>'yes','default'=>'yes','condition'=>['gate'=>'yes']]);
+        $this->add_control('guest_url', ['label'=>'Куда ведёт ссылка для гостя','type'=>$C::TEXT,'default'=>'#zau-login','condition'=>['gate'=>'yes']]);
+        $this->end_controls_section();
+        $this->register_teaser_style_controls();
+    }
+    protected function render() {
+        $s = $this->get_settings_for_display();
+        $csv = function ($v) { return is_array($v) ? implode(',', array_map('absint', $v)) : ''; };
+        $source = in_array(($s['source'] ?? 'posts'), ['posts','plugin','both'], true) ? $s['source'] : 'posts';
+        $sc = '[zau_public_news source="' . $source . '" limit="' . absint($s['limit'] ?? 3) . '" categories="' . esc_attr($csv($s['categories'] ?? null)) . '" post_ids="' . esc_attr($csv($s['post_ids'] ?? null)) . '" plugin_ids="' . esc_attr($csv($s['plugin_ids'] ?? null)) . '"'
+            . ' order="' . (strtoupper($s['order'] ?? 'DESC') === 'ASC' ? 'ASC' : 'DESC') . '" show_image="' . $this->yn($s, 'show_image', '') . '" show_date="' . $this->yn($s, 'show_date') . '" show_excerpt="' . $this->yn($s, 'show_excerpt') . '" excerpt_words="' . absint($s['excerpt_words'] ?? 18) . '"'
+            . ' gate="' . $this->yn($s, 'gate') . '" show_lock="' . $this->yn($s, 'show_lock') . '" guest_url="' . esc_attr(sanitize_text_field($s['guest_url'] ?? '#zau-login')) . '"'
+            . ' show_heading="' . $this->yn($s, 'show_heading') . '" title="' . esc_attr(sanitize_text_field($s['title'] ?? '')) . '" subtitle="' . esc_attr(sanitize_text_field($s['subtitle'] ?? '')) . '"]';
+        $this->wrap(do_shortcode($sc));
     }
 }
