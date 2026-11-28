@@ -18,7 +18,10 @@ final class ZAU_PWA {
         add_action('wp_footer', [__CLASS__, 'footer_script'], 30);
         add_action('admin_menu', [__CLASS__, 'admin_menu'], 99);
         add_action('admin_post_zau_pwa_save', [__CLASS__, 'save_settings']);
+        add_action('admin_post_zau_pwa_upload_apk', [__CLASS__, 'upload_apk']);
+        add_action('admin_post_zau_pwa_remove_apk', [__CLASS__, 'remove_apk']);
         add_shortcode('zau_install_app', [__CLASS__, 'install_shortcode']);
+        add_shortcode('zau_download_apk', [__CLASS__, 'apk_shortcode']);
     }
 
     public static function settings() {
@@ -34,6 +37,10 @@ final class ZAU_PWA {
             'icon_id' => 0,
             'start_url' => '',
             'cabinet_page_id' => $cabinetId,
+            'apk_file' => '',
+            'apk_version' => '',
+            'apk_size' => 0,
+            'apk_downloads' => 0,
             'twa_package' => 'kz.zdravunion.reestr',
             'twa_sha256' => 'C8:49:6B:FD:F1:D0:65:F4:EC:01:CB:96:C2:88:8C:4A:4D:3E:23:F3:F1:19:F1:04:2E:8F:97:FD:14:0B:BF:0A',
         ]);
@@ -131,6 +138,7 @@ final class ZAU_PWA {
         self::maybe_serve_assetlinks();
         if (empty($_GET['zau_pwa']) || is_admin()) { return; }
         $what = sanitize_key(wp_unslash($_GET['zau_pwa']));
+        if ($what === 'apk') { self::serve_apk(); }
         if (!in_array($what, ['manifest', 'sw', 'offline'], true) || !self::enabled()) { return; }
         $s = self::settings();
         if ($what === 'manifest') {
@@ -221,6 +229,109 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
         return '<div class="zau-pwa-install" data-zau-pwa-wrap hidden><button type="button" class="zau-union-button zau-pwa-btn" data-zau-pwa-install>' . esc_html($a['label']) . '</button><p class="zau-pwa-hint" data-zau-pwa-hint hidden>' . esc_html($a['hint']) . '</p></div>';
     }
 
+    /* ---------- скачивание APK с сайта ---------- */
+
+    private static function apk_dir() {
+        $dir = wp_upload_dir();
+        return empty($dir['error']) ? trailingslashit($dir['basedir']) . 'zau-pwa/app/' : '';
+    }
+
+    private static function apk_path() {
+        $s = self::settings();
+        $d = self::apk_dir();
+        return ($d && $s['apk_file'] !== '' && is_file($d . $s['apk_file'])) ? $d . $s['apk_file'] : '';
+    }
+
+    private static function serve_apk() {
+        $path = self::apk_path();
+        if (!$path) { status_header(404); exit; }
+        $s = self::settings();
+        $s['apk_downloads'] = (int)$s['apk_downloads'] + 1;
+        update_option(self::OPT, $s, false);
+        nocache_headers();
+        header('Content-Type: application/vnd.android.package-archive');
+        header('Content-Disposition: attachment; filename="reestr-aqniet.apk"');
+        header('Content-Length: ' . filesize($path));
+        header('X-Content-Type-Options: nosniff');
+        readfile($path);
+        exit;
+    }
+
+    public static function upload_apk() {
+        if (!current_user_can(ZAU_Certificate_PDF_Generator::CAP_MANAGE)) { wp_die('Недостаточно прав.'); }
+        check_admin_referer('zau_pwa_upload_apk');
+        $err = '';
+        $f = $_FILES['apk'] ?? null;
+        if (!$f || !isset($f['tmp_name']) || (int)($f['error'] ?? 1) !== UPLOAD_ERR_OK || !is_uploaded_file($f['tmp_name'])) {
+            $err = 'Файл не загрузился. Проверьте ограничение размера загрузки на хостинге.';
+        } elseif (strtolower(pathinfo((string)$f['name'], PATHINFO_EXTENSION)) !== 'apk') {
+            $err = 'Нужен файл с расширением .apk.';
+        } elseif ((int)$f['size'] > 200 * 1024 * 1024) {
+            $err = 'Файл слишком большой.';
+        } else {
+            $head = (string)file_get_contents($f['tmp_name'], false, null, 0, 4);
+            $ok = $head === "PK\x03\x04";
+            if ($ok && class_exists('ZipArchive')) {
+                $zip = new ZipArchive();
+                $ok = $zip->open($f['tmp_name']) === true && $zip->locateName('AndroidManifest.xml') !== false;
+                if ($zip->numFiles) { $zip->close(); }
+            }
+            if (!$ok) { $err = 'Это не похоже на APK-файл Android.'; }
+        }
+        if ($err === '') {
+            $dir = self::apk_dir();
+            if (!$dir || !wp_mkdir_p($dir)) { $err = 'Не удалось создать папку для файла.'; }
+            else {
+                @file_put_contents($dir . 'index.php', "<?php // silence\n");
+                $old = self::settings();
+                if ($old['apk_file'] !== '' && is_file($dir . $old['apk_file'])) { @unlink($dir . $old['apk_file']); }
+                $name = 'reestr-aqniet-' . substr(md5((string)wp_rand() . microtime()), 0, 10) . '.apk';
+                if (!move_uploaded_file($f['tmp_name'], $dir . $name)) { $err = 'Не удалось сохранить файл.'; }
+                else {
+                    $old['apk_file'] = $name;
+                    $old['apk_size'] = (int)filesize($dir . $name);
+                    $old['apk_version'] = sanitize_text_field(wp_unslash($_POST['apk_version'] ?? $old['apk_version']));
+                    update_option(self::OPT, $old, false);
+                }
+            }
+        }
+        wp_safe_redirect(add_query_arg($err === '' ? ['apk' => 'ok'] : ['apk_error' => rawurlencode($err)], admin_url('admin.php?page=zau-pwa')));
+        exit;
+    }
+
+    public static function remove_apk() {
+        if (!current_user_can(ZAU_Certificate_PDF_Generator::CAP_MANAGE)) { wp_die('Недостаточно прав.'); }
+        check_admin_referer('zau_pwa_remove_apk');
+        $path = self::apk_path();
+        if ($path) { @unlink($path); }
+        $s = self::settings();
+        $s['apk_file'] = ''; $s['apk_size'] = 0;
+        update_option(self::OPT, $s, false);
+        wp_safe_redirect(admin_url('admin.php?page=zau-pwa&apk=removed'));
+        exit;
+    }
+
+    public static function apk_shortcode($atts = []) {
+        $a = shortcode_atts(['label' => 'Скачать приложение для Android', 'show_info' => 'yes', 'only_android' => 'yes', 'note' => 'После скачивания откройте файл и разрешите установку из этого источника.'], (array)$atts, 'zau_download_apk');
+        $s = self::settings();
+        if (!self::apk_path()) { return ''; }
+        $info = '';
+        if ($a['show_info'] === 'yes') {
+            $bits = [];
+            if ($s['apk_version'] !== '') { $bits[] = 'версия ' . $s['apk_version']; }
+            if ((int)$s['apk_size'] > 0) { $bits[] = size_format((int)$s['apk_size'], 1); }
+            if ($bits) { $info = '<small class="zau-apk-info">' . esc_html(implode(' · ', $bits)) . '</small>'; }
+        }
+        $hidden = $a['only_android'] === 'yes' ? ' hidden' : '';
+        $html = '<div class="zau-pwa-install zau-apk-download"' . $hidden . '><a class="zau-union-button zau-pwa-btn zau-apk-btn" href="' . esc_url(self::url('apk')) . '" rel="nofollow" download>' . esc_html($a['label']) . '</a>' . $info;
+        if ($a['note'] !== '') { $html .= '<p class="zau-pwa-hint">' . esc_html($a['note']) . '</p>'; }
+        $html .= '</div>';
+        if ($a['only_android'] === 'yes') {
+            $html .= '<script>(function(){var w=document.currentScript.previousElementSibling;if(w&&/android/i.test(navigator.userAgent)&&!matchMedia("(display-mode: standalone)").matches)w.hidden=false;})();</script>';
+        }
+        return $html;
+    }
+
     /* ---------- страница настроек ---------- */
 
     public static function admin_menu() {
@@ -244,6 +355,9 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
             'twa_package' => sanitize_text_field(wp_unslash($_POST['twa_package'] ?? '')),
             'twa_sha256' => strtoupper(preg_replace('/[^0-9A-Fa-f:]/', '', (string)wp_unslash($_POST['twa_sha256'] ?? ''))),
         ];
+        $old = self::settings();
+        foreach (['apk_file', 'apk_size', 'apk_downloads'] as $keep) { $s[$keep] = $old[$keep]; }
+        $s['apk_version'] = sanitize_text_field(wp_unslash($_POST['apk_version'] ?? $old['apk_version']));
         update_option(self::OPT, $s, false);
         self::clear_icons();
         wp_safe_redirect(admin_url('admin.php?page=zau-pwa&saved=1'));
@@ -290,6 +404,23 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
                 </table>
                 <?php submit_button('Сохранить'); ?>
             </form>
+            <h2>Приложение для Android (APK)</h2>
+            <?php if (!empty($_GET['apk']) && $_GET['apk'] === 'ok'): ?><div class="notice notice-success is-dismissible"><p>Файл загружен. Теперь его можно скачать с сайта.</p></div><?php endif; ?>
+            <?php if (!empty($_GET['apk']) && $_GET['apk'] === 'removed'): ?><div class="notice notice-success is-dismissible"><p>Файл удалён.</p></div><?php endif; ?>
+            <?php if (!empty($_GET['apk_error'])): ?><div class="notice notice-error"><p><?php echo esc_html(rawurldecode(wp_unslash($_GET['apk_error']))); ?></p></div><?php endif; ?>
+            <?php $apk = self::apk_path(); ?>
+            <?php if ($apk): ?>
+                <p>Загружено: <strong><?php echo esc_html(size_format((int)$s['apk_size'], 1)); ?></strong><?php echo $s['apk_version'] !== '' ? ' · версия ' . esc_html($s['apk_version']) : ''; ?> · скачиваний: <strong><?php echo (int)$s['apk_downloads']; ?></strong><br>
+                Прямая ссылка: <a href="<?php echo esc_url(self::url('apk')); ?>" target="_blank" rel="noopener"><?php echo esc_html(self::url('apk')); ?></a></p>
+                <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" style="margin-bottom:12px"><input type="hidden" name="action" value="zau_pwa_remove_apk"><?php wp_nonce_field('zau_pwa_remove_apk'); ?><button class="button" type="submit">Удалить файл</button></form>
+            <?php else: ?><p>Файл ещё не загружен.</p><?php endif; ?>
+            <form method="post" enctype="multipart/form-data" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+                <input type="hidden" name="action" value="zau_pwa_upload_apk"><?php wp_nonce_field('zau_pwa_upload_apk'); ?>
+                <p><label>Файл APK <input type="file" name="apk" accept=".apk" required></label></p>
+                <p><label>Версия (для подписи на сайте) <input type="text" name="apk_version" value="<?php echo esc_attr($s['apk_version']); ?>" placeholder="1.2" style="width:100px"></label></p>
+                <?php submit_button($apk ? 'Заменить файл' : 'Загрузить файл', 'secondary'); ?>
+            </form>
+            <p>Кнопка для страниц: виджет Elementor «ZAU — скачать APK» или шорткод <code>[zau_download_apk]</code>. По умолчанию кнопку видят только посетители с Android. Новую версию приложения загружайте тем же способом, он заменит старый файл. Приложение должно быть подписано тем же ключом, иначе обновление поверх старой версии не установится.</p>
             <h2>Проверка</h2>
             <ul style="list-style:disc;margin-left:20px">
                 <li>Защищённое соединение (HTTPS): <strong><?php echo is_ssl() ? 'да' : 'нет, установка работает только по HTTPS'; ?></strong></li>

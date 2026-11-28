@@ -1143,3 +1143,44 @@ class ZAU_Union_Elementor_Install_App_Widget extends \Elementor\Widget_Base {
         echo '</div>';
     }
 }
+
+
+class ZAU_Union_Elementor_Download_Apk_Widget extends \Elementor\Widget_Base {
+    public function get_name() { return 'zau-union-download-apk'; }
+    public function get_title() { return 'ZAU — скачать APK'; }
+    public function get_icon() { return 'eicon-download-button'; }
+    public function get_categories() { return ['zau-union']; }
+    public function get_keywords() { return ['ZAU', 'apk', 'android', 'приложение', 'скачать']; }
+    protected function register_controls() {
+        $C = \Elementor\Controls_Manager::class;
+        $this->start_controls_section('content', ['label' => 'Кнопка']);
+        $this->add_control('note_top', ['type' => $C::RAW_HTML, 'raw' => 'Файл загружается в «Профсоюз → Приложение». Пока файл не загружен, кнопка не показывается.', 'content_classes' => 'elementor-panel-alert elementor-panel-alert-info']);
+        $this->add_control('label', ['label' => 'Текст кнопки', 'type' => $C::TEXT, 'default' => 'Скачать приложение для Android']);
+        $this->add_control('only_android', ['label' => 'Показывать только на Android', 'type' => $C::SWITCHER, 'return_value' => 'yes', 'default' => 'yes', 'description' => 'В редакторе кнопка скрыта на компьютере. Для проверки временно выключите.']);
+        $this->add_control('show_info', ['label' => 'Версия и размер файла', 'type' => $C::SWITCHER, 'return_value' => 'yes', 'default' => 'yes']);
+        $this->add_control('note', ['label' => 'Подсказка под кнопкой', 'type' => $C::TEXTAREA, 'rows' => 3, 'default' => 'После скачивания откройте файл и разрешите установку из этого источника.']);
+        $this->add_responsive_control('align', ['label' => 'Выравнивание', 'type' => $C::CHOOSE, 'options' => ['left' => ['title' => 'Слева', 'icon' => 'eicon-text-align-left'], 'center' => ['title' => 'По центру', 'icon' => 'eicon-text-align-center'], 'right' => ['title' => 'Справа', 'icon' => 'eicon-text-align-right']], 'selectors' => ['{{WRAPPER}} .zau-apk-download' => 'text-align:{{VALUE}};']]);
+        $this->end_controls_section();
+        $b = '{{WRAPPER}} .zau-apk-btn';
+        $this->start_controls_section('style_btn', ['label' => 'Кнопка', 'tab' => $C::TAB_STYLE]);
+        $this->add_group_control(\Elementor\Group_Control_Typography::get_type(), ['name' => 'btn_typo', 'selector' => $b]);
+        $this->add_control('btn_bg', ['label' => 'Фон', 'type' => $C::COLOR, 'selectors' => [$b => 'background-color:{{VALUE}};border-color:{{VALUE}};']]);
+        $this->add_control('btn_color', ['label' => 'Цвет текста', 'type' => $C::COLOR, 'selectors' => [$b => 'color:{{VALUE}}!important;']]);
+        $this->add_control('btn_hover_bg', ['label' => 'Фон при наведении', 'type' => $C::COLOR, 'selectors' => [$b . ':hover, ' . $b . ':focus' => 'background-color:{{VALUE}};border-color:{{VALUE}};']]);
+        $this->add_responsive_control('btn_radius', ['label' => 'Скругление', 'type' => $C::DIMENSIONS, 'size_units' => ['px', '%'], 'selectors' => [$b => 'border-radius:{{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};']]);
+        $this->add_responsive_control('btn_padding', ['label' => 'Отступы', 'type' => $C::DIMENSIONS, 'size_units' => ['px', 'em'], 'selectors' => [$b => 'padding:{{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};']]);
+        $this->add_group_control(\Elementor\Group_Control_Box_Shadow::get_type(), ['name' => 'btn_shadow', 'selector' => $b]);
+        $this->end_controls_section();
+        $this->start_controls_section('style_txt', ['label' => 'Подписи', 'tab' => $C::TAB_STYLE]);
+        $this->add_control('txt_color', ['label' => 'Цвет текста', 'type' => $C::COLOR, 'selectors' => ['{{WRAPPER}} .zau-apk-info, {{WRAPPER}} .zau-pwa-hint' => 'color:{{VALUE}};']]);
+        $this->add_group_control(\Elementor\Group_Control_Typography::get_type(), ['name' => 'txt_typo', 'selector' => '{{WRAPPER}} .zau-apk-info, {{WRAPPER}} .zau-pwa-hint']);
+        $this->end_controls_section();
+    }
+    protected function render() {
+        $s = $this->get_settings_for_display();
+        $yn = function ($k, $d = 'yes') use ($s) { return (($s[$k] ?? $d) === 'yes') ? 'yes' : 'no'; };
+        echo '<div class="zau-elementor-interface zau-aqniet-blue zau-elementor-zau-union-download-apk">';
+        echo do_shortcode('[zau_download_apk label="' . esc_attr(sanitize_text_field($s['label'] ?? 'Скачать приложение для Android')) . '" only_android="' . $yn('only_android') . '" show_info="' . $yn('show_info') . '" note="' . esc_attr(sanitize_text_field($s['note'] ?? '')) . '"]'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+        echo '</div>';
+    }
+}

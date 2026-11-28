@@ -420,3 +420,6 @@ body.zau-help-lock{overflow:hidden}
 .zau-pwa-install[hidden],.zau-pwa-hint[hidden]{display:none!important}
 .zau-pwa-install{margin:8px 0}
 .zau-pwa-hint{margin:10px 0 0;font-size:13px;line-height:1.45;color:#667085}
+
+.zau-apk-info{display:block;margin-top:8px;font-size:13px;color:#667085}
+.zau-apk-download[hidden]{display:none!important}
