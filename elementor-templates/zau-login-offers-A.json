@@ -1,0 +1,822 @@
+{
+ "version": "0.4",
+ "title": "ZAU — вход с предложениями (А)",
+ "type": "page",
+ "content": [
+  {
+   "id": "0fb23c6",
+   "elType": "container",
+   "isInner": false,
+   "settings": {
+    "content_width": "boxed",
+    "boxed_width": {
+     "unit": "px",
+     "size": 1240,
+     "sizes": []
+    },
+    "flex_direction": "row",
+    "flex_direction_tablet": "column",
+    "flex_direction_mobile": "column",
+    "flex_gap": {
+     "column": "24",
+     "row": "24",
+     "isLinked": true,
+     "unit": "px",
+     "size": 24
+    },
+    "flex_align_items": "flex-start",
+    "padding": {
+     "unit": "px",
+     "top": "40",
+     "right": "16",
+     "bottom": "40",
+     "left": "16",
+     "isLinked": false
+    },
+    "padding_mobile": {
+     "unit": "px",
+     "top": "16",
+     "right": "16",
+     "bottom": "16",
+     "left": "16",
+     "isLinked": true
+    }
+   },
+   "elements": [
+    {
+     "id": "7ccf25e",
+     "elType": "container",
+     "settings": {
+      "flex_direction": "column",
+      "flex_gap": {
+       "column": "14",
+       "row": "14",
+       "isLinked": true,
+       "unit": "px",
+       "size": 14
+      },
+      "content_width": "full",
+      "width": {
+       "unit": "%",
+       "size": 28,
+       "sizes": []
+      },
+      "width_tablet": {
+       "unit": "%",
+       "size": 100,
+       "sizes": []
+      },
+      "width_mobile": {
+       "unit": "%",
+       "size": 100,
+       "sizes": []
+      }
+     },
+     "elements": [
+      {
+       "id": "a4c123b",
+       "elType": "widget",
+       "widgetType": "heading",
+       "settings": {
+        "title": "АКЦИИ И СКИДКИ",
+        "header_size": "h2",
+        "title_color": "#667085",
+        "typography_typography": "custom",
+        "typography_font_size": {
+         "unit": "px",
+         "size": 12,
+         "sizes": []
+        },
+        "typography_font_weight": "800",
+        "typography_letter_spacing": {
+         "unit": "px",
+         "size": 1,
+         "sizes": []
+        }
+       },
+       "elements": []
+      },
+      {
+       "id": "eeb9757",
+       "elType": "container",
+       "settings": {
+        "flex_direction": "column",
+        "flex_gap": {
+         "column": "6",
+         "row": "6",
+         "isLinked": true,
+         "unit": "px",
+         "size": 6
+        },
+        "background_background": "classic",
+        "background_color": "#FFFFFF",
+        "border_border": "solid",
+        "border_width": {
+         "unit": "px",
+         "top": "1",
+         "right": "1",
+         "bottom": "1",
+         "left": "1",
+         "isLinked": true
+        },
+        "border_color": "#D9E2EF",
+        "border_radius": {
+         "unit": "px",
+         "top": "16",
+         "right": "16",
+         "bottom": "16",
+         "left": "16",
+         "isLinked": true
+        },
+        "padding": {
+         "unit": "px",
+         "top": "16",
+         "right": "16",
+         "bottom": "16",
+         "left": "16",
+         "isLinked": true
+        },
+        "content_width": "full"
+       },
+       "elements": [
+        {
+         "id": "72d1371",
+         "elType": "container",
+         "settings": {
+          "flex_direction": "column",
+          "content_width": "full",
+          "background_background": "gradient",
+          "background_color": "#CFE3FB",
+          "background_color_b": "#BFE9EE",
+          "background_gradient_angle": {
+           "unit": "deg",
+           "size": 135,
+           "sizes": []
+          },
+          "border_radius": {
+           "unit": "px",
+           "top": "12",
+           "right": "12",
+           "bottom": "12",
+           "left": "12",
+           "isLinked": true
+          },
+          "padding": {
+           "unit": "px",
+           "top": "20",
+           "right": "16",
+           "bottom": "20",
+           "left": "16",
+           "isLinked": false
+          },
+          "flex_justify_content": "flex-end"
+         },
+         "elements": [
+          {
+           "id": "1612dd2",
+           "elType": "widget",
+           "widgetType": "heading",
+           "settings": {
+            "title": "−20%",
+            "header_size": "div",
+            "title_color": "#0D47A1",
+            "typography_typography": "custom",
+            "typography_font_size": {
+             "unit": "px",
+             "size": 30,
+             "sizes": []
+            },
+            "typography_font_weight": "800"
+           },
+           "elements": []
+          }
+         ],
+         "isInner": true
+        },
+        {
+         "id": "c17149d",
+         "elType": "widget",
+         "widgetType": "heading",
+         "settings": {
+          "title": "Санаторий «Алатау»",
+          "header_size": "h3",
+          "title_color": "#101828",
+          "typography_typography": "custom",
+          "typography_font_size": {
+           "unit": "px",
+           "size": 16,
+           "sizes": []
+          },
+          "typography_font_weight": "700"
+         },
+         "elements": []
+        },
+        {
+         "id": "439536b",
+         "elType": "widget",
+         "widgetType": "text-editor",
+         "settings": {
+          "editor": "Путёвки для членов профсоюза",
+          "text_color": "#667085",
+          "typography_typography": "custom",
+          "typography_font_size": {
+           "unit": "px",
+           "size": 13,
+           "sizes": []
+          }
+         },
+         "elements": []
+        },
+        {
+         "id": "3216fda",
+         "elType": "widget",
+         "widgetType": "text-editor",
+         "settings": {
+          "editor": "<strong>до 31 декабря</strong>",
+          "text_color": "#1565C0",
+          "typography_typography": "custom",
+          "typography_font_size": {
+           "unit": "px",
+           "size": 12,
+           "sizes": []
+          }
+         },
+         "elements": []
+        }
+       ],
+       "isInner": true
+      },
+      {
+       "id": "53f1694",
+       "elType": "container",
+       "settings": {
+        "flex_direction": "column",
+        "flex_gap": {
+         "column": "6",
+         "row": "6",
+         "isLinked": true,
+         "unit": "px",
+         "size": 6
+        },
+        "background_background": "classic",
+        "background_color": "#FFFFFF",
+        "border_border": "solid",
+        "border_width": {
+         "unit": "px",
+         "top": "1",
+         "right": "1",
+         "bottom": "1",
+         "left": "1",
+         "isLinked": true
+        },
+        "border_color": "#D9E2EF",
+        "border_radius": {
+         "unit": "px",
+         "top": "16",
+         "right": "16",
+         "bottom": "16",
+         "left": "16",
+         "isLinked": true
+        },
+        "padding": {
+         "unit": "px",
+         "top": "16",
+         "right": "16",
+         "bottom": "16",
+         "left": "16",
+         "isLinked": true
+        },
+        "content_width": "full"
+       },
+       "elements": [
+        {
+         "id": "3d5a4fd",
+         "elType": "container",
+         "settings": {
+          "flex_direction": "column",
+          "content_width": "full",
+          "background_background": "gradient",
+          "background_color": "#D9F0E3",
+          "background_color_b": "#CFE3FB",
+          "background_gradient_angle": {
+           "unit": "deg",
+           "size": 135,
+           "sizes": []
+          },
+          "border_radius": {
+           "unit": "px",
+           "top": "12",
+           "right": "12",
+           "bottom": "12",
+           "left": "12",
+           "isLinked": true
+          },
+          "padding": {
+           "unit": "px",
+           "top": "20",
+           "right": "16",
+           "bottom": "20",
+           "left": "16",
+           "isLinked": false
+          },
+          "flex_justify_content": "flex-end"
+         },
+         "elements": [
+          {
+           "id": "29fae92",
+           "elType": "widget",
+           "widgetType": "heading",
+           "settings": {
+            "title": "−15%",
+            "header_size": "div",
+            "title_color": "#14532D",
+            "typography_typography": "custom",
+            "typography_font_size": {
+             "unit": "px",
+             "size": 30,
+             "sizes": []
+            },
+            "typography_font_weight": "800"
+           },
+           "elements": []
+          }
+         ],
+         "isInner": true
+        },
+        {
+         "id": "12aabfe",
+         "elType": "widget",
+         "widgetType": "heading",
+         "settings": {
+          "title": "Стоматология «Дент+»",
+          "header_size": "h3",
+          "title_color": "#101828",
+          "typography_typography": "custom",
+          "typography_font_size": {
+           "unit": "px",
+           "size": 16,
+           "sizes": []
+          },
+          "typography_font_weight": "700"
+         },
+         "elements": []
+        },
+        {
+         "id": "228f219",
+         "elType": "widget",
+         "widgetType": "text-editor",
+         "settings": {
+          "editor": "Для участников и семьи",
+          "text_color": "#667085",
+          "typography_typography": "custom",
+          "typography_font_size": {
+           "unit": "px",
+           "size": 13,
+           "sizes": []
+          }
+         },
+         "elements": []
+        },
+        {
+         "id": "e9cb0eb",
+         "elType": "widget",
+         "widgetType": "text-editor",
+         "settings": {
+          "editor": "<strong>по членскому билету</strong>",
+          "text_color": "#1565C0",
+          "typography_typography": "custom",
+          "typography_font_size": {
+           "unit": "px",
+           "size": 12,
+           "sizes": []
+          }
+         },
+         "elements": []
+        }
+       ],
+       "isInner": true
+      }
+     ],
+     "isInner": true
+    },
+    {
+     "id": "c84d8db",
+     "elType": "container",
+     "isInner": true,
+     "settings": {
+      "flex_direction": "column",
+      "content_width": "full",
+      "width": {
+       "unit": "%",
+       "size": 44,
+       "sizes": []
+      },
+      "width_tablet": {
+       "unit": "%",
+       "size": 100,
+       "sizes": []
+      },
+      "width_mobile": {
+       "unit": "%",
+       "size": 100,
+       "sizes": []
+      },
+      "_flex_order_mobile": "start",
+      "_flex_order_tablet": "start"
+     },
+     "elements": [
+      {
+       "id": "c742547",
+       "elType": "widget",
+       "widgetType": "zau-union-portal",
+       "settings": {
+        "default_flow": "choice",
+        "show_start_choice": "yes",
+        "show_flow_tabs": "yes"
+       },
+       "elements": []
+      }
+     ]
+    },
+    {
+     "id": "37f6a6f",
+     "elType": "container",
+     "settings": {
+      "flex_direction": "column",
+      "flex_gap": {
+       "column": "12",
+       "row": "12",
+       "isLinked": true,
+       "unit": "px",
+       "size": 12
+      },
+      "content_width": "full",
+      "width": {
+       "unit": "%",
+       "size": 28,
+       "sizes": []
+      },
+      "width_tablet": {
+       "unit": "%",
+       "size": 100,
+       "sizes": []
+      },
+      "width_mobile": {
+       "unit": "%",
+       "size": 100,
+       "sizes": []
+      }
+     },
+     "elements": [
+      {
+       "id": "70f5890",
+       "elType": "widget",
+       "widgetType": "heading",
+       "settings": {
+        "title": "НОВОСТИ ПРОФСОЮЗА",
+        "header_size": "h2",
+        "title_color": "#667085",
+        "typography_typography": "custom",
+        "typography_font_size": {
+         "unit": "px",
+         "size": 12,
+         "sizes": []
+        },
+        "typography_font_weight": "800",
+        "typography_letter_spacing": {
+         "unit": "px",
+         "size": 1,
+         "sizes": []
+        }
+       },
+       "elements": []
+      },
+      {
+       "id": "1626e53",
+       "elType": "container",
+       "settings": {
+        "flex_direction": "column",
+        "flex_gap": {
+         "column": "6",
+         "row": "6",
+         "isLinked": true,
+         "unit": "px",
+         "size": 6
+        },
+        "background_background": "classic",
+        "background_color": "#FFFFFF",
+        "border_border": "solid",
+        "border_width": {
+         "unit": "px",
+         "top": "1",
+         "right": "1",
+         "bottom": "1",
+         "left": "1",
+         "isLinked": true
+        },
+        "border_color": "#D9E2EF",
+        "border_radius": {
+         "unit": "px",
+         "top": "16",
+         "right": "16",
+         "bottom": "16",
+         "left": "16",
+         "isLinked": true
+        },
+        "padding": {
+         "unit": "px",
+         "top": "14",
+         "right": "14",
+         "bottom": "14",
+         "left": "14",
+         "isLinked": true
+        },
+        "content_width": "full"
+       },
+       "elements": [
+        {
+         "id": "4dba41e",
+         "elType": "widget",
+         "widgetType": "heading",
+         "settings": {
+          "title": "Новое соглашение по оплате труда",
+          "header_size": "h3",
+          "title_color": "#101828",
+          "typography_typography": "custom",
+          "typography_font_size": {
+           "unit": "px",
+           "size": 15,
+           "sizes": []
+          },
+          "typography_font_weight": "700"
+         },
+         "elements": []
+        },
+        {
+         "id": "cccc3fc",
+         "elType": "widget",
+         "widgetType": "text-editor",
+         "settings": {
+          "editor": "25 ноября",
+          "text_color": "#667085",
+          "typography_typography": "custom",
+          "typography_font_size": {
+           "unit": "px",
+           "size": 12,
+           "sizes": []
+          }
+         },
+         "elements": []
+        }
+       ],
+       "isInner": true
+      },
+      {
+       "id": "bf33fef",
+       "elType": "container",
+       "settings": {
+        "flex_direction": "column",
+        "flex_gap": {
+         "column": "6",
+         "row": "6",
+         "isLinked": true,
+         "unit": "px",
+         "size": 6
+        },
+        "background_background": "classic",
+        "background_color": "#FFFFFF",
+        "border_border": "solid",
+        "border_width": {
+         "unit": "px",
+         "top": "1",
+         "right": "1",
+         "bottom": "1",
+         "left": "1",
+         "isLinked": true
+        },
+        "border_color": "#D9E2EF",
+        "border_radius": {
+         "unit": "px",
+         "top": "16",
+         "right": "16",
+         "bottom": "16",
+         "left": "16",
+         "isLinked": true
+        },
+        "padding": {
+         "unit": "px",
+         "top": "14",
+         "right": "14",
+         "bottom": "14",
+         "left": "14",
+         "isLinked": true
+        },
+        "content_width": "full"
+       },
+       "elements": [
+        {
+         "id": "a13043b",
+         "elType": "widget",
+         "widgetType": "heading",
+         "settings": {
+          "title": "Приём заявлений до 15 декабря",
+          "header_size": "h3",
+          "title_color": "#101828",
+          "typography_typography": "custom",
+          "typography_font_size": {
+           "unit": "px",
+           "size": 15,
+           "sizes": []
+          },
+          "typography_font_weight": "700"
+         },
+         "elements": []
+        },
+        {
+         "id": "026c48b",
+         "elType": "widget",
+         "widgetType": "text-editor",
+         "settings": {
+          "editor": "20 ноября",
+          "text_color": "#667085",
+          "typography_typography": "custom",
+          "typography_font_size": {
+           "unit": "px",
+           "size": 12,
+           "sizes": []
+          }
+         },
+         "elements": []
+        }
+       ],
+       "isInner": true
+      },
+      {
+       "id": "928b5b7",
+       "elType": "container",
+       "settings": {
+        "flex_direction": "column",
+        "flex_gap": {
+         "column": "6",
+         "row": "6",
+         "isLinked": true,
+         "unit": "px",
+         "size": 6
+        },
+        "background_background": "classic",
+        "background_color": "#FFFFFF",
+        "border_border": "solid",
+        "border_width": {
+         "unit": "px",
+         "top": "1",
+         "right": "1",
+         "bottom": "1",
+         "left": "1",
+         "isLinked": true
+        },
+        "border_color": "#D9E2EF",
+        "border_radius": {
+         "unit": "px",
+         "top": "16",
+         "right": "16",
+         "bottom": "16",
+         "left": "16",
+         "isLinked": true
+        },
+        "padding": {
+         "unit": "px",
+         "top": "14",
+         "right": "14",
+         "bottom": "14",
+         "left": "14",
+         "isLinked": true
+        },
+        "content_width": "full"
+       },
+       "elements": [
+        {
+         "id": "f9243a8",
+         "elType": "widget",
+         "widgetType": "heading",
+         "settings": {
+          "title": "Вебинар по трудовым правам",
+          "header_size": "h3",
+          "title_color": "#101828",
+          "typography_typography": "custom",
+          "typography_font_size": {
+           "unit": "px",
+           "size": 15,
+           "sizes": []
+          },
+          "typography_font_weight": "700"
+         },
+         "elements": []
+        },
+        {
+         "id": "f506b40",
+         "elType": "widget",
+         "widgetType": "text-editor",
+         "settings": {
+          "editor": "18 ноября",
+          "text_color": "#667085",
+          "typography_typography": "custom",
+          "typography_font_size": {
+           "unit": "px",
+           "size": 12,
+           "sizes": []
+          }
+         },
+         "elements": []
+        }
+       ],
+       "isInner": true
+      },
+      {
+       "id": "6bebb27",
+       "elType": "container",
+       "settings": {
+        "flex_direction": "column",
+        "flex_gap": {
+         "column": "6",
+         "row": "6",
+         "isLinked": true,
+         "unit": "px",
+         "size": 6
+        },
+        "background_background": "classic",
+        "background_color": "#FFFFFF",
+        "border_border": "solid",
+        "border_width": {
+         "unit": "px",
+         "top": "1",
+         "right": "1",
+         "bottom": "1",
+         "left": "1",
+         "isLinked": true
+        },
+        "border_color": "#B8D2F3",
+        "border_radius": {
+         "unit": "px",
+         "top": "16",
+         "right": "16",
+         "bottom": "16",
+         "left": "16",
+         "isLinked": true
+        },
+        "padding": {
+         "unit": "px",
+         "top": "16",
+         "right": "16",
+         "bottom": "16",
+         "left": "16",
+         "isLinked": true
+        },
+        "content_width": "full",
+        "border_style": "dashed"
+       },
+       "elements": [
+        {
+         "id": "a767c76",
+         "elType": "widget",
+         "widgetType": "heading",
+         "settings": {
+          "title": "Нужна помощь?",
+          "header_size": "h3",
+          "title_color": "#101828",
+          "typography_typography": "custom",
+          "typography_font_size": {
+           "unit": "px",
+           "size": 15,
+           "sizes": []
+          },
+          "typography_font_weight": "700"
+         },
+         "elements": []
+        },
+        {
+         "id": "fb008f8",
+         "elType": "widget",
+         "widgetType": "text-editor",
+         "settings": {
+          "editor": "Как войти и зарегистрироваться: откройте подсказку в форме входа.",
+          "text_color": "#667085",
+          "typography_typography": "custom",
+          "typography_font_size": {
+           "unit": "px",
+           "size": 13,
+           "sizes": []
+          }
+         },
+         "elements": []
+        }
+       ],
+       "isInner": true
+      }
+     ],
+     "isInner": true
+    }
+   ]
+  }
+ ],
+ "page_settings": []
+}
