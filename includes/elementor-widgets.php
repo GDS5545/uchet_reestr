@@ -877,7 +877,22 @@ abstract class ZAU_Union_Elementor_Teaser_Widget_Base extends \Elementor\Widget_
         $this->end_controls_section();
 
         $this->start_controls_section('zau_ts_image', ['label'=>'Картинка','tab'=>$C::TAB_STYLE]);
-        $this->add_responsive_control('zau_ts_image_height', ['label'=>'Высота','type'=>$C::SLIDER,'size_units'=>['px'],'range'=>['px'=>['min'=>60,'max'=>400]],'selectors'=>[$scope.' .zau-teaser-image'=>'aspect-ratio:auto;height:{{SIZE}}{{UNIT}};']]);
+        $dir = [
+            'top' => '--zau-ti-dir:column;',
+            'bottom' => '--zau-ti-dir:column-reverse;',
+            'left' => '--zau-ti-dir:row;--zau-ti-w:var(--zau-ti-size,40%);--zau-ti-flex:0 0 var(--zau-ti-size,40%);--zau-ti-ratio:auto;--zau-ti-self:stretch;',
+            'right' => '--zau-ti-dir:row-reverse;--zau-ti-w:var(--zau-ti-size,40%);--zau-ti-flex:0 0 var(--zau-ti-size,40%);--zau-ti-ratio:auto;--zau-ti-self:stretch;',
+            'center' => '--zau-ti-dir:column;--zau-ti-pos:absolute;--zau-ti-inset:0;--zau-ti-w:100%;--zau-ti-h:100%;--zau-ti-ratio:auto;--zau-ti-min:220px;--zau-ti-justify:flex-end;--zau-ti-align:end;--zau-ti-card-bg:linear-gradient(135deg,#1565c0,#0e9aa7);--zau-ti-overlay:linear-gradient(180deg,rgba(10,25,45,.12),rgba(10,25,45,.74));--zau-ti-fg:#fff;--zau-ti-fg-soft:rgba(255,255,255,.9);--zau-ti-link:#fff;',
+        ];
+        $this->add_responsive_control('zau_ts_image_position', ['label'=>'Расположение картинки','type'=>$C::SELECT,'default'=>'top','options'=>['top'=>'Сверху','bottom'=>'Снизу','left'=>'Слева','right'=>'Справа','center'=>'По центру (фон под текстом)'],'selectors_dictionary'=>$dir,'selectors'=>[$card=>'{{VALUE}}']]);
+        $this->add_responsive_control('zau_ts_image_size', ['label'=>'Ширина картинки (слева и справа)','type'=>$C::SLIDER,'size_units'=>['%','px'],'range'=>['%'=>['min'=>15,'max'=>70],'px'=>['min'=>80,'max'=>400]],'default'=>['unit'=>'%','size'=>40],'selectors'=>[$card=>'--zau-ti-size:{{SIZE}}{{UNIT}};'],'condition'=>['zau_ts_image_position'=>['left','right']]]);
+        $this->add_responsive_control('zau_ts_image_fit', ['label'=>'Как поместить картинку','type'=>$C::SELECT,'default'=>'cover','options'=>['cover'=>'Заполнить (с обрезкой краёв)','contain'=>'Уместить целиком','fill'=>'Растянуть по рамке','scale-down'=>'Уменьшить, если не помещается','none'=>'Исходный размер'],'selectors'=>[$scope.' .zau-teaser-image img'=>'object-fit:{{VALUE}};']]);
+        $this->add_responsive_control('zau_ts_image_focus', ['label'=>'Положение внутри рамки','type'=>$C::SELECT,'default'=>'center center','options'=>['center center'=>'По центру','center top'=>'Вверху','center bottom'=>'Внизу','left center'=>'Слева','right center'=>'Справа','left top'=>'Слева вверху','right top'=>'Справа вверху','left bottom'=>'Слева внизу','right bottom'=>'Справа внизу'],'selectors'=>[$scope.' .zau-teaser-image img'=>'object-position:{{VALUE}};']]);
+        $this->add_responsive_control('zau_ts_image_ratio', ['label'=>'Пропорции рамки','type'=>$C::SELECT,'default'=>'','options'=>[''=>'По умолчанию','16/9'=>'16:9','4/3'=>'4:3','3/2'=>'3:2','1/1'=>'Квадрат','21/9'=>'Широкая 21:9','auto'=>'По картинке'],'selectors'=>[$scope.' .zau-teaser-image'=>'aspect-ratio:{{VALUE}};']]);
+        $this->add_responsive_control('zau_ts_image_height', ['label'=>'Высота рамки','type'=>$C::SLIDER,'size_units'=>['px'],'range'=>['px'=>['min'=>60,'max'=>500]],'selectors'=>[$scope.' .zau-teaser-image'=>'aspect-ratio:auto;height:{{SIZE}}{{UNIT}};']]);
+        $this->add_responsive_control('zau_ts_card_min_height', ['label'=>'Минимальная высота карточки','type'=>$C::SLIDER,'size_units'=>['px'],'range'=>['px'=>['min'=>0,'max'=>600]],'selectors'=>[$card=>'min-height:{{SIZE}}{{UNIT}};']]);
+        $this->add_control('zau_ts_image_bg', ['label'=>'Фон рамки (виден при «Уместить целиком»)','type'=>$C::COLOR,'selectors'=>[$scope.' .zau-teaser-image'=>'background:{{VALUE}};']]);
+        $this->add_control('zau_ts_image_overlay', ['label'=>'Затемнение при расположении «По центру»','type'=>$C::COLOR,'selectors'=>[$scope.' .zau-teaser-image::after'=>'background:{{VALUE}};'],'condition'=>['zau_ts_image_position'=>'center']]);
         $this->add_responsive_control('zau_ts_image_radius', ['label'=>'Скругление','type'=>$C::DIMENSIONS,'size_units'=>['px','%'],'selectors'=>[$scope.' .zau-teaser-image'=>'border-radius:{{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};']]);
         $this->end_controls_section();
 

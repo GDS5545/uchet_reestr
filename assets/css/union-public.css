@@ -389,15 +389,16 @@ body.zau-help-lock{overflow:hidden}
 .zau-teasers-head h3{margin:0;font-size:13px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#667085}
 .zau-teasers-head p{margin:6px 0 0;color:#667085;font-size:14px}
 .zau-teaser-list{display:grid;gap:12px}
-.zau-teaser-card{display:flex;flex-direction:column;overflow:hidden;border:1px solid #d9e2ef;border-radius:16px;background:#fff}
-.zau-teaser-image{aspect-ratio:16/9;overflow:hidden;background:linear-gradient(135deg,#cfe3fb,#bfe9ee)}
+.zau-teaser-card{position:relative;display:flex;flex-direction:var(--zau-ti-dir,column);justify-content:var(--zau-ti-justify,flex-start);min-height:var(--zau-ti-min,0);overflow:hidden;border:1px solid #d9e2ef;border-radius:16px;background:var(--zau-ti-card-bg,#fff)}
+.zau-teaser-image{position:var(--zau-ti-pos,relative);inset:var(--zau-ti-inset,auto);height:var(--zau-ti-h,auto);width:var(--zau-ti-w,auto);flex:var(--zau-ti-flex,0 0 auto);align-self:var(--zau-ti-self,auto);aspect-ratio:var(--zau-ti-ratio,16/9);overflow:hidden;background:linear-gradient(135deg,#cfe3fb,#bfe9ee)}
+.zau-teaser-image::after{content:"";position:absolute;inset:0;background:var(--zau-ti-overlay,none);pointer-events:none}
 .zau-teaser-image img{display:block;width:100%;height:100%;object-fit:cover}
-.zau-teaser-body{display:grid;gap:6px;padding:16px;align-content:start}
+.zau-teaser-body{position:relative;z-index:1;display:grid;gap:6px;min-width:0;padding:16px;align-content:var(--zau-ti-align,start);flex:1 1 auto}
 .zau-teaser-badge{justify-self:start;padding:4px 11px;border-radius:999px;background:#eaf2fd;color:#0d47a1;font-size:14px;font-weight:800}
-.zau-teaser-title{margin:0;font-size:16px;line-height:1.3;color:#101828}
-.zau-teaser-meta,.zau-teaser-text{margin:0;font-size:14px;line-height:1.45;color:#667085}
-.zau-teaser-date{font-size:12px;color:#667085}
-.zau-teaser-link{justify-self:start;margin-top:4px;font-size:14px;font-weight:700;color:#1565c0;text-decoration:none}
+.zau-teaser-title{margin:0;font-size:16px;line-height:1.3;color:var(--zau-ti-fg,#101828)}
+.zau-teaser-meta,.zau-teaser-text{margin:0;font-size:14px;line-height:1.45;color:var(--zau-ti-fg-soft,#667085)}
+.zau-teaser-date{font-size:12px;color:var(--zau-ti-fg-soft,#667085)}
+.zau-teaser-link{justify-self:start;margin-top:4px;font-size:14px;font-weight:700;color:var(--zau-ti-link,#1565c0);text-decoration:none}
 .zau-teaser-link:hover,.zau-teaser-link:focus{text-decoration:underline}
 .zau-teaser-lock{display:inline-flex;align-items:center;gap:6px}
 
