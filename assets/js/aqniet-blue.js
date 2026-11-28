@@ -132,6 +132,21 @@ ready(()=>init(document));
 window.addEventListener('elementor/frontend/init',()=>{
  if(window.elementorFrontend?.hooks)window.elementorFrontend.hooks.addAction('frontend/element_ready/global',scope=>init(scope?.[0]||scope||document));
 });
-const observer=new MutationObserver(list=>list.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType===1)init(n);}))); 
+
+/* Раскладка «колонки по бокам»: при выборе регистрации боковые колонки уходят в стороны (только на компьютере, CSS-классы .zau-split-layout / .zau-side). */
+function initSplitLayout(scope){
+ if(document.body.classList.contains('elementor-editor-active'))return;
+ (scope||document).querySelectorAll('.zau-auth').forEach(auth=>{
+  const layout=auth.closest('.zau-split-layout');
+  if(!layout||auth.dataset.zauSplitBound)return;
+  auth.dataset.zauSplitBound='1';
+  const sync=()=>layout.classList.toggle('is-register',!!auth.querySelector('[data-zau-auth-flow-panel="register"].is-active'));
+  new MutationObserver(sync).observe(auth,{attributes:true,subtree:true,attributeFilter:['class','hidden']});
+  sync();
+ });
+}
+ready(()=>initSplitLayout(document));
+
+const observer=new MutationObserver(list=>list.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType===1){init(n);initSplitLayout(n);};}))); 
 ready(()=>observer.observe(document.documentElement,{childList:true,subtree:true}));
 })();

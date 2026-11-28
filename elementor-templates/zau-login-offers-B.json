@@ -91,7 +91,8 @@
      "bottom": "16",
      "left": "16",
      "isLinked": true
-    }
+    },
+    "css_classes": "zau-split-layout"
    },
    "elements": [
     {
@@ -157,7 +158,8 @@
        "unit": "px",
        "size": 0,
        "sizes": []
-      }
+      },
+      "css_classes": "zau-side zau-side-left"
      },
      "elements": [
       {
@@ -253,7 +255,8 @@
        "sizes": []
       },
       "_flex_order_mobile": "start",
-      "_flex_order_tablet": "start"
+      "_flex_order_tablet": "start",
+      "css_classes": "zau-center"
      },
      "elements": [
       {
@@ -335,7 +338,8 @@
        "unit": "px",
        "size": 0,
        "sizes": []
-      }
+      },
+      "css_classes": "zau-side zau-side-right"
      },
      "elements": [
       {

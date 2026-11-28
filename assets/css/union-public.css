@@ -400,3 +400,17 @@ body.zau-help-lock{overflow:hidden}
 .zau-teaser-link{justify-self:start;margin-top:4px;font-size:14px;font-weight:700;color:#1565c0;text-decoration:none}
 .zau-teaser-link:hover,.zau-teaser-link:focus{text-decoration:underline}
 .zau-teaser-lock{display:inline-flex;align-items:center;gap:6px}
+
+
+/* 2.38 — раскладка «колонки по бокам»: при регистрации боковые колонки уходят в стороны, форма расширяется (только компьютер) */
+@media(min-width:1025px){
+  .zau-split-layout .zau-side{transition:width .45s ease,flex-basis .45s ease,opacity .3s ease,transform .45s ease,padding .45s ease,visibility 0s linear 0s}
+  .zau-split-layout .zau-center{transition:width .45s ease,flex-basis .45s ease}
+  .zau-split-layout.is-register,.zau-split-layout.is-register>.e-con-inner{gap:0!important;--gap:0px;--row-gap:0px;--column-gap:0px}
+  .zau-split-layout.is-register .zau-side{overflow:hidden;width:0!important;min-width:0!important;flex:0 0 0!important;padding-left:0!important;padding-right:0!important;opacity:0;visibility:hidden;pointer-events:none;transition:width .45s ease,flex-basis .45s ease,opacity .3s ease,transform .45s ease,padding .45s ease,visibility 0s linear .45s}
+  .zau-split-layout.is-register .zau-side-left{transform:translateX(-70px)}
+  .zau-split-layout.is-register .zau-side-right{transform:translateX(70px)}
+  .zau-split-layout.is-register .zau-center{width:100%!important;flex:1 1 100%!important}
+  .zau-split-layout.is-register .zau-union-panel.zau-auth{max-width:1100px;margin-left:auto;margin-right:auto}
+}
+@media(prefers-reduced-motion:reduce){.zau-split-layout,.zau-split-layout .zau-side,.zau-split-layout .zau-center{transition:none!important}}

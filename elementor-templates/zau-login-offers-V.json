@@ -91,7 +91,8 @@
      "unit": "deg",
      "size": 180,
      "sizes": []
-    }
+    },
+    "css_classes": "zau-split-layout"
    },
    "elements": [
     {
@@ -109,7 +110,8 @@
        "sizes": []
       },
       "typography_font_weight": "800",
-      "align": "center"
+      "align": "center",
+      "css_classes": "zau-side zau-side-left"
      },
      "elements": []
     },
@@ -126,7 +128,8 @@
        "size": 17,
        "sizes": []
       },
-      "align": "center"
+      "align": "center",
+      "css_classes": "zau-side zau-side-right"
      },
      "elements": []
     },
@@ -167,7 +170,8 @@
        "bottom": "16",
        "left": "16",
        "isLinked": true
-      }
+      },
+      "css_classes": "zau-center"
      },
      "elements": [
       {
