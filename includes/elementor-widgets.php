@@ -322,6 +322,54 @@ abstract class ZAU_Union_Elementor_Widget_Base extends \Elementor\Widget_Base {
         $this->add_responsive_control('zau_docs_columns', ['label'=>'Колонок документов','type'=>\Elementor\Controls_Manager::SELECT,'options'=>['1'=>'1','2'=>'2','3'=>'3','4'=>'4'],'selectors'=>[$scope.' .zau-doc-grid'=>'grid-template-columns:repeat({{VALUE}},minmax(0,1fr));']]);
         $this->end_controls_section();
 
+        // Карточки «Зарегистрироваться / Войти» и переключатель способов входа «Код / PIN / Пароль».
+        $card=$scope.' .zau-auth-flow-tab';
+        $card_hover=$card.':hover, '.$card.':focus';
+        $card_active=$card.'.is-active';
+        $C=\Elementor\Controls_Manager::class;
+        $this->start_controls_section('zau_style_auth_choice', ['label' => 'Выбор: войти или зарегистрироваться', 'tab' => \Elementor\Controls_Manager::TAB_STYLE]);
+        $this->add_control('zau_choice_heading', ['label'=>'Карточки «Зарегистрироваться» и «Войти»','type'=>\Elementor\Controls_Manager::HEADING]);
+        $this->add_group_control(\Elementor\Group_Control_Typography::get_type(), ['name'=>'zau_choice_title_typography','label'=>'Типографика названия','selector'=>$card.' strong']);
+        $this->add_group_control(\Elementor\Group_Control_Typography::get_type(), ['name'=>'zau_choice_text_typography','label'=>'Типографика подписи','selector'=>$card.' small']);
+        $this->start_controls_tabs('zau_choice_tabs');
+        $this->start_controls_tab('zau_choice_normal', ['label'=>'Обычная']);
+        $this->add_control('zau_choice_text', ['label'=>'Цвет названия','type'=>$C::COLOR,'selectors'=>[$card.' strong'=>'color:{{VALUE}};']]);
+        $this->add_control('zau_choice_sub', ['label'=>'Цвет подписи','type'=>$C::COLOR,'selectors'=>[$card.' small'=>'color:{{VALUE}};']]);
+        $this->add_control('zau_choice_bg', ['label'=>'Фон','type'=>$C::COLOR,'selectors'=>[$card=>'background:{{VALUE}};']]);
+        $this->add_control('zau_choice_border', ['label'=>'Граница','type'=>$C::COLOR,'selectors'=>[$card=>'border-color:{{VALUE}};']]);
+        $this->add_control('zau_choice_icon_bg', ['label'=>'Фон значка','type'=>$C::COLOR,'selectors'=>[$scope.' .zau-auth-flow-number, '.$scope.' .zau-auth-flow-icon'=>'background:{{VALUE}};']]);
+        $this->add_control('zau_choice_icon_color', ['label'=>'Цвет значка','type'=>$C::COLOR,'selectors'=>[$scope.' .zau-auth-flow-number, '.$scope.' .zau-auth-flow-icon'=>'color:{{VALUE}};']]);
+        $this->end_controls_tab();
+        $this->start_controls_tab('zau_choice_hover_tab', ['label'=>'Наведение']);
+        $this->add_control('zau_choice_hover_text', ['label'=>'Цвет названия','type'=>$C::COLOR,'selectors'=>[$card_hover=>'color:{{VALUE}};', $card_hover.' strong'=>'color:{{VALUE}};']]);
+        $this->add_control('zau_choice_hover_bg', ['label'=>'Фон','type'=>$C::COLOR,'selectors'=>[$card_hover=>'background:{{VALUE}};']]);
+        $this->add_control('zau_choice_hover_border', ['label'=>'Граница','type'=>$C::COLOR,'selectors'=>[$card_hover=>'border-color:{{VALUE}};']]);
+        $this->end_controls_tab();
+        $this->start_controls_tab('zau_choice_active_tab', ['label'=>'Выбрана']);
+        $this->add_control('zau_choice_active_text', ['label'=>'Цвет названия','type'=>$C::COLOR,'selectors'=>[$card_active.' strong'=>'color:{{VALUE}};']]);
+        $this->add_control('zau_choice_active_bg', ['label'=>'Фон','type'=>$C::COLOR,'selectors'=>[$card_active=>'background:{{VALUE}};']]);
+        $this->add_control('zau_choice_active_border', ['label'=>'Граница','type'=>$C::COLOR,'selectors'=>[$card_active=>'border-color:{{VALUE}};']]);
+        $this->end_controls_tab();
+        $this->end_controls_tabs();
+        $this->add_responsive_control('zau_choice_padding', ['label'=>'Отступы','type'=>$C::DIMENSIONS,'size_units'=>['px','em'],'separator'=>'before','selectors'=>[$card=>'padding:{{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};']]);
+        $this->add_responsive_control('zau_choice_radius', ['label'=>'Скругление','type'=>$C::DIMENSIONS,'size_units'=>['px','%'],'selectors'=>[$card=>'border-radius:{{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};']]);
+        $this->add_responsive_control('zau_choice_height', ['label'=>'Минимальная высота','type'=>$C::SLIDER,'size_units'=>['px'],'range'=>['px'=>['min'=>50,'max'=>220]],'selectors'=>[$card=>'min-height:{{SIZE}}{{UNIT}};']]);
+        $this->add_responsive_control('zau_choice_gap', ['label'=>'Расстояние между карточками','type'=>$C::SLIDER,'size_units'=>['px'],'range'=>['px'=>['min'=>0,'max'=>40]],'selectors'=>[$scope.' .zau-auth-flow-tabs'=>'gap:{{SIZE}}{{UNIT}};']]);
+        $this->add_group_control(\Elementor\Group_Control_Box_Shadow::get_type(), ['name'=>'zau_choice_shadow','selector'=>$card]);
+
+        $tab=$scope.' .zau-auth-tab';
+        $this->add_control('zau_methods_heading', ['label'=>'Переключатель «Код / PIN / Пароль»','type'=>$C::HEADING,'separator'=>'before']);
+        $this->add_group_control(\Elementor\Group_Control_Typography::get_type(), ['name'=>'zau_method_typography','selector'=>$tab]);
+        $this->add_control('zau_method_panel_bg', ['label'=>'Фон панели','type'=>$C::COLOR,'selectors'=>[$scope.' .zau-auth-tabs'=>'background:{{VALUE}};']]);
+        $this->add_control('zau_method_text', ['label'=>'Цвет текста','type'=>$C::COLOR,'selectors'=>[$tab=>'color:{{VALUE}};']]);
+        $this->add_control('zau_method_hover_bg', ['label'=>'Фон при наведении','type'=>$C::COLOR,'selectors'=>[$tab.':hover, '.$tab.':focus'=>'background:{{VALUE}};']]);
+        $this->add_control('zau_method_hover_text', ['label'=>'Текст при наведении','type'=>$C::COLOR,'selectors'=>[$tab.':hover, '.$tab.':focus'=>'color:{{VALUE}};']]);
+        $this->add_control('zau_method_active_bg', ['label'=>'Фон выбранного способа','type'=>$C::COLOR,'selectors'=>[$tab.'.is-active'=>'background:{{VALUE}};']]);
+        $this->add_control('zau_method_active_text', ['label'=>'Текст выбранного способа','type'=>$C::COLOR,'selectors'=>[$tab.'.is-active'=>'color:{{VALUE}};']]);
+        $this->add_responsive_control('zau_method_radius', ['label'=>'Скругление способов','type'=>$C::DIMENSIONS,'size_units'=>['px','%'],'selectors'=>[$tab=>'border-radius:{{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};']]);
+        $this->add_responsive_control('zau_method_padding', ['label'=>'Отступы способов','type'=>$C::DIMENSIONS,'size_units'=>['px','em'],'selectors'=>[$tab=>'padding:{{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};']]);
+        $this->end_controls_section();
+
         $this->start_controls_section('zau_style_navigation', ['label' => 'Навигация кабинета', 'tab' => \Elementor\Controls_Manager::TAB_STYLE]);
         $this->add_control('zau_nav_bg', ['label'=>'Фон панели','type'=>\Elementor\Controls_Manager::COLOR,'selectors'=>[$scope.' .zau-cabinet-nav'=>'background:{{VALUE}};']]);
         $this->add_group_control(\Elementor\Group_Control_Border::get_type(), ['name'=>'zau_nav_border','selector'=>$scope.' .zau-cabinet-nav']);
