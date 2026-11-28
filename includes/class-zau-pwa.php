@@ -34,6 +34,8 @@ final class ZAU_PWA {
             'icon_id' => 0,
             'start_url' => '',
             'cabinet_page_id' => $cabinetId,
+            'twa_package' => 'kz.zdravunion.reestr',
+            'twa_sha256' => 'C8:49:6B:FD:F1:D0:65:F4:EC:01:CB:96:C2:88:8C:4A:4D:3E:23:F3:F1:19:F1:04:2E:8F:97:FD:14:0B:BF:0A',
         ]);
     }
 
@@ -109,7 +111,24 @@ final class ZAU_PWA {
 
     /* ---------- отдача манифеста, сервис-воркера и страницы без сети ---------- */
 
+    /** Подтверждение связи сайта с Android-приложением: /.well-known/assetlinks.json (убирает адресную строку в приложении). */
+    private static function maybe_serve_assetlinks() {
+        $path = (string)wp_parse_url((string)($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
+        $home = rtrim((string)wp_parse_url(home_url('/'), PHP_URL_PATH), '/');
+        if ($path !== $home . '/.well-known/assetlinks.json') { return; }
+        $s = self::settings();
+        $pkg = sanitize_text_field((string)$s['twa_package']);
+        $fp = strtoupper(preg_replace('/[^0-9A-Fa-f:]/', '', (string)$s['twa_sha256']));
+        if ($pkg === '' || $fp === '') { return; }
+        nocache_headers();
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: public, max-age=3600');
+        echo wp_json_encode([[ 'relation' => ['delegate_permission/common.handle_all_urls'], 'target' => ['namespace' => 'android_app', 'package_name' => $pkg, 'sha256_cert_fingerprints' => [$fp]] ]], JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
+        exit;
+    }
+
     public static function maybe_serve() {
+        self::maybe_serve_assetlinks();
         if (empty($_GET['zau_pwa']) || is_admin()) { return; }
         $what = sanitize_key(wp_unslash($_GET['zau_pwa']));
         if (!in_array($what, ['manifest', 'sw', 'offline'], true) || !self::enabled()) { return; }
@@ -222,6 +241,8 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
             'icon_bg' => $color($_POST['icon_bg'] ?? '', '#FFFFFF'),
             'icon_id' => absint($_POST['icon_id'] ?? 0),
             'start_url' => esc_url_raw(wp_unslash($_POST['start_url'] ?? '')),
+            'twa_package' => sanitize_text_field(wp_unslash($_POST['twa_package'] ?? '')),
+            'twa_sha256' => strtoupper(preg_replace('/[^0-9A-Fa-f:]/', '', (string)wp_unslash($_POST['twa_sha256'] ?? ''))),
         ];
         update_option(self::OPT, $s, false);
         self::clear_icons();
@@ -264,6 +285,8 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
                         </div>
                     </td></tr>
                     <tr><th><label for="zp-start">Страница при запуске</label></th><td><input id="zp-start" class="large-text" type="url" name="start_url" value="<?php echo esc_attr($s['start_url']); ?>" placeholder="<?php echo esc_attr(self::start_url(array_merge($s, ['start_url' => '']))); ?>"><p class="description">Пусто: открывается личный кабинет (страница из настроек плагина) либо главная.</p></td></tr>
+                    <tr><th><label for="zp-pkg">Android-приложение: пакет</label></th><td><input id="zp-pkg" class="regular-text" name="twa_package" value="<?php echo esc_attr($s['twa_package']); ?>"><p class="description">Имя пакета APK. Нужно, чтобы приложение открывало сайт без адресной строки.</p></td></tr>
+                    <tr><th><label for="zp-sha">Отпечаток ключа SHA-256</label></th><td><input id="zp-sha" class="large-text" name="twa_sha256" value="<?php echo esc_attr($s['twa_sha256']); ?>"><p class="description">Сайт отдаёт его по адресу <code><?php echo esc_html(home_url('/.well-known/assetlinks.json')); ?></code>. Для Google Play к нему добавьте отпечаток ключа Play App Signing.</p></td></tr>
                 </table>
                 <?php submit_button('Сохранить'); ?>
             </form>

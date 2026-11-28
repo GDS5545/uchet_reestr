@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "kz.zdravunion.reestr",
+    "sha256_cert_fingerprints": ["C8:49:6B:FD:F1:D0:65:F4:EC:01:CB:96:C2:88:8C:4A:4D:3E:23:F3:F1:19:F1:04:2E:8F:97:FD:14:0B:BF:0A"]
+  }
+}]
