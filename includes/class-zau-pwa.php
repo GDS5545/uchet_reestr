@@ -182,6 +182,11 @@ final class ZAU_PWA {
             echo "const CACHE='zau-pwa-'+" . wp_json_encode(substr($ver, 0, 8)) . ";const OFFLINE={$offline};\n";
             echo "self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.add(new Request(OFFLINE,{cache:'reload'}))).then(()=>self.skipWaiting()));});\n";
             echo "self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.indexOf('zau-pwa-')===0&&n!==CACHE).map(n=>caches.delete(n)))).then(()=>self.clients.claim()));});\n";
+            $icon = wp_json_encode(self::icon_url(192));
+            $badge = wp_json_encode(plugins_url('assets/images/push-badge.png', dirname(__DIR__) . '/zau-certificate-generator.php'));
+            echo "const ICON={$icon},BADGE={$badge};\n";
+            echo "self.addEventListener('push',e=>{let d={};try{d=e.data?e.data.json():{};}catch(x){d={body:e.data?e.data.text():''};}e.waitUntil(self.registration.showNotification(d.title||'Уведомление',{body:d.body||'',icon:d.icon||ICON,badge:d.badge||BADGE,tag:d.tag||undefined,data:{url:d.url||self.registration.scope},lang:'ru'}));});\n";
+            echo "self.addEventListener('notificationclick',e=>{e.notification.close();const u=(e.notification.data&&e.notification.data.url)||self.registration.scope;e.waitUntil(clients.matchAll({type:'window',includeUncontrolled:true}).then(l=>{for(const c of l){if(c.url.indexOf(self.registration.scope)===0&&'navigate' in c){return c.navigate(u).then(w=>(w||c).focus()).catch(()=>clients.openWindow(u));}}return clients.openWindow(u);}));});\n";
             echo "self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET'||r.mode!=='navigate')return;e.respondWith(fetch(r).catch(()=>caches.open(CACHE).then(c=>c.match(OFFLINE)).then(x=>x||new Response('Нет соединения',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}}))));});\n";
             exit;
         }
@@ -414,6 +419,7 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
                 </table>
                 <?php submit_button('Сохранить'); ?>
             </form>
+            <?php do_action('zau_pwa_settings_after'); ?>
             <h2>Приложение для Android (APK)</h2>
             <?php if (!empty($_GET['apk']) && $_GET['apk'] === 'ok'): ?><div class="notice notice-success is-dismissible"><p>Файл загружен. Теперь его можно скачать с сайта.</p></div><?php endif; ?>
             <?php if (!empty($_GET['apk']) && $_GET['apk'] === 'removed'): ?><div class="notice notice-success is-dismissible"><p>Файл удалён.</p></div><?php endif; ?>
