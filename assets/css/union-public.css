@@ -463,3 +463,13 @@ body.zau-help-lock{overflow:hidden}
 .zau-auth .zau-auth-flow-tab strong{display:block;color:inherit;font-size:19px;line-height:1.25}
 .zau-auth .zau-auth-flow-tab small{display:block;margin-top:3px;color:var(--zau-muted,#667085);font-size:13px;font-weight:400;line-height:1.35}
 .zau-help-open.zau-help-open.zau-help-open{white-space:normal}
+
+
+/* 2.42.1 — шапка окна документа и кнопка закрытия: защита от стилей кнопок темы/Elementor.
+   Цвета, размер и положение задаются переменными (настройки плагина и виджет Elementor). */
+.zau-document-modal .zau-document-modal-head{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px}
+.zau-document-modal .zau-document-modal-head>strong{flex:1 1 auto;min-width:0;margin:0;font-size:clamp(16px,4.2vw,19px);line-height:1.3}
+.zau-document-modal .zau-document-modal-head .zau-modal-close.zau-modal-close{appearance:none;-webkit-appearance:none;order:var(--zau-close-order,0);flex:0 0 var(--zau-close-size,40px);display:grid;place-items:center;align-self:center;width:var(--zau-close-size,40px);height:var(--zau-close-size,40px);min-width:0;min-height:0;max-width:none;margin:0;padding:0;border:1px solid var(--zau-close-border,transparent);border-radius:var(--zau-close-radius,50%);background:var(--zau-close-bg,#EEF2F7);box-shadow:none;color:var(--zau-close-color,#344054);font-size:calc(var(--zau-close-size,40px)*.5);line-height:1;letter-spacing:0;text-transform:none;text-shadow:none;cursor:pointer;transition:background-color .15s,filter .15s}
+.zau-document-modal .zau-document-modal-head .zau-modal-close.zau-modal-close:hover,.zau-document-modal .zau-document-modal-head .zau-modal-close.zau-modal-close:focus{background:var(--zau-close-bg-hover,#E2E8F0);color:var(--zau-close-color,#344054);border-color:var(--zau-close-border,transparent);filter:brightness(.96);outline:none;box-shadow:none}
+.zau-document-modal .zau-document-modal-head .zau-modal-close.zau-modal-close:focus-visible{outline:2px solid var(--zau-brand,#1565c0);outline-offset:2px}
+.zau-document-modal .zau-document-modal-head .zau-modal-close.zau-modal-close svg{display:block;width:1em;height:1em;pointer-events:none}

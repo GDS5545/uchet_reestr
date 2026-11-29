@@ -825,6 +825,10 @@ final class ZAU_Union_Module {
             'bin_api_address_path'=>'address',
             'bin_api_region_path'=>'region',
             'design_primary'=>'#1565C0',
+            'modal_close_position'=>'right',
+            'modal_close_style'=>'light',
+            'modal_close_shape'=>'circle',
+            'modal_close_size'=>40,
             'design_mobile_steps'=>1,
             'assets_everywhere'=>0,
             'design_mobile_bottom_nav'=>1,
@@ -1002,6 +1006,7 @@ final class ZAU_Union_Module {
         $designJsVersion=self::VERSION.(is_file($designJsPath)?'.'.(string)filemtime($designJsPath):'');
         wp_register_style('zau-union-public', plugins_url('../assets/css/union-public.css', __FILE__), ['dashicons'], $cssVersion);
         wp_register_style('zau-aqniet-blue', plugins_url('../assets/css/aqniet-blue.css', __FILE__), ['zau-union-public'], $designCssVersion);
+        wp_add_inline_style('zau-aqniet-blue', $this->modal_close_css());
         wp_register_script('zau-union-qrcode', plugins_url('../assets/js/qrcode.min.js', __FILE__), [], '1.0.0', true);
         wp_register_script('zau-union-public', plugins_url('../assets/js/union-public.js', __FILE__), ['zau-union-qrcode'], $jsVersion, true);
         wp_register_script('zau-aqniet-blue', plugins_url('../assets/js/aqniet-blue.js', __FILE__), ['zau-union-public'], $designJsVersion, true);
@@ -1024,6 +1029,22 @@ final class ZAU_Union_Module {
             'designQuickActions'=>!empty($settings['design_quick_actions']),
             'designDocumentSearch'=>!empty($settings['design_document_search']),
         ]);
+    }
+
+    /** Настройки кнопки закрытия окна документа → CSS-переменные (Elementor может переопределить их для страницы). */
+    private function modal_close_css() {
+        $s = $this->settings();
+        $brand = sanitize_hex_color($s['design_primary'] ?? '') ?: '#1565C0';
+        $styles = [
+            'light' => ['#EEF2F7', '#344054', 'transparent', '#E2E8F0'],
+            'brand' => [$brand, '#FFFFFF', 'transparent', $brand],
+            'outline' => ['#FFFFFF', '#344054', '#D0D5DD', '#F2F4F7'],
+            'plain' => ['transparent', '#475467', 'transparent', '#F2F4F7'],
+        ];
+        $st = $styles[$s['modal_close_style'] ?? 'light'] ?? $styles['light'];
+        $radius = ['circle' => '50%', 'rounded' => '10px', 'square' => '4px'][$s['modal_close_shape'] ?? 'circle'] ?? '50%';
+        $size = max(28, min(64, (int)($s['modal_close_size'] ?? 40)));
+        return '.zau-document-modal{--zau-close-size:' . $size . 'px;--zau-close-bg:' . $st[0] . ';--zau-close-color:' . $st[1] . ';--zau-close-border:' . $st[2] . ';--zau-close-bg-hover:' . $st[3] . ';--zau-close-radius:' . $radius . ';--zau-close-order:' . (($s['modal_close_position'] ?? 'right') === 'left' ? '-1' : '0') . '}';
     }
 
     private function require_cap($cap) {
@@ -2161,6 +2182,12 @@ final class ZAU_Union_Module {
         <h2>AQNIET — дизайн и мобильная эргономика</h2>
         <table class="form-table">
             <tr><th>Основной цвет</th><td><input type="color" name="design_primary" value="<?php echo esc_attr($s['design_primary']?:'#1565C0');?>"> <code><?php echo esc_html($s['design_primary']?:'#1565C0');?></code><p class="description">Базовый цвет готового интерфейса. В Elementor его можно переопределить отдельно для каждого виджета.</p></td></tr>
+            <tr><th>Кнопка закрытия окна документа</th><td>
+                <label>Где <select name="modal_close_position"><option value="right" <?php selected($s['modal_close_position'],'right');?>>справа от заголовка</option><option value="left" <?php selected($s['modal_close_position'],'left');?>>слева от заголовка</option></select></label>&nbsp;
+                <label>Вид <select name="modal_close_style"><option value="light" <?php selected($s['modal_close_style'],'light');?>>светлая</option><option value="brand" <?php selected($s['modal_close_style'],'brand');?>>основной цвет</option><option value="outline" <?php selected($s['modal_close_style'],'outline');?>>с рамкой</option><option value="plain" <?php selected($s['modal_close_style'],'plain');?>>только крестик</option></select></label>&nbsp;
+                <label>Форма <select name="modal_close_shape"><option value="circle" <?php selected($s['modal_close_shape'],'circle');?>>круг</option><option value="rounded" <?php selected($s['modal_close_shape'],'rounded');?>>скруглённая</option><option value="square" <?php selected($s['modal_close_shape'],'square');?>>квадрат</option></select></label>&nbsp;
+                <label>Размер <input type="number" name="modal_close_size" min="28" max="64" step="2" value="<?php echo (int)$s['modal_close_size'];?>" style="width:70px"> px</label>
+                <p class="description">Крестик в окне просмотра PDF, заявления и удостоверения. Тема сайта больше не перекрашивает эту кнопку. В Elementor (виджет кабинета → Стиль → «Всплывающий просмотр PDF») можно задать свои цвета для конкретной страницы.</p></td></tr>
             <tr><th>Пошаговая мобильная форма</th><td><label><input type="checkbox" name="design_mobile_steps" value="1" <?php checked(!empty($s['design_mobile_steps']));?>> Разбивать регистрацию на понятные шаги</label></td></tr>
             <tr><th>Скорость сайта</th><td><label><input type="checkbox" name="assets_everywhere" value="1" <?php checked(!empty($s['assets_everywhere']));?>> Загружать стили и скрипты плагина на всех страницах</label><p class="description">По умолчанию выключено: файлы плагина подключаются только на страницах с формами, кабинетом, акциями и виджетами ZAU, остальные страницы сайта открываются быстрее. Включите, если где-то на сайте пропали стили плагина.</p></td></tr>
             <tr><th>Нижняя навигация</th><td><label><input type="checkbox" name="design_mobile_bottom_nav" value="1" <?php checked(!empty($s['design_mobile_bottom_nav']));?>> Закреплять вкладки кабинета внизу телефона</label></td></tr>
@@ -2192,6 +2219,10 @@ final class ZAU_Union_Module {
         foreach(['auth_otp_email','auth_otp_phone','auth_pin_enabled','auth_password_enabled','auth_show_tabs','auth_show_recovery','pin_device_only','design_mobile_steps','design_mobile_bottom_nav','design_quick_actions','design_document_search','auto_member_status_on_approval','member_card_member_edit','member_card_tab_enabled','hide_admin_for_non_admin','benefits_tab_enabled','redirect_after_registration','redirect_after_login','assets_everywhere'] as $k)$s[$k]=empty($_POST[$k])?0:1;
         $primary=sanitize_hex_color(wp_unslash($_POST['design_primary']??''));
         $s['design_primary']=$primary?:'#1565C0';
+        $s['modal_close_position']=in_array(($_POST['modal_close_position']??'right'),['right','left'],true)?$_POST['modal_close_position']:'right';
+        $s['modal_close_style']=in_array(($_POST['modal_close_style']??'light'),['light','brand','outline','plain'],true)?$_POST['modal_close_style']:'light';
+        $s['modal_close_shape']=in_array(($_POST['modal_close_shape']??'circle'),['circle','rounded','square'],true)?$_POST['modal_close_shape']:'circle';
+        $s['modal_close_size']=max(28,min(64,absint($_POST['modal_close_size']??40)));
         $allowedSensitive=[];
         foreach(explode(',',(string)wp_unslash($_POST['member_card_sensitive_fields']??'')) as $sensitiveKey){$sensitiveKey=sanitize_key(trim($sensitiveKey));if($sensitiveKey)$allowedSensitive[]=$sensitiveKey;}
         $s['member_card_sensitive_fields']=implode(',',array_values(array_unique($allowedSensitive)));
@@ -2923,7 +2954,7 @@ final class ZAU_Union_Module {
             <div class="zau-document-modal" data-zau-document-modal hidden>
                 <div class="zau-document-modal-backdrop" data-zau-modal-close></div>
                 <div class="zau-document-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="zau-document-modal-title">
-                    <div class="zau-document-modal-head"><strong id="zau-document-modal-title" data-zau-modal-title>Предпросмотр документа</strong><button type="button" data-zau-modal-close aria-label="Закрыть">×</button></div>
+                    <div class="zau-document-modal-head"><strong id="zau-document-modal-title" data-zau-modal-title>Предпросмотр документа</strong><button type="button" class="zau-modal-close" data-zau-modal-close aria-label="Закрыть"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
                     <div class="zau-document-modal-body"><div class="zau-preview-loading" data-zau-preview-loading>Загружаем документ…</div><img data-zau-modal-image alt="Предпросмотр документа" hidden><iframe data-zau-modal-pdf title="Предпросмотр PDF" hidden></iframe></div>
                 </div>
             </div>
@@ -3025,7 +3056,7 @@ final class ZAU_Union_Module {
             <?php foreach($docs as $doc): $controller=ZAU_Certificate_PDF_Generator::instance();$pdfUrl=$canView&&$doc->pdf_url?$controller->secure_document_url($doc,'pdf'):'';$imageUrl=$canView&&$doc->image_url?$controller->secure_document_url($doc,'image'):'';?>
                 <article class="zau-doc-card"><div class="zau-doc-card-top"><span class="zau-doc-icon">▤</span><span class="zau-doc-state <?php echo $doc->record_status==='active'?'is-active':'is-revoked';?>"><?php echo esc_html($doc->record_status==='active'?'Действует':'Отозван');?></span></div><strong><?php echo esc_html($doc->template_name?:$doc->document_title);?></strong><dl><div><dt>Номер</dt><dd><?php echo esc_html($doc->document_no);?></dd></div><div><dt>Дата</dt><dd><?php echo esc_html($doc->issue_date);?></dd></div></dl><div class="zau-doc-actions"><?php if(!$doc->pdf_url):?><span class="zau-muted">PDF ещё не сформирован</span><?php else:?><?php if(($imageUrl||$pdfUrl)&&in_array($documentMode,['popup','both'],true)):?><button type="button" class="zau-union-button zau-secondary-button" data-zau-document-preview data-preview-url="<?php echo esc_url($imageUrl);?>" data-preview-pdf-url="<?php echo esc_url($pdfUrl);?>" data-preview-title="<?php echo esc_attr($doc->template_name?:$doc->document_title);?>">Предпросмотр</button><?php endif;?><?php if($pdfUrl&&in_array($documentMode,['tab','both'],true)):?><a class="zau-union-button" target="_blank" rel="noopener" href="<?php echo esc_url($pdfUrl);?>">Открыть PDF</a><?php endif;?><?php endif;?></div></article>
             <?php endforeach;?></div></section>
-            <div class="zau-document-modal" data-zau-document-modal hidden><div class="zau-document-modal-backdrop" data-zau-modal-close></div><div class="zau-document-modal-dialog" role="dialog" aria-modal="true"><div class="zau-document-modal-head"><strong data-zau-modal-title>Предпросмотр документа</strong><button type="button" data-zau-modal-close aria-label="Закрыть">×</button></div><div class="zau-document-modal-body"><div class="zau-preview-loading" data-zau-preview-loading>Загружаем документ…</div><img data-zau-modal-image alt="Предпросмотр документа" hidden><iframe data-zau-modal-pdf title="Предпросмотр PDF" hidden></iframe></div></div></div><div data-zau-cabinet-render-holder aria-hidden="true"></div>
+            <div class="zau-document-modal" data-zau-document-modal hidden><div class="zau-document-modal-backdrop" data-zau-modal-close></div><div class="zau-document-modal-dialog" role="dialog" aria-modal="true"><div class="zau-document-modal-head"><strong data-zau-modal-title>Предпросмотр документа</strong><button type="button" class="zau-modal-close" data-zau-modal-close aria-label="Закрыть"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="zau-document-modal-body"><div class="zau-preview-loading" data-zau-preview-loading>Загружаем документ…</div><img data-zau-modal-image alt="Предпросмотр документа" hidden><iframe data-zau-modal-pdf title="Предпросмотр PDF" hidden></iframe></div></div></div><div data-zau-cabinet-render-holder aria-hidden="true"></div>
         <?php elseif ($section === 'submissions'):
             $submissions=$this->latest_user_submissions($uid);
             $docs=$wpdb->get_results($wpdb->prepare("SELECT source_submission_id,pdf_url FROM {$this->docs_table} WHERE user_id=%d",$uid));$docsBySubmission=[];foreach($docs as $doc){$docsBySubmission[(int)$doc->source_submission_id][]=$doc;}$autoAssigned=false;
