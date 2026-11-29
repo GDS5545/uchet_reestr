@@ -41,7 +41,54 @@
         if (hero && 'ResizeObserver' in window) { new ResizeObserver(function () { clearTimeout(t); t = setTimeout(apply, 60); }).observe(hero); }
     }
 
+
+    /* Реестр: перетаскивание ширины колонок (запоминается в браузере отдельно для телефона и компьютера). */
+    function setupRegistry(box) {
+        var table = box.querySelector('.zau-org-registry-table'), cols = box.querySelectorAll('col');
+        if (!table || !cols.length) { return; }
+        var key = function () { return 'zau_reg_cols_' + (matchMedia('(max-width:760px)').matches ? 'm' : 'd'); };
+        var load = function () {
+            var saved = null; try { saved = JSON.parse(localStorage.getItem(key()) || 'null'); } catch (e) {}
+            cols.forEach(function (c, i) { c.style.width = saved && saved[i] ? saved[i] + 'px' : ''; });
+            if (reset) { reset.hidden = !saved; }
+        };
+        var save = function () {
+            var w = []; table.querySelectorAll('thead th').forEach(function (th) { w.push(Math.round(th.getBoundingClientRect().width)); });
+            try { localStorage.setItem(key(), JSON.stringify(w)); } catch (e) {}
+            if (reset) { reset.hidden = false; }
+        };
+        var reset = null, bar = box.querySelector('.zau-org-registry-toolbar');
+        if (bar) {
+            reset = document.createElement('button'); reset.type = 'button'; reset.className = 'zau-reg-reset-cols'; reset.textContent = 'Сбросить ширину колонок'; reset.hidden = true;
+            reset.addEventListener('click', function () { try { localStorage.removeItem(key()); } catch (e) {} load(); });
+            bar.appendChild(reset);
+        }
+        table.querySelectorAll('thead th').forEach(function (th, i) {
+            if (i === 0) { return; }
+            var g = document.createElement('span'); g.className = 'zau-col-grip'; g.title = 'Потяните, чтобы изменить ширину колонки';
+            th.appendChild(g);
+            g.addEventListener('pointerdown', function (e) {
+                e.preventDefault(); e.stopPropagation();
+                // Фиксируем текущую ширину всех колонок в пикселях, затем меняем одну.
+                table.querySelectorAll('thead th').forEach(function (h, j) { cols[j].style.width = Math.round(h.getBoundingClientRect().width) + 'px'; });
+                var startX = e.clientX, startW = th.getBoundingClientRect().width;
+                box.classList.add('zau-reg-resizing'); g.setPointerCapture && g.setPointerCapture(e.pointerId);
+                function move(ev) { cols[i].style.width = Math.max(56, Math.round(startW + ev.clientX - startX)) + 'px'; }
+                function up() { box.classList.remove('zau-reg-resizing'); g.removeEventListener('pointermove', move); g.removeEventListener('pointerup', up); g.removeEventListener('pointercancel', up); save(); }
+                g.addEventListener('pointermove', move); g.addEventListener('pointerup', up); g.addEventListener('pointercancel', up);
+            });
+        });
+        load();
+        var t; window.addEventListener('resize', function () { clearTimeout(t); t = setTimeout(load, 200); });
+    }
+    function initRegistry(scope) {
+        (scope || document).querySelectorAll('.zau-reg-resizable').forEach(function (box) {
+            if (box.dataset.zauRegReady) { return; } box.dataset.zauRegReady = '1'; setupRegistry(box);
+        });
+    }
+
     function init(scope) {
+        initRegistry(scope);
         (scope || document).querySelectorAll('[data-zau-stick]').forEach(function (root) {
             if (root.dataset.zauStickReady) { return; }
             root.dataset.zauStickReady = '1';

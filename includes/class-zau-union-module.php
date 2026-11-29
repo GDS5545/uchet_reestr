@@ -4279,7 +4279,19 @@ $xref
         return $requested ? array_values(array_intersect($requested, $allowed)) : $allowed;
     }
 
-    private function organization_registry_rows($member_ids) {
+    /** Только актуальные документы: по одному на вид (шаблон) — самый новый не отозванный, иначе самый новый. */
+    private function latest_documents_per_type($docs) {
+        $best = [];
+        foreach ((array)$docs as $doc) { // уже отсортированы от новых к старым
+            $key = (int)$doc->template_id > 0 ? 't'.(int)$doc->template_id : 'n'.md5(mb_strtolower(trim((string)$doc->document_title), 'UTF-8'));
+            $revoked = (string)$doc->record_status === 'revoked';
+            if (!isset($best[$key])) { $best[$key] = $doc; continue; }
+            if ((string)$best[$key]->record_status === 'revoked' && !$revoked) { $best[$key] = $doc; }
+        }
+        return array_values($best);
+    }
+
+    private function organization_registry_rows($member_ids, $docs_mode = 'latest') {
         global $wpdb;
         $member_ids = array_slice(array_values(array_unique(array_filter(array_map('absint', (array)$member_ids)))), 0, 5000);
         if (!$member_ids) { return []; }
@@ -4306,7 +4318,9 @@ $xref
             $org_id = $this->member_org_id($user->ID);
             $org = $org_map[$org_id] ?? null;
             $docs = [];
-            foreach ((array)($docs_map[$user->ID] ?? []) as $doc) {
+            $user_docs = (array)($docs_map[$user->ID] ?? []);
+            if ($docs_mode !== 'all') { $user_docs = $this->latest_documents_per_type($user_docs); }
+            foreach ($user_docs as $doc) {
                 $can_access = $controller->user_can_access_document($doc, true);
                 $docs[] = [
                     'id'=>(int)$doc->id,
@@ -4341,13 +4355,16 @@ $xref
 
     public function organization_registry_shortcode($atts = []) {
         if ($this->is_elementor_background_save()) { return $this->elementor_save_placeholder('Реестр организации — содержимое обновится после сохранения страницы.'); }
-        $atts=shortcode_atts(['embedded'=>'no'],(array)$atts,'zau_union_org_registry');
+        $atts=shortcode_atts(['embedded'=>'no','docs'=>'latest','desktop'=>'fit','mobile'=>'scroll','resize'=>'yes'],(array)$atts,'zau_union_org_registry');
         $embedded=$atts['embedded']==='yes';
+        $docsMode=$atts['docs']==='all'?'all':'latest';
+        $layoutClass=' zau-reg-d-'.($atts['desktop']==='scroll'?'scroll':'fit').' zau-reg-m-'.($atts['mobile']==='cards'?'cards':'scroll').($atts['resize']==='no'?'':' zau-reg-resizable');
+        if(class_exists('ZAU_Display'))ZAU_Display::enqueue();
         if (!is_user_logged_in()) { return $this->auth_shortcode(array_merge((array)$atts,['return_url'=>$this->organization_registry_url()])); }
         if (!current_user_can(ZAU_Certificate_PDF_Generator::CAP_ORG_MANAGE) && !current_user_can(ZAU_Certificate_PDF_Generator::CAP_MANAGE) && !current_user_can('manage_options')) {
             return '<div class="zau-form-error">У вас нет доступа к реестру организации.</div>';
         }
-        $rows = $this->organization_registry_rows($this->allowed_registry_member_ids(get_current_user_id()));
+        $rows = $this->organization_registry_rows($this->allowed_registry_member_ids(get_current_user_id()), $docsMode);
         $organizations = []; $document_types = [];
         foreach ($rows as $row) {
             if ($row['organization_id']) { $organizations[$row['organization_id']] = $row['organization']; }
@@ -4355,7 +4372,7 @@ $xref
         }
         asort($organizations); asort($document_types);
         ob_start(); ?>
-        <div class="zau-org-registry<?php echo $embedded?' is-embedded':'';?>" data-zau-org-registry data-pdf-action="zau_union_export_org_registry_pdf">
+        <div class="zau-org-registry<?php echo $embedded?' is-embedded':'';?><?php echo esc_attr($layoutClass);?>" data-zau-org-registry data-pdf-action="zau_union_export_org_registry_pdf">
             <?php if(!$embedded):?><div class="zau-org-registry-head"><div><h2>Реестр участников организации</h2><p>Доступны только участники организаций, назначенных вам администратором.</p></div><a class="zau-union-button zau-secondary-button" href="<?php echo esc_url($this->settings()['cabinet_page_id'] ? get_permalink((int)$this->settings()['cabinet_page_id']) : home_url('/lk-profsoyuz/')); ?>">Личный кабинет</a></div><?php endif;?>
             <div class="zau-org-registry-filters">
                 <label>ФИО<input type="search" data-filter="name" placeholder="Введите ФИО"></label>
@@ -4378,7 +4395,7 @@ $xref
             </div>
             <p class="zau-registry-hint">Если отмечены строки — экспортируются только они. Если ничего не отмечено — экспортируются все строки, оставшиеся после фильтрации.</p>
             <div class="zau-org-registry-message" data-zau-registry-message></div>
-            <div class="zau-org-registry-table-wrap"><table class="zau-org-registry-table"><thead><tr><th></th><th>ФИО</th><th>Дата регистрации</th><th>Наименование предприятия, организации</th><th>Телефон</th><th>Email</th><th>Документы</th></tr></thead><tbody>
+            <div class="zau-reg-swipe-hint" aria-hidden="true">← Листайте таблицу вбок →</div><div class="zau-org-registry-table-wrap" data-zau-reg-wrap><table class="zau-org-registry-table"><colgroup><col class="zau-col-check"><col class="zau-col-name"><col class="zau-col-date"><col class="zau-col-org"><col class="zau-col-phone"><col class="zau-col-email"><col class="zau-col-docs"></colgroup><thead><tr><th></th><th>ФИО</th><th>Дата регистрации</th><th>Наименование предприятия, организации</th><th>Телефон</th><th>Email</th><th>Документы</th></tr></thead><tbody>
             <?php if(!$rows):?><tr><td colspan="7">Участники не найдены.</td></tr><?php endif;?>
             <?php foreach($rows as $row):
                 $doc_names = array_values(array_filter(array_map(function($doc){ return $doc['name']; }, $row['documents'])));

@@ -886,6 +886,20 @@ class ZAU_Union_Elementor_Org_Registry_Widget extends ZAU_Union_Elementor_Widget
     protected function register_controls() {
         $this->start_controls_section('content', ['label'=>'Реестр']);
         $this->add_control('editor_note', ['type'=>\Elementor\Controls_Manager::RAW_HTML,'raw'=>'На сайте реестр увидят только администратор или назначенный ответственный организации.','content_classes'=>'elementor-panel-alert elementor-panel-alert-info']);
+        $C=\Elementor\Controls_Manager::class;
+        $this->add_control('reg_docs', ['label'=>'Документы в таблице','type'=>$C::SELECT,'default'=>'latest','options'=>['latest'=>'Только актуальные (последний документ каждого вида)','all'=>'Все версии'],'separator'=>'before','label_block'=>true]);
+        $this->add_control('reg_desktop', ['label'=>'На компьютере','type'=>$C::SELECT,'default'=>'fit','options'=>['fit'=>'Уместить в блок','scroll'=>'Широкая таблица с прокруткой']]);
+        $this->add_control('reg_mobile', ['label'=>'На телефоне','type'=>$C::SELECT,'default'=>'scroll','options'=>['scroll'=>'Таблица, листается вбок (ФИО закреплено)','cards'=>'Карточки друг под другом'],'label_block'=>true]);
+        $this->add_control('reg_resize', ['label'=>'Пользователь может тянуть границы колонок','type'=>$C::SWITCHER,'return_value'=>'yes','default'=>'yes','description'=>'Ширина запоминается в браузере, отдельно для телефона и компьютера. Есть кнопка «Сбросить ширину колонок».']);
+        $this->end_controls_section();
+        $this->start_controls_section('reg_style_cols', ['label'=>'Ширина колонок','tab'=>$C::TAB_STYLE]);
+        $this->add_control('reg_cols_hint', ['type'=>$C::RAW_HTML,'raw'=>'Задаётся отдельно для компьютера, планшета и телефона (значок монитора). На телефоне в режиме листания удобнее пиксели, на компьютере — проценты.','content_classes'=>'elementor-descriptor']);
+        foreach (['name'=>'ФИО','date'=>'Дата регистрации','org'=>'Организация','phone'=>'Телефон','email'=>'Email','docs'=>'Документы'] as $k=>$label) {
+            $this->add_responsive_control('reg_w_'.$k, ['label'=>$label,'type'=>$C::SLIDER,'size_units'=>['%','px'],'range'=>['%'=>['min'=>5,'max'=>60],'px'=>['min'=>60,'max'=>600]],'selectors'=>['{{WRAPPER}} .zau-org-registry'=>'--zau-reg-w-'.$k.':{{SIZE}}{{UNIT}};']]);
+        }
+        $this->add_responsive_control('reg_min_width', ['label'=>'Минимальная ширина таблицы (листание)','type'=>$C::SLIDER,'size_units'=>['px'],'range'=>['px'=>['min'=>500,'max'=>2000]],'separator'=>'before','selectors'=>['{{WRAPPER}} .zau-org-registry'=>'--zau-reg-min:{{SIZE}}{{UNIT}};--zau-reg-min-t:{{SIZE}}{{UNIT}};--zau-reg-min-m:{{SIZE}}{{UNIT}};']]);
+        $this->add_responsive_control('reg_font', ['label'=>'Размер текста в таблице','type'=>$C::SLIDER,'size_units'=>['px'],'range'=>['px'=>['min'=>10,'max'=>20]],'selectors'=>['{{WRAPPER}} .zau-org-registry-table td, {{WRAPPER}} .zau-org-registry-table th'=>'font-size:{{SIZE}}{{UNIT}};']]);
+        $this->add_responsive_control('reg_pad', ['label'=>'Отступы в ячейках','type'=>$C::SLIDER,'size_units'=>['px'],'range'=>['px'=>['min'=>2,'max'=>24]],'selectors'=>['{{WRAPPER}} .zau-org-registry-table td, {{WRAPPER}} .zau-org-registry-table th'=>'padding:{{SIZE}}{{UNIT}}!important;']]);
         $this->end_controls_section();
         $this->register_auth_method_controls();
         $this->register_common_content_controls();
@@ -893,7 +907,9 @@ class ZAU_Union_Elementor_Org_Registry_Widget extends ZAU_Union_Elementor_Widget
     }
     protected function render() {
         $s = $this->get_settings_for_display();
-        $this->render_shortcode_in_wrapper('[zau_union_org_registry' . $this->auth_shortcode_attributes($s) . ']', $this->wrapper_classes_from_settings($s));
+        $opt = function ($k, $allowed, $def) use ($s) { $v = (string)($s[$k] ?? $def); return in_array($v, $allowed, true) ? $v : $def; };
+        $layout = ' docs="' . $opt('reg_docs', ['latest','all'], 'latest') . '" desktop="' . $opt('reg_desktop', ['fit','scroll'], 'fit') . '" mobile="' . $opt('reg_mobile', ['scroll','cards'], 'scroll') . '" resize="' . ((($s['reg_resize'] ?? 'yes') === 'yes') ? 'yes' : 'no') . '"';
+        $this->render_shortcode_in_wrapper('[zau_union_org_registry' . $layout . $this->auth_shortcode_attributes($s) . ']', $this->wrapper_classes_from_settings($s));
     }
 }
 

@@ -160,3 +160,71 @@ body{--zau-adminbar:0px}body.admin-bar{--zau-adminbar:32px}
 .zau-vis-home_benefits-m .zau-cabinet .zau-home-benefits{display:none!important}
 .zau-vis-home_news-m .zau-cabinet .zau-home-news{display:none!important}
 }
+
+/* 2.44 — реестр организации: умещается в блок, ширина колонок, листание на телефоне */
+.zau-org-registry .zau-org-registry-table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.zau-org-registry .zau-org-registry-table{table-layout:fixed;width:100%}
+.zau-org-registry .zau-col-check{width:var(--zau-reg-w-check,44px)}
+.zau-org-registry .zau-col-name{width:var(--zau-reg-w-name,17%)}
+.zau-org-registry .zau-col-date{width:var(--zau-reg-w-date,10%)}
+.zau-org-registry .zau-col-org{width:var(--zau-reg-w-org,21%)}
+.zau-org-registry .zau-col-phone{width:var(--zau-reg-w-phone,11%)}
+.zau-org-registry .zau-col-email{width:var(--zau-reg-w-email,13%)}
+.zau-org-registry .zau-col-docs{width:var(--zau-reg-w-docs,auto)}
+.zau-reg-d-fit .zau-org-registry-table{min-width:0!important}
+.zau-reg-d-scroll .zau-org-registry-table{min-width:var(--zau-reg-min,1180px)!important}
+.zau-org-registry .zau-org-registry-table th,.zau-org-registry .zau-org-registry-table td{overflow-wrap:anywhere;word-break:normal;hyphens:auto}
+.zau-org-registry .zau-org-registry-table td a[href^="mailto:"]{word-break:break-all}
+.zau-org-registry .zau-registry-docs{min-width:0!important;gap:6px}
+.zau-org-registry .zau-registry-doc{display:flex!important;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:8px 10px}
+.zau-org-registry .zau-registry-doc>span{flex:1 1 140px;min-width:0}
+.zau-org-registry .zau-registry-doc>span strong{display:block;font-size:13px;line-height:1.3}
+.zau-org-registry .zau-registry-doc>span small{display:block;font-size:11px;opacity:.75}
+.zau-org-registry .zau-registry-doc-button.zau-registry-doc-button{flex:0 0 auto;width:auto!important;white-space:nowrap;word-break:keep-all;overflow-wrap:normal;padding:6px 10px;font-size:12px;line-height:1.2}
+.zau-reg-swipe-hint{display:none}
+@media (max-width:1024px){.zau-reg-d-fit .zau-org-registry-table{min-width:var(--zau-reg-min-t,960px)!important}}
+/* перетаскивание границы колонки */
+.zau-reg-resizable .zau-org-registry-table th{position:sticky}
+.zau-reg-resizable .zau-org-registry-table th .zau-col-grip{position:absolute;top:0;right:-4px;width:9px;height:100%;cursor:col-resize;z-index:4;touch-action:none}
+.zau-reg-resizable .zau-org-registry-table th .zau-col-grip::after{content:"";position:absolute;top:25%;bottom:25%;left:4px;width:2px;border-radius:2px;background:rgba(16,24,40,.18)}
+.zau-reg-resizable .zau-org-registry-table th .zau-col-grip:hover::after,.zau-reg-resizing .zau-col-grip::after{background:var(--zau-brand,#1565c0)}
+.zau-reg-resizing{cursor:col-resize;user-select:none}
+.zau-reg-reset-cols.zau-reg-reset-cols{appearance:none;background:none;border:0;box-shadow:none;padding:4px 2px;margin:0;color:var(--zau-brand,#1565c0);font:inherit;font-size:13px;font-weight:700;cursor:pointer;text-transform:none}
+/* телефон: таблица листается вбок, ФИО закреплено слева */
+@media (max-width:760px){
+.zau-reg-m-scroll .zau-reg-swipe-hint{display:block;margin:0 0 6px;color:#667085;font-size:12px;text-align:center}
+.zau-reg-m-scroll .zau-org-registry-table-wrap{overflow-x:auto!important;overflow-y:visible!important;border:1px solid #dfe7e2!important;border-radius:14px!important;overscroll-behavior-x:contain;background:#fff}
+.zau-reg-m-scroll .zau-org-registry-table{display:table!important;width:100%!important;min-width:var(--zau-reg-min-m,900px)!important;table-layout:fixed!important}
+.zau-reg-m-scroll .zau-org-registry-table thead{display:table-header-group!important}
+.zau-reg-m-scroll .zau-org-registry-table tbody{display:table-row-group!important}
+.zau-reg-m-scroll .zau-org-registry-table tr{display:table-row!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:none!important}
+.zau-reg-m-scroll .zau-org-registry-table th,.zau-reg-m-scroll .zau-org-registry-table td{display:table-cell!important;width:auto!important;padding:10px 9px!important;border:0!important;border-top:1px solid #e5ebe7!important;font-size:13px;line-height:1.35;vertical-align:top;background:#fff}
+.zau-reg-m-scroll .zau-org-registry-table th{border-top:0!important;background:#edf5f0;font-size:12px}
+.zau-reg-m-scroll .zau-org-registry-table td::before,.zau-reg-m-scroll .zau-org-registry-table td:before{content:none!important;display:none!important}
+.zau-reg-m-scroll .zau-org-registry-table th:nth-child(1),.zau-reg-m-scroll .zau-org-registry-table td:nth-child(1){position:sticky;left:0;z-index:3}
+.zau-reg-m-scroll .zau-org-registry-table th:nth-child(2),.zau-reg-m-scroll .zau-org-registry-table td:nth-child(2){position:sticky;left:var(--zau-reg-w-check,40px);z-index:3;box-shadow:6px 0 8px -6px rgba(16,24,40,.28)}
+.zau-reg-m-scroll .zau-org-registry-table th:nth-child(-n+2){z-index:5}
+.zau-reg-m-scroll .zau-col-check{width:var(--zau-reg-w-check,40px)}
+.zau-reg-m-scroll .zau-col-name{width:var(--zau-reg-w-name,140px)}
+.zau-reg-m-scroll .zau-col-date{width:var(--zau-reg-w-date,92px)}
+.zau-reg-m-scroll .zau-col-org{width:var(--zau-reg-w-org,190px)}
+.zau-reg-m-scroll .zau-col-phone{width:var(--zau-reg-w-phone,112px)}
+.zau-reg-m-scroll .zau-col-email{width:var(--zau-reg-w-email,150px)}
+.zau-reg-m-scroll .zau-col-docs{width:var(--zau-reg-w-docs,280px)}
+.zau-reg-m-scroll .zau-registry-doc{grid-template-columns:none!important}
+}
+.zau-reg-resizable .zau-org-registry-table th:last-child .zau-col-grip{right:0}
+.zau-org-registry .zau-org-registry-table td{font-size:14px;line-height:1.4}
+.zau-org-registry .zau-org-registry-table td>strong{font-size:14px}
+.zau-org-registry .zau-org-registry-table td[data-label="Дата регистрации"],.zau-org-registry .zau-org-registry-table td[data-label="Телефон"]{overflow-wrap:normal;word-break:keep-all}
+@media (max-width:760px){
+.zau-reg-m-scroll .zau-org-registry-table td{background:#fff!important}
+.zau-reg-m-scroll .zau-org-registry-table th{background:#edf5f0!important}
+.zau-reg-m-scroll .zau-org-registry-table tr:hover td{background:#f7faff!important}
+.zau-reg-m-scroll .zau-org-registry-table td>strong{font-size:13px}
+}
+@media (max-width:760px){
+.zau-reg-m-scroll .zau-registry-doc>span strong{font-size:12px!important;line-height:1.3!important}
+.zau-reg-m-scroll .zau-registry-doc>span small{font-size:11px!important}
+.zau-reg-m-scroll .zau-registry-doc-button.zau-registry-doc-button{font-size:12px!important;padding:5px 9px!important;width:auto!important}
+}
