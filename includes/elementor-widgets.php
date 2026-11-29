@@ -649,7 +649,7 @@ class ZAU_Union_Cabinet_Section_Widget extends ZAU_Union_Elementor_Widget_Base {
         ]);
         $this->end_controls_section();
 
-        $this->start_controls_section('content_benefits', ['label'=>'Акции: содержимое карточек','condition'=>['section_type'=>'benefits']]);
+        $this->start_controls_section('content_benefits', ['label'=>'Акции: содержимое карточек','condition'=>['section_type'=>['benefits','full']]]);
         $this->add_responsive_control('benefits_columns', ['label'=>'Колонок в сетке','type'=>\Elementor\Controls_Manager::SELECT,'default'=>'3','options'=>['1'=>'1','2'=>'2','3'=>'3','4'=>'4'],'selectors'=>['{{WRAPPER}} .zau-elementor-interface .zau-benefit-grid'=>'grid-template-columns:repeat({{VALUE}},minmax(0,1fr));']]);
         $this->add_control('benefits_order_by', ['label'=>'Сортировка','type'=>\Elementor\Controls_Manager::SELECT,'default'=>'menu_order','options'=>['menu_order'=>'Порядок в списке акций','date'=>'Дата публикации','title'=>'Название']]);
         $this->add_control('benefits_order', ['label'=>'Направление','type'=>\Elementor\Controls_Manager::SELECT,'default'=>'ASC','options'=>['ASC'=>'По возрастанию','DESC'=>'По убыванию']]);
@@ -663,13 +663,53 @@ class ZAU_Union_Cabinet_Section_Widget extends ZAU_Union_Elementor_Widget_Base {
         $this->add_control('benefits_show_promo', ['label'=>'Показывать промокод','type'=>\Elementor\Controls_Manager::SWITCHER,'return_value'=>'yes','default'=>'yes']);
         $this->add_control('benefits_show_expiry', ['label'=>'Показывать срок действия','type'=>\Elementor\Controls_Manager::SWITCHER,'return_value'=>'yes','default'=>'yes']);
         $this->add_control('benefits_show_button', ['label'=>'Показывать кнопку','type'=>\Elementor\Controls_Manager::SWITCHER,'return_value'=>'yes','default'=>'yes']);
+        ZAU_Display::elementor_content_controls($this, 'zd_');
         $this->end_controls_section();
+        $this->register_cabinet_layout_controls();
 
         $this->register_auth_method_controls();
         $this->register_common_content_controls();
         $this->register_style_controls();
         $this->register_mobile_nav_style_controls();
         $this->register_benefits_style_controls();
+    }
+
+    protected function register_cabinet_layout_controls() {
+        $C=\Elementor\Controls_Manager::class;
+        $cond=['section_type'=>'full'];
+        $navOpt=[''=>'Как на большем экране','none'=>'Не закреплять','top'=>'Закрепить вверху'];
+        $heroOpt=[''=>'Как на большем экране','none'=>'Не закреплять','top'=>'Закрепить вверху','compact'=>'Закрепить и уменьшать при прокрутке'];
+        $this->start_controls_section('content_cabinet_layout', ['label'=>'Закрепление и порядок блоков','condition'=>$cond]);
+        $this->add_control('zl_hint', ['type'=>$C::RAW_HTML,'raw'=>'Закреплённые шапка и меню остаются вверху экрана при прокрутке. На телефоне при включённом «Закреплённые вкладки на телефоне» меню и так прикреплено снизу.','content_classes'=>'elementor-descriptor']);
+        $this->add_control('zl_nav_heading', ['type'=>$C::HEADING,'label'=>'Меню (вкладки) кабинета']);
+        $this->add_control('stick_nav', ['label'=>'Компьютер','type'=>$C::SELECT,'default'=>'none','options'=>['none'=>'Не закреплять','top'=>'Закрепить вверху']]);
+        $this->add_control('stick_nav_tablet', ['label'=>'Планшет','type'=>$C::SELECT,'default'=>'','options'=>$navOpt]);
+        $this->add_control('stick_nav_mobile', ['label'=>'Телефон','type'=>$C::SELECT,'default'=>'','options'=>$navOpt]);
+        $this->add_control('zl_hero_heading', ['type'=>$C::HEADING,'label'=>'Шапка с именем и статусом','separator'=>'before']);
+        $this->add_control('stick_hero', ['label'=>'Компьютер','type'=>$C::SELECT,'default'=>'none','options'=>['none'=>'Не закреплять','top'=>'Закрепить вверху','compact'=>'Закрепить и уменьшать при прокрутке']]);
+        $this->add_control('stick_hero_tablet', ['label'=>'Планшет','type'=>$C::SELECT,'default'=>'','options'=>$heroOpt]);
+        $this->add_control('stick_hero_mobile', ['label'=>'Телефон','type'=>$C::SELECT,'default'=>'','options'=>$heroOpt]);
+        $this->add_responsive_control('stick_offset', ['label'=>'Отступ сверху (высота шапки сайта)','type'=>$C::SLIDER,'size_units'=>['px'],'range'=>['px'=>['min'=>0,'max'=>200]],'selectors'=>['{{WRAPPER}} .zau-cabinet'=>'--zau-stick-top:{{SIZE}}{{UNIT}};'],'description'=>'Если у сайта своя закреплённая шапка, укажите её высоту, чтобы кабинет не прятался под ней.']);
+        $this->add_control('stick_bg', ['label'=>'Фон закреплённого меню','type'=>$C::COLOR,'selectors'=>['{{WRAPPER}} .zau-cabinet'=>'--zau-stick-bg:{{VALUE}};']]);
+        $this->add_control('zl_show_heading', ['type'=>$C::HEADING,'label'=>'Что показывать','separator'=>'before']);
+        $this->add_control('show_hero', ['label'=>'Шапка с именем','type'=>$C::SWITCHER,'return_value'=>'yes','default'=>'yes']);
+        $this->add_control('hero_contacts', ['label'=>'Email и телефон в шапке','type'=>$C::SWITCHER,'return_value'=>'yes','default'=>'yes','condition'=>['show_hero'=>'yes']]);
+        $this->add_control('hero_status', ['label'=>'Статус членства в шапке','type'=>$C::SWITCHER,'return_value'=>'yes','default'=>'yes','condition'=>['show_hero'=>'yes']]);
+        $this->add_control('tabs_order', ['label'=>'Порядок вкладок','type'=>$C::TEXT,'placeholder'=>'home,benefits,documents,submissions,card,info','description'=>'Через запятую. Не перечисленные вкладки пойдут после. Коды: home, documents, submissions, card, benefits, members, registry, info, logins и коды своих вкладок.','label_block'=>true]);
+        $this->add_control('zl_home_heading', ['type'=>$C::HEADING,'label'=>'Главная вкладка','separator'=>'before']);
+        $this->add_control('show_home_head', ['label'=>'Заголовок «Главная»','type'=>$C::SWITCHER,'return_value'=>'yes','default'=>'yes']);
+        $this->add_control('show_home_stats', ['label'=>'Статистика (документы, заявления, организация)','type'=>$C::SWITCHER,'return_value'=>'yes','default'=>'yes']);
+        $this->add_control('home_benefits', ['label'=>'Блок «Акции»: сколько карточек','type'=>$C::NUMBER,'min'=>0,'max'=>12,'default'=>0,'description'=>'0 — не показывать. Закреплённые акции идут первыми.']);
+        $this->add_control('home_news', ['label'=>'Блок «Новости и материалы»: сколько карточек','type'=>$C::NUMBER,'min'=>0,'max'=>12,'default'=>0,'description'=>'0 — не показывать. Закреплённые материалы идут первыми.']);
+        $this->add_control('home_layout', ['label'=>'Вид этих блоков на компьютере','type'=>$C::SELECT,'default'=>'grid','options'=>ZAU_Display::LAYOUTS]);
+        $this->add_control('home_layout_mobile', ['label'=>'Вид на телефоне','type'=>$C::SELECT,'default'=>'carousel','options'=>ZAU_Display::LAYOUTS]);
+        $this->add_control('home_text_chars', ['label'=>'Символов текста новости','type'=>$C::NUMBER,'min'=>0,'max'=>400,'default'=>90,'description'=>'0 — только заголовок.']);
+        $this->add_control('home_custom_order', ['label'=>'Свой порядок блоков главной','type'=>$C::SWITCHER,'return_value'=>'yes','default'=>'','prefix_class'=>'zau-home-order-','separator'=>'before']);
+        foreach (['head'=>'Заголовок','quick'=>'Быстрые действия','stats'=>'Статистика','benefits'=>'Акции','news'=>'Новости'] as $k=>$label) {
+            $def=['head'=>1,'quick'=>2,'stats'=>3,'benefits'=>4,'news'=>5][$k];
+            $this->add_control('order_'.$k, ['label'=>$label.' — место','type'=>$C::NUMBER,'min'=>1,'max'=>10,'default'=>$def,'selectors'=>['{{WRAPPER}} .zau-cabinet'=>'--zau-o-'.$k.':{{VALUE}};'],'condition'=>['home_custom_order'=>'yes']]);
+        }
+        $this->end_controls_section();
     }
 
     protected function register_mobile_nav_style_controls() {
@@ -692,7 +732,7 @@ class ZAU_Union_Cabinet_Section_Widget extends ZAU_Union_Elementor_Widget_Base {
 
     protected function register_benefits_style_controls() {
         $scope = '{{WRAPPER}} .zau-elementor-interface';
-        $this->start_controls_section('style_benefits', ['label'=>'Оформление акций (сетка и карточка)','tab'=>\Elementor\Controls_Manager::TAB_STYLE,'condition'=>['section_type'=>'benefits']]);
+        $this->start_controls_section('style_benefits', ['label'=>'Оформление акций (сетка и карточка)','tab'=>\Elementor\Controls_Manager::TAB_STYLE,'condition'=>['section_type'=>['benefits','full']]]);
         $this->add_responsive_control('benefits_gap', ['label'=>'Промежуток между карточками, px','type'=>\Elementor\Controls_Manager::SLIDER,'range'=>['px'=>['min'=>0,'max'=>60]],'selectors'=>[$scope.' .zau-benefit-grid'=>'gap:{{SIZE}}{{UNIT}};']]);
         $this->add_control('benefit_card_heading', ['type'=>\Elementor\Controls_Manager::HEADING,'label'=>'Карточка']);
         $this->add_control('benefit_card_background', ['label'=>'Фон карточки','type'=>\Elementor\Controls_Manager::COLOR,'selectors'=>[$scope.' .zau-benefit-card'=>'background-color:{{VALUE}};']]);
@@ -713,7 +753,15 @@ class ZAU_Union_Cabinet_Section_Widget extends ZAU_Union_Elementor_Widget_Base {
         $this->add_control('benefit_button_background', ['label'=>'Фон кнопки','type'=>\Elementor\Controls_Manager::COLOR,'selectors'=>[$scope.' .zau-benefit-card .zau-union-button'=>'background-color:{{VALUE}}!important;']]);
         $this->add_control('benefit_button_color', ['label'=>'Цвет текста кнопки','type'=>\Elementor\Controls_Manager::COLOR,'selectors'=>[$scope.' .zau-benefit-card .zau-union-button'=>'color:{{VALUE}}!important;']]);
         $this->add_responsive_control('benefit_button_radius', ['label'=>'Скругление кнопки','type'=>\Elementor\Controls_Manager::DIMENSIONS,'size_units'=>['px','%'],'selectors'=>[$scope.' .zau-benefit-card .zau-union-button'=>'border-radius:{{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};']]);
+        $C=\Elementor\Controls_Manager::class;
+        $this->add_control('benefit_image_heading', ['type'=>$C::HEADING,'label'=>'Картинка','separator'=>'before']);
+        $this->add_responsive_control('benefit_image_height', ['label'=>'Высота картинки','type'=>$C::SLIDER,'size_units'=>['px'],'range'=>['px'=>['min'=>60,'max'=>500]],'selectors'=>[$scope.' .zau-benefit-image'=>'aspect-ratio:auto;',$scope.' .zau-benefit-image img'=>'height:{{SIZE}}{{UNIT}};']]);
+        $this->add_responsive_control('benefit_image_fit', ['label'=>'Как поместить картинку','type'=>$C::SELECT,'default'=>'','options'=>[''=>'По умолчанию (с обрезкой)','cover'=>'Заполнить (с обрезкой краёв)','contain'=>'Уместить целиком','fill'=>'Растянуть','scale-down'=>'Уменьшить, не увеличивая'],'selectors'=>[$scope.' .zau-benefit-image img'=>'object-fit:{{VALUE}};']]);
+        $this->add_responsive_control('benefit_image_focus', ['label'=>'Что видно при обрезке','type'=>$C::SELECT,'default'=>'','options'=>[''=>'По центру','center top'=>'Верх','center bottom'=>'Низ','left center'=>'Левый край','right center'=>'Правый край'],'selectors'=>[$scope.' .zau-benefit-image img'=>'object-position:{{VALUE}};']]);
+        $this->add_control('benefit_image_bg', ['label'=>'Фон за картинкой','type'=>$C::COLOR,'selectors'=>[$scope.' .zau-benefit-image'=>'background:{{VALUE}};']]);
+        $this->add_responsive_control('benefit_image_radius', ['label'=>'Скругление картинки','type'=>$C::DIMENSIONS,'size_units'=>['px','%'],'selectors'=>[$scope.' .zau-benefit-image, '.$scope.' .zau-benefit-image img'=>'border-radius:{{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};overflow:hidden;']]);
         $this->end_controls_section();
+        ZAU_Display::elementor_style_controls($this, 'zd_', ['wrap'=>$scope.' .zau-benefits','list'=>$scope.' .zau-benefit-grid','image'=>$scope.' .zau-benefit-image','img'=>$scope.' .zau-benefit-image img','title'=>$scope.' .zau-benefit-card h4','text'=>$scope.' .zau-benefit-description:not(.has-chars)'], ['section_type'=>['benefits','full']]);
     }
 
     protected function nav_style_json($s) {
@@ -745,17 +793,43 @@ class ZAU_Union_Cabinet_Section_Widget extends ZAU_Union_Elementor_Widget_Base {
             $memberCard=(($s['show_member_card']??'yes')==='yes')?'yes':'no';
             if($memberCard==='no')$tabs=array_values(array_diff($tabs,['card']));
             $bottomNav=(($s['mobile_bottom_nav']??'yes')==='yes')?'yes':'no';
-            $shortcode = '[zau_union_cabinet default_tab="'.esc_attr($defaultTab).'" tabs="'.esc_attr(implode(',',$tabs)).'" custom_tabs="'.$showCustom.'" quick_actions="'.$quick.'" document_search="'.$docSearch.'" member_card="'.$memberCard.'" mobile_bottom_nav="'.$bottomNav.'" nav_style="'.esc_attr($navStyle).'"' . $auth . ']';
+            $st=function($k,$allowed)use($s){$v=(string)($s[$k]??'');return in_array($v,$allowed,true)?$v:'';};
+            $benefitsJson=base64_encode(wp_json_encode($this->cabinet_benefits_atts($s),JSON_UNESCAPED_UNICODE));
+            $layout=' tabs_order="'.esc_attr(preg_replace('/[^a-z0-9_,\-]/','',strtolower((string)($s['tabs_order']??'')))).'"'
+                .' stick_nav="'.$st('stick_nav',['none','top']).'" stick_nav_tablet="'.$st('stick_nav_tablet',['none','top']).'" stick_nav_mobile="'.$st('stick_nav_mobile',['none','top']).'"'
+                .' stick_hero="'.$st('stick_hero',['none','top','compact']).'" stick_hero_tablet="'.$st('stick_hero_tablet',['none','top','compact']).'" stick_hero_mobile="'.$st('stick_hero_mobile',['none','top','compact']).'"'
+                .' home_benefits="'.absint($s['home_benefits']??0).'" home_news="'.absint($s['home_news']??0).'" home_layout="'.$st('home_layout',array_keys(ZAU_Display::LAYOUTS)).'" home_layout_mobile="'.$st('home_layout_mobile',array_keys(ZAU_Display::LAYOUTS)).'" home_text_chars="'.absint($s['home_text_chars']??90).'"'
+                .' benefits="'.esc_attr($benefitsJson).'"';
+            $shortcode = '[zau_union_cabinet default_tab="'.esc_attr($defaultTab).'" tabs="'.esc_attr(implode(',',$tabs)).'" custom_tabs="'.$showCustom.'" quick_actions="'.$quick.'" document_search="'.$docSearch.'" member_card="'.$memberCard.'" mobile_bottom_nav="'.$bottomNav.'" nav_style="'.esc_attr($navStyle).'"' . $layout . $auth . ']';
         }
         elseif ($type === 'registry') { $shortcode = '[zau_union_org_registry' . $auth . ']'; }
         elseif (get_page_by_path($type,OBJECT,'zau_union_tab') || get_posts(['post_type'=>'zau_union_tab','post_status'=>'publish','numberposts'=>1,'meta_key'=>'_zau_tab_slug','meta_value'=>$type])) { $shortcode = '[zau_union_custom_tab slug="'.esc_attr($type).'"' . $auth . ']'; }
         elseif ($type === 'benefits') {
-            $shortcode = '[zau_union_benefits title="'.esc_attr(sanitize_text_field($s['custom_title'] ?? '')).'" subtitle="'.esc_attr(sanitize_text_field($s['custom_subtitle'] ?? '')).'" show_heading="'.((($s['show_heading'] ?? 'yes')==='yes')?'yes':'no').'" order_by="'.esc_attr(sanitize_key($s['benefits_order_by']??'menu_order')).'" order="'.esc_attr(sanitize_key($s['benefits_order']??'ASC')).'" limit="'.(int)($s['benefits_limit']??0).'" image_ratio="'.esc_attr(sanitize_text_field($s['benefits_image_ratio']??'')).'" show_image="'.((($s['benefits_show_image']??'yes')==='yes')?'yes':'no').'" show_title="'.((($s['benefits_show_title']??'yes')==='yes')?'yes':'no').'" show_badge="'.((($s['benefits_show_badge']??'yes')==='yes')?'yes':'no').'" show_partner="'.((($s['benefits_show_partner']??'yes')==='yes')?'yes':'no').'" show_description="'.((($s['benefits_show_description']??'yes')==='yes')?'yes':'no').'" show_promo="'.((($s['benefits_show_promo']??'yes')==='yes')?'yes':'no').'" show_expiry="'.((($s['benefits_show_expiry']??'yes')==='yes')?'yes':'no').'" show_button="'.((($s['benefits_show_button']??'yes')==='yes')?'yes':'no').'"' . $auth . ']';
+            $shortcode = '[zau_union_benefits title="'.esc_attr(sanitize_text_field($s['custom_title'] ?? '')).'" subtitle="'.esc_attr(sanitize_text_field($s['custom_subtitle'] ?? '')).'" show_heading="'.((($s['show_heading'] ?? 'yes')==='yes')?'yes':'no').'" order_by="'.esc_attr(sanitize_key($s['benefits_order_by']??'menu_order')).'" order="'.esc_attr(sanitize_key($s['benefits_order']??'ASC')).'" limit="'.(int)($s['benefits_limit']??0).'" image_ratio="'.esc_attr(sanitize_text_field($s['benefits_image_ratio']??'')).'" show_image="'.((($s['benefits_show_image']??'yes')==='yes')?'yes':'no').'" show_title="'.((($s['benefits_show_title']??'yes')==='yes')?'yes':'no').'" show_badge="'.((($s['benefits_show_badge']??'yes')==='yes')?'yes':'no').'" show_partner="'.((($s['benefits_show_partner']??'yes')==='yes')?'yes':'no').'" show_description="'.((($s['benefits_show_description']??'yes')==='yes')?'yes':'no').'" show_promo="'.((($s['benefits_show_promo']??'yes')==='yes')?'yes':'no').'" show_expiry="'.((($s['benefits_show_expiry']??'yes')==='yes')?'yes':'no').'" show_button="'.((($s['benefits_show_button']??'yes')==='yes')?'yes':'no').'"' . ZAU_Display::shortcode_atts_from($s, 'zd_') . $auth . ']';
         }
         else {
             $shortcode = '[zau_union_cabinet_section section="'.esc_attr($type).'" title="'.esc_attr(sanitize_text_field($s['custom_title'] ?? '')).'" subtitle="'.esc_attr(sanitize_text_field($s['custom_subtitle'] ?? '')).'" show_heading="'.((($s['show_heading'] ?? 'yes')==='yes')?'yes':'no').'" nav_items="'.esc_attr(sanitize_text_field($s['nav_items'] ?? '')).'" nav_style="'.esc_attr($navStyle).'"' . $auth . ']';
         }
-        $this->render_shortcode_in_wrapper($shortcode, $this->wrapper_classes_from_settings($s));
+        $extra = $this->wrapper_classes_from_settings($s);
+        if ($type === 'full') {
+            if (($s['show_hero'] ?? 'yes') !== 'yes') { $extra .= ' zau-hide-hero'; }
+            if (($s['hero_contacts'] ?? 'yes') !== 'yes') { $extra .= ' zau-hide-contacts'; }
+            if (($s['hero_status'] ?? 'yes') !== 'yes') { $extra .= ' zau-hide-status'; }
+            if (($s['show_home_head'] ?? 'yes') !== 'yes') { $extra .= ' zau-hide-home-head'; }
+            if (($s['show_home_stats'] ?? 'yes') !== 'yes') { $extra .= ' zau-hide-home-stats'; }
+        }
+        $this->render_shortcode_in_wrapper($shortcode, trim($extra));
+    }
+
+    /** Настройки вкладки «Акции» для кабинета целиком — те же, что у раздела «Акции и скидки». */
+    protected function cabinet_benefits_atts($s) {
+        $yn = function ($k) use ($s) { return (($s[$k] ?? 'yes') === 'yes') ? 'yes' : 'no'; };
+        return array_merge([
+            'order_by' => sanitize_key($s['benefits_order_by'] ?? 'menu_order'), 'order' => sanitize_key($s['benefits_order'] ?? 'ASC'), 'limit' => (int)($s['benefits_limit'] ?? 0),
+            'image_ratio' => sanitize_text_field($s['benefits_image_ratio'] ?? ''),
+            'show_image' => $yn('benefits_show_image'), 'show_title' => $yn('benefits_show_title'), 'show_badge' => $yn('benefits_show_badge'), 'show_partner' => $yn('benefits_show_partner'),
+            'show_description' => $yn('benefits_show_description'), 'show_promo' => $yn('benefits_show_promo'), 'show_expiry' => $yn('benefits_show_expiry'), 'show_button' => $yn('benefits_show_button'),
+        ], ZAU_Display::atts_array_from($s, 'zd_'));
     }
 }
 
@@ -951,8 +1025,10 @@ class ZAU_Union_Elementor_Public_Benefits_Widget extends ZAU_Union_Elementor_Tea
         $this->add_control('guest_url', ['label'=>'Куда ведёт ссылка для гостя','type'=>$C::TEXT,'default'=>'#zau-login','description'=>'Якорь формы входа: задайте виджету входа в «Дополнительно → CSS ID» значение zau-login. Можно указать и адрес страницы входа.']);
         $this->add_control('button_text', ['label'=>'Текст ссылки для вошедшего','type'=>$C::TEXT,'default'=>'Подробнее в кабинете']);
         $this->add_control('detail_url', ['label'=>'Адрес для вошедшего (пусто = вкладка акций в кабинете)','type'=>$C::TEXT]);
+        ZAU_Display::elementor_content_controls($this, 'zd_');
         $this->end_controls_section();
         $this->register_teaser_style_controls();
+        ZAU_Display::elementor_style_controls($this, 'zd_', ['wrap'=>'{{WRAPPER}} .zau-teasers','list'=>'{{WRAPPER}} .zau-teaser-list','image'=>'{{WRAPPER}} .zau-teaser-image','img'=>'{{WRAPPER}} .zau-teaser-image img','title'=>'{{WRAPPER}} .zau-teaser-title','text'=>'{{WRAPPER}} .zau-teaser-text']);
     }
     protected function render() {
         $s = $this->get_settings_for_display();
@@ -961,7 +1037,7 @@ class ZAU_Union_Elementor_Public_Benefits_Widget extends ZAU_Union_Elementor_Tea
             . ' only_public="' . $this->yn($s, 'only_public') . '" show_image="' . $this->yn($s, 'show_image') . '" show_badge="' . $this->yn($s, 'show_badge') . '" show_partner="' . $this->yn($s, 'show_partner') . '"'
             . ' show_excerpt="' . $this->yn($s, 'show_excerpt') . '" excerpt_words="' . absint($s['excerpt_words'] ?? 22) . '" show_expiry="' . $this->yn($s, 'show_expiry') . '" show_lock="' . $this->yn($s, 'show_lock') . '"'
             . ' show_heading="' . $this->yn($s, 'show_heading') . '" title="' . esc_attr(sanitize_text_field($s['title'] ?? '')) . '" subtitle="' . esc_attr(sanitize_text_field($s['subtitle'] ?? '')) . '"'
-            . ' guest_url="' . esc_attr(sanitize_text_field($s['guest_url'] ?? '#zau-login')) . '" button_text="' . esc_attr(sanitize_text_field($s['button_text'] ?? '')) . '" detail_url="' . esc_attr(esc_url_raw($s['detail_url'] ?? '')) . '"]';
+            . ' guest_url="' . esc_attr(sanitize_text_field($s['guest_url'] ?? '#zau-login')) . '" button_text="' . esc_attr(sanitize_text_field($s['button_text'] ?? '')) . '" detail_url="' . esc_attr(esc_url_raw($s['detail_url'] ?? '')) . '"' . ZAU_Display::shortcode_atts_from($s, 'zd_') . ']';
         $this->wrap(do_shortcode($sc));
     }
 }
@@ -991,8 +1067,10 @@ class ZAU_Union_Elementor_Public_News_Widget extends ZAU_Union_Elementor_Teaser_
         $this->add_control('gate', ['label'=>'Ссылка «Читать полностью» только после входа','type'=>$C::SWITCHER,'return_value'=>'yes','default'=>'yes','description'=>'Гость видит анонс и ссылку на вход. Материалы кабинета недоступны гостям. Обычные записи сайта остаются доступны по прямому адресу, закройте их отдельно, если нужно.']);
         $this->add_control('show_lock', ['label'=>'Показывать гостю ссылку «Войдите, чтобы прочитать»','type'=>$C::SWITCHER,'return_value'=>'yes','default'=>'yes','condition'=>['gate'=>'yes']]);
         $this->add_control('guest_url', ['label'=>'Куда ведёт ссылка для гостя','type'=>$C::TEXT,'default'=>'#zau-login','condition'=>['gate'=>'yes']]);
+        ZAU_Display::elementor_content_controls($this, 'zd_');
         $this->end_controls_section();
         $this->register_teaser_style_controls();
+        ZAU_Display::elementor_style_controls($this, 'zd_', ['wrap'=>'{{WRAPPER}} .zau-teasers','list'=>'{{WRAPPER}} .zau-teaser-list','image'=>'{{WRAPPER}} .zau-teaser-image','img'=>'{{WRAPPER}} .zau-teaser-image img','title'=>'{{WRAPPER}} .zau-teaser-title','text'=>'{{WRAPPER}} .zau-teaser-text']);
     }
     protected function render() {
         $s = $this->get_settings_for_display();
@@ -1001,7 +1079,7 @@ class ZAU_Union_Elementor_Public_News_Widget extends ZAU_Union_Elementor_Teaser_
         $sc = '[zau_public_news source="' . $source . '" limit="' . absint($s['limit'] ?? 3) . '" categories="' . esc_attr($csv($s['categories'] ?? null)) . '" post_ids="' . esc_attr($csv($s['post_ids'] ?? null)) . '" plugin_ids="' . esc_attr($csv($s['plugin_ids'] ?? null)) . '"'
             . ' order="' . (strtoupper($s['order'] ?? 'DESC') === 'ASC' ? 'ASC' : 'DESC') . '" show_image="' . $this->yn($s, 'show_image', '') . '" show_date="' . $this->yn($s, 'show_date') . '" show_excerpt="' . $this->yn($s, 'show_excerpt') . '" excerpt_words="' . absint($s['excerpt_words'] ?? 18) . '"'
             . ' gate="' . $this->yn($s, 'gate') . '" show_lock="' . $this->yn($s, 'show_lock') . '" guest_url="' . esc_attr(sanitize_text_field($s['guest_url'] ?? '#zau-login')) . '"'
-            . ' show_heading="' . $this->yn($s, 'show_heading') . '" title="' . esc_attr(sanitize_text_field($s['title'] ?? '')) . '" subtitle="' . esc_attr(sanitize_text_field($s['subtitle'] ?? '')) . '"]';
+            . ' show_heading="' . $this->yn($s, 'show_heading') . '" title="' . esc_attr(sanitize_text_field($s['title'] ?? '')) . '" subtitle="' . esc_attr(sanitize_text_field($s['subtitle'] ?? '')) . '"' . ZAU_Display::shortcode_atts_from($s, 'zd_') . ']';
         $this->wrap(do_shortcode($sc));
     }
 }

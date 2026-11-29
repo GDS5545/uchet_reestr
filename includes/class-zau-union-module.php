@@ -2539,10 +2539,18 @@ final class ZAU_Union_Module {
             'flow'=>'combined','default_flow'=>'','show_flow_tabs'=>'yes','start_screen'=>'yes',
             'show_tabs'=>'inherit','show_recovery'=>'inherit','show_heading'=>'yes','show_description'=>'yes','show_remember'=>'yes','pin_device_only'=>'inherit'
         ],$atts,'zau_union_form');
+        static $depth=0;
+        if($depth>2)return '<div class="zau-union-panel">Форма временно недоступна: проверьте «Оформление и данные → Сценарий регистрации».</div>';
+        $depth++;
+        try { return $this->form_shortcode_inner($atts); } finally { $depth--; }
+    }
+
+    private function form_shortcode_inner($atts) {
         $form=$this->get_form($atts['id']?:$atts['slug']);
         if(!$form || !$form->active)return '<div class="zau-union-panel">Форма не найдена или отключена.</div>';
         $settings=$this->settings();
-        $directGuest=!is_user_logged_in() && sanitize_key((string)$settings['registration_mode'])==='direct';
+        // Как в auth_shortcode: всё, что не «otp», — прямая регистрация (иначе пустое значение зацикливало вход и форму).
+        $directGuest=!is_user_logged_in() && sanitize_key((string)$settings['registration_mode'])!=='otp';
         $embeddedAuth=$this->shortcode_switch($atts['embedded_auth']??'no', false);
         if($directGuest && !$embeddedAuth){
             $authAtts=$atts;
@@ -2730,7 +2738,13 @@ final class ZAU_Union_Module {
             'mobile_bottom_nav'=>'inherit',
             'member_card'=>'inherit',
             'nav_style'=>'',
+            'tabs_order'=>'',
+            'stick_nav'=>'','stick_nav_tablet'=>'','stick_nav_mobile'=>'',
+            'stick_hero'=>'','stick_hero_tablet'=>'','stick_hero_mobile'=>'',
+            'home_benefits'=>0,'home_news'=>0,'home_layout'=>'grid','home_layout_mobile'=>'carousel','home_text_chars'=>90,
+            'benefits'=>'',
         ],(array)$atts,'zau_union_cabinet');
+        ZAU_Display::enqueue();
         $navMeta=$this->apply_nav_overrides($this->nav_item_defaults(),$atts['nav_style']);
         global $wpdb;
         $uid=get_current_user_id();
@@ -2743,8 +2757,12 @@ final class ZAU_Union_Module {
         $allDocsForSubmissions=$wpdb->get_results($wpdb->prepare("SELECT source_submission_id,pdf_url FROM {$this->docs_table} WHERE user_id=%d",$uid));
         $docsBySubmission=[];
         foreach((array)$allDocsForSubmissions as $doc){$docsBySubmission[(int)$doc->source_submission_id][]=$doc;}
-        $info=get_posts(['post_type'=>'zau_union_info','post_status'=>'publish','numberposts'=>20,'orderby'=>'date','order'=>'DESC']);
-        $benefits=$this->available_benefits($uid);
+        $info=ZAU_Display::pinned_first(get_posts(['post_type'=>'zau_union_info','post_status'=>'publish','numberposts'=>20,'orderby'=>'date','order'=>'DESC']));
+        $pinnedInfo=ZAU_Display::pinned_ids('zau_union_info');
+        if($pinnedInfo){$have=wp_list_pluck($info,'ID');foreach(array_reverse(get_posts(['post_type'=>'zau_union_info','post_status'=>'publish','post__in'=>$pinnedInfo,'numberposts'=>20])) as $pp){if(!in_array($pp->ID,$have,true))array_unshift($info,$pp);}}
+        $benefits=ZAU_Display::pinned_first($this->available_benefits($uid));
+        $benefitsAtts=[];
+        if($atts['benefits']!==''){$decoded=json_decode((string)base64_decode((string)$atts['benefits'],true),true);if(is_array($decoded))$benefitsAtts=array_map('sanitize_text_field',$decoded);}
         $loginHistory=$wpdb->get_results($wpdb->prepare("SELECT * FROM {$this->logs_table} WHERE user_id=%d AND action IN ('otp_login','pin_login','password_login','pin_reset_login','logout') ORDER BY id DESC LIMIT 20",$uid));
         $orgId=$this->member_org_id($uid);
         $organization=$orgId?$wpdb->get_row($wpdb->prepare("SELECT name,bin FROM {$this->orgs_table} WHERE id=%d",$orgId)):null;
@@ -2793,10 +2811,23 @@ final class ZAU_Union_Module {
         if(!$showMemberCard)$enabledTabs=array_values(array_diff($enabledTabs,['card']));
         if(!$enabledTabs)$enabledTabs=array_values(array_filter(['home','documents','submissions','info','logins'],[$this,'tab_allowed_for_current_user']));
         if(!$enabledTabs)$enabledTabs=['home'];
+        if($atts['tabs_order']!==''){
+            $wanted=array_values(array_unique(array_filter(array_map('sanitize_key',explode(',',(string)$atts['tabs_order'])))));
+            $ordered=array_values(array_intersect($wanted,$enabledTabs));
+            $enabledTabs=array_values(array_merge($ordered,array_diff($enabledTabs,$ordered)));
+        }
         if(!in_array($activeTab,$enabledTabs,true))$activeTab=$enabledTabs[0];
+        $stickOk=function($v,$allowed){return in_array($v,$allowed,true)?$v:'';};
+        $stick=['nav'=>['d'=>$stickOk($atts['stick_nav'],['top','none']),'t'=>$stickOk($atts['stick_nav_tablet'],['top','none']),'m'=>$stickOk($atts['stick_nav_mobile'],['top','none'])],
+                'hero'=>['d'=>$stickOk($atts['stick_hero'],['top','compact','none']),'t'=>$stickOk($atts['stick_hero_tablet'],['top','compact','none']),'m'=>$stickOk($atts['stick_hero_mobile'],['top','compact','none'])]];
+        $hasStick=(bool)array_filter(array_merge($stick['nav'],$stick['hero']));
+        $homeBenefits=max(0,min(12,(int)$atts['home_benefits']));$homeNews=max(0,min(12,(int)$atts['home_news']));
+        $homeLay=ZAU_Display::layout_classes($atts['home_layout']?:'grid','',$atts['home_layout_mobile']);
+        $homeCar=in_array('carousel',[$atts['home_layout'],$atts['home_layout_mobile']],true);
+        $homeChars=max(0,(int)$atts['home_text_chars']);
         $formUrl=$designSettings['form_page_id']?get_permalink((int)$designSettings['form_page_id']):home_url('/registraciya-v-profsoyuz/');
         ob_start(); ?>
-        <div class="zau-cabinet zau-aqniet-cabinet<?php echo $mobileBottomNav?' has-mobile-bottom-nav':'';?>" data-zau-cabinet data-zau-cabinet-tabs data-zau-active-tab="<?php echo esc_attr($activeTab);?>">
+        <div class="zau-cabinet zau-aqniet-cabinet<?php echo $mobileBottomNav?' has-mobile-bottom-nav':'';?>" data-zau-cabinet data-zau-cabinet-tabs data-zau-active-tab="<?php echo esc_attr($activeTab);?>"<?php if($hasStick):?> data-zau-stick="<?php echo esc_attr(wp_json_encode($stick));?>"<?php endif;?>>
             <header class="zau-cabinet-hero">
                 <div class="zau-cabinet-person">
                     <span class="zau-cabinet-avatar"><?php echo get_avatar($uid,72,'','', ['class'=>'zau-cabinet-avatar-image']);?></span>
@@ -2842,6 +2873,22 @@ final class ZAU_Union_Module {
                     <div><span>Организация</span><strong><?php echo esc_html($organization?$organization->name:'Не назначена');?></strong><?php if($organization):?><small>БИН <?php echo esc_html($organization->bin);?></small><?php endif;?></div>
                     <div><span>Последний вход</span><strong><?php echo esc_html($lastLogin?:'Нет данных');?></strong></div>
                 </div>
+                <?php if($homeBenefits&&in_array('benefits',$enabledTabs,true)&&$benefits):?>
+                <div class="zau-home-block zau-home-benefits">
+                    <div class="zau-home-block-head"><h4>Акции и скидки</h4><a href="#zau-benefits" data-zau-open-tab="benefits">Все акции →</a></div>
+                    <div class="zau-home-list<?php echo $homeLay?' '.esc_attr($homeLay):'';?>"><?php foreach(array_slice($benefits,0,$homeBenefits) as $bp):$bDisc=get_post_meta($bp->ID,'_zau_benefit_discount',true);$bPartner=get_post_meta($bp->ID,'_zau_benefit_partner',true);$bPin=ZAU_Display::is_pinned($bp);?>
+                        <a class="zau-teaser-card<?php echo $bPin?' is-pinned':'';?>" href="#zau-benefits" data-zau-open-tab="benefits"><?php if(has_post_thumbnail($bp)):?><div class="zau-teaser-image"><?php echo get_the_post_thumbnail($bp,'medium');?></div><?php endif;?><div class="zau-teaser-body"><?php if($bPin)echo ZAU_Display::pin_badge();?><?php if($bDisc):?><span class="zau-teaser-badge"><?php echo esc_html($bDisc);?></span><?php endif;?><h4 class="zau-teaser-title"><?php echo esc_html(get_the_title($bp));?></h4><?php if($bPartner):?><p class="zau-teaser-meta"><?php echo esc_html($bPartner);?></p><?php endif;?></div></a>
+                    <?php endforeach;?></div><?php if($homeCar)echo ZAU_Display::carousel_nav();?>
+                </div>
+                <?php endif;?>
+                <?php if($homeNews&&in_array('info',$enabledTabs,true)&&$info):?>
+                <div class="zau-home-block zau-home-news">
+                    <div class="zau-home-block-head"><h4>Новости и материалы</h4><a href="#zau-info" data-zau-open-tab="info">Все →</a></div>
+                    <div class="zau-home-list<?php echo $homeLay?' '.esc_attr($homeLay):'';?>"><?php foreach(array_slice($info,0,$homeNews) as $np):$nPin=ZAU_Display::is_pinned($np);?>
+                        <a class="zau-teaser-card<?php echo $nPin?' is-pinned':'';?>" href="#zau-info" data-zau-open-tab="info"><?php if(has_post_thumbnail($np)):?><div class="zau-teaser-image"><?php echo get_the_post_thumbnail($np,'medium');?></div><?php endif;?><div class="zau-teaser-body"><?php if($nPin)echo ZAU_Display::pin_badge();?><small class="zau-teaser-date"><?php echo esc_html(get_the_date('d.m.Y',$np));?></small><h4 class="zau-teaser-title"><?php echo esc_html(get_the_title($np));?></h4><?php if($homeChars):?><p class="zau-teaser-text"><?php echo esc_html(ZAU_Display::cut($np->post_excerpt!==''?$np->post_excerpt:$np->post_content,$homeChars));?></p><?php endif;?></div></a>
+                    <?php endforeach;?></div><?php if($homeCar)echo ZAU_Display::carousel_nav();?>
+                </div>
+                <?php endif;?>
             </section>
             <?php endif;?>
 
@@ -2909,7 +2956,7 @@ final class ZAU_Union_Module {
 
             <?php if(in_array('benefits',$enabledTabs,true)):?>
             <section id="zau-benefits" class="zau-cabinet-section zau-cabinet-tab-panel" role="tabpanel" aria-labelledby="zau-tab-benefits" data-zau-tab-panel="benefits"<?php echo $activeTab==='benefits'?'':' hidden';?>>
-                <?php echo $this->benefits_shortcode();?>
+                <?php echo $this->benefits_shortcode($benefitsAtts);?>
             </section>
             <?php endif;?>
 
@@ -2931,7 +2978,7 @@ final class ZAU_Union_Module {
             <section id="zau-info" class="zau-cabinet-section zau-cabinet-tab-panel" role="tabpanel" aria-labelledby="zau-tab-info" data-zau-tab-panel="info"<?php echo $activeTab==='info'?'':' hidden';?>>
                 <div class="zau-section-head"><div><h3>Материалы</h3><p>Новости, инструкции и материалы Профсоюза находятся только в этой вкладке.</p></div></div>
                 <?php if(!$info):?><div class="zau-empty-state">Новых материалов пока нет.</div><?php endif;?>
-                <div class="zau-info-list"><?php foreach($info as $post):?><article class="zau-info-card"><h4><?php echo esc_html(get_the_title($post));?></h4><div><?php echo wp_kses_post(apply_filters('the_content',$post->post_content));?></div></article><?php endforeach;?></div>
+                <div class="zau-info-list"><?php foreach($info as $post):$iPin=ZAU_Display::is_pinned($post);?><article class="zau-info-card<?php echo $iPin?' is-pinned':'';?>"><?php if($iPin)echo ZAU_Display::pin_badge();?><h4><?php echo esc_html(get_the_title($post));?></h4><div><?php echo wp_kses_post(apply_filters('the_content',$post->post_content));?></div></article><?php endforeach;?></div>
             </section>
             <?php endif;?>
 
@@ -3071,8 +3118,8 @@ final class ZAU_Union_Module {
         <?php elseif ($section === 'members'): ?>
             <section id="zau-members" class="zau-cabinet-section zau-cabinet-tab-panel" data-zau-tab-panel="members"><?php if($showHeading):?><div class="zau-section-head"><div><h3><?php echo esc_html($heading);?></h3><?php if($subtitle):?><p><?php echo esc_html($subtitle);?></p><?php endif;?></div></div><?php endif;?><?php echo $this->organization_members_shortcode(['show_heading'=>'no']);?></section>
         <?php elseif ($section === 'info'):
-            $info=get_posts(['post_type'=>'zau_union_info','post_status'=>'publish','numberposts'=>20,'orderby'=>'date','order'=>'DESC']);?>
-            <section id="zau-info" class="zau-cabinet-section zau-cabinet-tab-panel" data-zau-tab-panel="info"><?php if($showHeading):?><div class="zau-section-head"><div><h3><?php echo esc_html($heading);?></h3><?php if($subtitle):?><p><?php echo esc_html($subtitle);?></p><?php endif;?></div></div><?php endif;?><?php if(!$info):?><div class="zau-empty-state">Новых материалов пока нет.</div><?php endif;?><div class="zau-info-list"><?php foreach($info as $post):?><article class="zau-info-card"><h4><?php echo esc_html(get_the_title($post));?></h4><div><?php echo wp_kses_post(apply_filters('the_content',$post->post_content));?></div></article><?php endforeach;?></div></section>
+            $info=ZAU_Display::pinned_first(get_posts(['post_type'=>'zau_union_info','post_status'=>'publish','numberposts'=>20,'orderby'=>'date','order'=>'DESC']));ZAU_Display::enqueue();?>
+            <section id="zau-info" class="zau-cabinet-section zau-cabinet-tab-panel" data-zau-tab-panel="info"><?php if($showHeading):?><div class="zau-section-head"><div><h3><?php echo esc_html($heading);?></h3><?php if($subtitle):?><p><?php echo esc_html($subtitle);?></p><?php endif;?></div></div><?php endif;?><?php if(!$info):?><div class="zau-empty-state">Новых материалов пока нет.</div><?php endif;?><div class="zau-info-list"><?php foreach($info as $post):$iPin=ZAU_Display::is_pinned($post);?><article class="zau-info-card<?php echo $iPin?' is-pinned':'';?>"><?php if($iPin)echo ZAU_Display::pin_badge();?><h4><?php echo esc_html(get_the_title($post));?></h4><div><?php echo wp_kses_post(apply_filters('the_content',$post->post_content));?></div></article><?php endforeach;?></div></section>
         <?php elseif ($section === 'logins'):
             $events=$wpdb->get_results($wpdb->prepare("SELECT * FROM {$this->logs_table} WHERE user_id=%d AND action IN ('otp_login','pin_login','password_login','pin_reset_login','logout') ORDER BY id DESC LIMIT 20",$uid));?>
             <section id="zau-logins" class="zau-cabinet-section zau-cabinet-tab-panel" data-zau-tab-panel="logins"><?php if($showHeading):?><div class="zau-section-head"><div><h3><?php echo esc_html($heading);?></h3><?php if($subtitle):?><p><?php echo esc_html($subtitle);?></p><?php endif;?></div></div><?php endif;?><?php if(!$events):?><div class="zau-empty-state">История входов пока пуста.</div><?php else:?><div class="zau-login-history"><?php foreach($events as $event):?><article><span class="zau-login-dot <?php echo $this->is_login_action($event->action)?'is-login':'is-logout';?>"></span><div><strong><?php echo $this->is_login_action($event->action)?$this->login_action_label($event->action):'Выход из кабинета';?></strong><small><?php echo esc_html($event->details);?></small></div><time><?php echo esc_html($event->created_at);?></time><code><?php echo esc_html($event->ip);?></code></article><?php endforeach;?></div><?php endif;?></section>
@@ -4987,15 +5034,20 @@ $xref
             'order_by'=>'menu_order','order'=>'ASC','limit'=>0,
             'show_image'=>'yes','show_title'=>'yes','show_badge'=>'yes','show_partner'=>'yes','show_description'=>'yes','show_promo'=>'yes','show_expiry'=>'yes','show_button'=>'yes',
             'image_ratio'=>'','title'=>'','subtitle'=>'','show_heading'=>'yes',
+            'layout'=>'','layout_tablet'=>'','layout_mobile'=>'','title_chars'=>0,'text_chars'=>0,'pinned_first'=>'yes','pin_badge'=>'yes',
         ],(array)$atts,'zau_union_benefits');
+        ZAU_Display::enqueue();
+        $layClasses=ZAU_Display::layout_classes($a['layout'],$a['layout_tablet'],$a['layout_mobile']);
+        $hasCarousel=in_array('carousel',[$a['layout'],$a['layout_tablet'],$a['layout_mobile']],true);
+        $titleChars=(int)$a['title_chars'];$textChars=(int)$a['text_chars'];
         $ratioClass=['1:1'=>'zau-benefit-ratio-1-1','4:3'=>'zau-benefit-ratio-4-3','16:9'=>'zau-benefit-ratio-16-9'][$a['image_ratio']]??'';
         $heading=$a['title']!==''?sanitize_text_field($a['title']):'Акции и скидки';
         $subtitle=$a['subtitle']!==''?sanitize_text_field($a['subtitle']):'Предложения партнёров и Профсоюза, доступные вам.';
-        $userId=get_current_user_id();$benefits=$this->available_benefits($userId,$a['order_by'],$a['order'],(int)$a['limit']);ob_start();?>
-        <section class="zau-benefits"><?php if($a['show_heading']!=='no'):?><div class="zau-benefits-head"><h3><?php echo esc_html($heading);?></h3><p><?php echo esc_html($subtitle);?></p></div><?php endif;?><?php if(!$benefits):?><div class="zau-empty-state"><strong>Актуальных предложений пока нет</strong><span>Проверьте срок действия и ограничения акции.</span></div><?php echo $this->benefit_admin_diagnostics($userId);?><?php endif;?><div class="zau-benefit-grid">
-        <?php foreach($benefits as $post):$discount=get_post_meta($post->ID,'_zau_benefit_discount',true);$partner=get_post_meta($post->ID,'_zau_benefit_partner',true);$promo=get_post_meta($post->ID,'_zau_benefit_promo',true);$button=get_post_meta($post->ID,'_zau_benefit_button',true)?:'Подробнее';$url=get_post_meta($post->ID,'_zau_benefit_url',true);$to=get_post_meta($post->ID,'_zau_benefit_to',true);$context=$this->benefit_render_context[(int)$post->ID]??['preview'=>false,'reasons'=>[]];$descHtml=wp_kses_post(apply_filters('the_content',$post->post_content));$descIsLong=(function_exists('mb_strlen')?mb_strlen(wp_strip_all_tags($descHtml),'UTF-8'):strlen(wp_strip_all_tags($descHtml)))>220;?>
-            <article class="zau-benefit-card"><?php if($a['show_image']==='yes'&&has_post_thumbnail($post)):?><div class="zau-benefit-image<?php echo $ratioClass?' '.esc_attr($ratioClass):'';?>"><?php echo get_the_post_thumbnail($post,'medium_large');?></div><?php endif;?><div class="zau-benefit-content"><?php if(!empty($context['preview'])):?><div class="zau-benefit-admin-preview"><strong>Предпросмотр администратора</strong><span><?php echo esc_html(implode(' ',(array)$context['reasons']));?></span></div><?php endif;?><?php if($a['show_badge']==='yes'&&$discount):?><span class="zau-benefit-badge"><?php echo esc_html($discount);?></span><?php endif;?><?php if($a['show_title']==='yes'):?><h4><?php echo esc_html(get_the_title($post));?></h4><?php endif;?><?php if($a['show_partner']==='yes'&&$partner):?><p class="zau-benefit-partner"><?php echo esc_html($partner);?></p><?php endif;?><?php if($a['show_description']==='yes'):?><div class="zau-benefit-description-wrap<?php echo $descIsLong?' has-toggle':'';?>"><div class="zau-benefit-description" data-zau-benefit-desc><?php echo $descHtml;?></div><?php if($descIsLong):?><button type="button" class="zau-benefit-desc-toggle" data-zau-benefit-desc-toggle>Читать полностью</button><?php endif;?></div><?php endif;?><?php if($a['show_promo']==='yes'&&$promo):?><div class="zau-benefit-promo">Промокод: <strong><?php echo esc_html($promo);?></strong></div><?php endif;?><?php if($a['show_expiry']==='yes'&&$to):?><small>Действует до <?php echo esc_html(mysql2date('d.m.Y',$to));?></small><?php endif;?><?php if($a['show_button']==='yes'&&$url):?><a class="zau-union-button" href="<?php echo esc_url($url);?>" target="_blank" rel="noopener"><?php echo esc_html($button);?></a><?php endif;?></div></article>
-        <?php endforeach;?></div></section><?php return ob_get_clean();
+        $userId=get_current_user_id();$benefits=$this->available_benefits($userId,$a['order_by'],$a['order'],(int)$a['limit']);if($a['pinned_first']!=='no')$benefits=ZAU_Display::pinned_first($benefits);ob_start();?>
+        <section class="zau-benefits"><?php if($a['show_heading']!=='no'):?><div class="zau-benefits-head"><h3><?php echo esc_html($heading);?></h3><p><?php echo esc_html($subtitle);?></p></div><?php endif;?><?php if(!$benefits):?><div class="zau-empty-state"><strong>Актуальных предложений пока нет</strong><span>Проверьте срок действия и ограничения акции.</span></div><?php echo $this->benefit_admin_diagnostics($userId);?><?php endif;?><div class="zau-benefit-grid<?php echo $layClasses?' '.esc_attr($layClasses):'';?>">
+        <?php foreach($benefits as $post):$isPinned=ZAU_Display::is_pinned($post);$discount=get_post_meta($post->ID,'_zau_benefit_discount',true);$partner=get_post_meta($post->ID,'_zau_benefit_partner',true);$promo=get_post_meta($post->ID,'_zau_benefit_promo',true);$button=get_post_meta($post->ID,'_zau_benefit_button',true)?:'Подробнее';$url=get_post_meta($post->ID,'_zau_benefit_url',true);$to=get_post_meta($post->ID,'_zau_benefit_to',true);$context=$this->benefit_render_context[(int)$post->ID]??['preview'=>false,'reasons'=>[]];$descHtml=wp_kses_post(apply_filters('the_content',$post->post_content));$descLen=ZAU_Display::text_length($descHtml);$descByChars=$textChars>0&&$descLen>$textChars;$descIsLong=$descByChars||($textChars<=0&&$descLen>220);?>
+            <article class="zau-benefit-card<?php echo $isPinned?' is-pinned':'';?>"><?php if($a['show_image']==='yes'&&has_post_thumbnail($post)):?><div class="zau-benefit-image<?php echo $ratioClass?' '.esc_attr($ratioClass):'';?>"><?php echo get_the_post_thumbnail($post,'medium_large');?></div><?php endif;?><div class="zau-benefit-content"><?php if(!empty($context['preview'])):?><div class="zau-benefit-admin-preview"><strong>Предпросмотр администратора</strong><span><?php echo esc_html(implode(' ',(array)$context['reasons']));?></span></div><?php endif;?><?php if($isPinned&&$a['pin_badge']!=='no')echo ZAU_Display::pin_badge();?><?php if($a['show_badge']==='yes'&&$discount):?><span class="zau-benefit-badge"><?php echo esc_html($discount);?></span><?php endif;?><?php if($a['show_title']==='yes'):?><h4><?php echo esc_html($titleChars>0?ZAU_Display::cut(get_the_title($post),$titleChars):get_the_title($post));?></h4><?php endif;?><?php if($a['show_partner']==='yes'&&$partner):?><p class="zau-benefit-partner"><?php echo esc_html($partner);?></p><?php endif;?><?php if($a['show_description']==='yes'):?><div class="zau-benefit-description-wrap<?php echo $descIsLong?' has-toggle':'';?>"><?php if($descByChars):?><div class="zau-benefit-description has-chars" data-zau-benefit-desc><p class="zau-desc-short"><?php echo esc_html(ZAU_Display::cut($descHtml,$textChars));?></p><div class="zau-desc-full"><?php echo $descHtml;?></div></div><?php else:?><div class="zau-benefit-description" data-zau-benefit-desc><?php echo $descHtml;?></div><?php endif;?><?php if($descIsLong):?><button type="button" class="zau-benefit-desc-toggle" data-zau-benefit-desc-toggle>Читать полностью</button><?php endif;?></div><?php endif;?><?php if($a['show_promo']==='yes'&&$promo):?><div class="zau-benefit-promo">Промокод: <strong><?php echo esc_html($promo);?></strong></div><?php endif;?><?php if($a['show_expiry']==='yes'&&$to):?><small>Действует до <?php echo esc_html(mysql2date('d.m.Y',$to));?></small><?php endif;?><?php if($a['show_button']==='yes'&&$url):?><a class="zau-union-button" href="<?php echo esc_url($url);?>" target="_blank" rel="noopener"><?php echo esc_html($button);?></a><?php endif;?></div></article>
+        <?php endforeach;?></div><?php if($hasCarousel)echo ZAU_Display::carousel_nav();?></section><?php return ob_get_clean();
     }
 
     public function page_member_statuses() {
