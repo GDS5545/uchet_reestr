@@ -691,14 +691,17 @@ class ZAU_Union_Cabinet_Section_Widget extends ZAU_Union_Elementor_Widget_Base {
         $this->add_control('stick_hero_mobile', ['label'=>'Телефон','type'=>$C::SELECT,'default'=>'','options'=>$heroOpt]);
         $this->add_responsive_control('stick_offset', ['label'=>'Отступ сверху (высота шапки сайта)','type'=>$C::SLIDER,'size_units'=>['px'],'range'=>['px'=>['min'=>0,'max'=>200]],'selectors'=>['{{WRAPPER}} .zau-cabinet'=>'--zau-stick-top:{{SIZE}}{{UNIT}};'],'description'=>'Если у сайта своя закреплённая шапка, укажите её высоту, чтобы кабинет не прятался под ней.']);
         $this->add_control('stick_bg', ['label'=>'Фон закреплённого меню','type'=>$C::COLOR,'selectors'=>['{{WRAPPER}} .zau-cabinet'=>'--zau-stick-bg:{{VALUE}};']]);
-        $this->add_control('zl_show_heading', ['type'=>$C::HEADING,'label'=>'Что показывать','separator'=>'before']);
-        $this->add_control('show_hero', ['label'=>'Шапка с именем','type'=>$C::SWITCHER,'return_value'=>'yes','default'=>'yes']);
-        $this->add_control('hero_contacts', ['label'=>'Email и телефон в шапке','type'=>$C::SWITCHER,'return_value'=>'yes','default'=>'yes','condition'=>['show_hero'=>'yes']]);
-        $this->add_control('hero_status', ['label'=>'Статус членства в шапке','type'=>$C::SWITCHER,'return_value'=>'yes','default'=>'yes','condition'=>['show_hero'=>'yes']]);
+        $this->add_control('zl_show_heading', ['type'=>$C::HEADING,'label'=>'Что показывать на компьютере, планшете и телефоне','separator'=>'before']);
+        $this->add_control('zl_vis_hint', ['type'=>$C::RAW_HTML,'raw'=>'Переключайте устройство значком монитора рядом с названием. «Как на большем экране»: на планшете берётся значение компьютера, на телефоне — планшета.','content_classes'=>'elementor-descriptor']);
+        foreach (self::cabinet_visibility_items() as $key => $item) {
+            $this->add_responsive_control('vis_'.$key, ['label'=>$item[0],'type'=>$C::SELECT,'default'=>'','options'=>[''=>'Как на большем экране','show'=>'Показывать','hide'=>'Скрыть']]);
+        }
+        // Старые переключатели 2.43.0 — скрыты, их сохранённые значения учитываются, пока не выбрано новое.
+        foreach (['show_hero','hero_contacts','hero_status','show_home_head','show_home_stats'] as $legacy) {
+            $this->add_control($legacy, ['type'=>$C::HIDDEN,'default'=>'yes']);
+        }
         $this->add_control('tabs_order', ['label'=>'Порядок вкладок','type'=>$C::TEXT,'placeholder'=>'home,benefits,documents,submissions,card,info','description'=>'Через запятую. Не перечисленные вкладки пойдут после. Коды: home, documents, submissions, card, benefits, members, registry, info, logins и коды своих вкладок.','label_block'=>true]);
         $this->add_control('zl_home_heading', ['type'=>$C::HEADING,'label'=>'Главная вкладка','separator'=>'before']);
-        $this->add_control('show_home_head', ['label'=>'Заголовок «Главная»','type'=>$C::SWITCHER,'return_value'=>'yes','default'=>'yes']);
-        $this->add_control('show_home_stats', ['label'=>'Статистика (документы, заявления, организация)','type'=>$C::SWITCHER,'return_value'=>'yes','default'=>'yes']);
         $this->add_control('home_benefits', ['label'=>'Блок «Акции»: сколько карточек','type'=>$C::NUMBER,'min'=>0,'max'=>12,'default'=>0,'description'=>'0 — не показывать. Закреплённые акции идут первыми.']);
         $this->add_control('home_news', ['label'=>'Блок «Новости и материалы»: сколько карточек','type'=>$C::NUMBER,'min'=>0,'max'=>12,'default'=>0,'description'=>'0 — не показывать. Закреплённые материалы идут первыми.']);
         $this->add_control('home_layout', ['label'=>'Вид этих блоков на компьютере','type'=>$C::SELECT,'default'=>'grid','options'=>ZAU_Display::LAYOUTS]);
@@ -812,13 +815,38 @@ class ZAU_Union_Cabinet_Section_Widget extends ZAU_Union_Elementor_Widget_Base {
         }
         $extra = $this->wrapper_classes_from_settings($s);
         if ($type === 'full') {
-            if (($s['show_hero'] ?? 'yes') !== 'yes') { $extra .= ' zau-hide-hero'; }
-            if (($s['hero_contacts'] ?? 'yes') !== 'yes') { $extra .= ' zau-hide-contacts'; }
-            if (($s['hero_status'] ?? 'yes') !== 'yes') { $extra .= ' zau-hide-status'; }
-            if (($s['show_home_head'] ?? 'yes') !== 'yes') { $extra .= ' zau-hide-home-head'; }
-            if (($s['show_home_stats'] ?? 'yes') !== 'yes') { $extra .= ' zau-hide-home-stats'; }
+            $extra .= $this->cabinet_visibility_classes($s);
         }
         $this->render_shortcode_in_wrapper($shortcode, trim($extra));
+    }
+
+    /** Что можно показывать/скрывать по устройствам: ключ => [подпись, старый переключатель 2.43.0]. */
+    public static function cabinet_visibility_items() {
+        return [
+            'hero' => ['Шапка с именем', 'show_hero'],
+            'contacts' => ['Email и телефон в шапке', 'hero_contacts'],
+            'status' => ['Статус членства в шапке', 'hero_status'],
+            'logout' => ['Кнопка «Выйти» в шапке', ''],
+            'home_head' => ['Главная: заголовок «Главная»', 'show_home_head'],
+            'quick' => ['Главная: быстрые действия', ''],
+            'stats' => ['Главная: статистика', 'show_home_stats'],
+            'home_benefits' => ['Главная: блок «Акции»', ''],
+            'home_news' => ['Главная: блок «Новости и материалы»', ''],
+        ];
+    }
+
+    /** Классы zau-vis-{ключ}-{d|t|m}: элемент скрыт на этом устройстве. Пустое значение — как на большем экране. */
+    protected function cabinet_visibility_classes($s) {
+        $out = '';
+        foreach (self::cabinet_visibility_items() as $key => $item) {
+            $d = (string)($s['vis_'.$key] ?? '');
+            if ($d === '' && $item[1] !== '' && (($s[$item[1]] ?? 'yes') !== 'yes')) { $d = 'hide'; }
+            if ($d === '') { $d = 'show'; }
+            $t = (string)($s['vis_'.$key.'_tablet'] ?? ''); if ($t === '') { $t = $d; }
+            $m = (string)($s['vis_'.$key.'_mobile'] ?? ''); if ($m === '') { $m = $t; }
+            foreach (['d' => $d, 't' => $t, 'm' => $m] as $dev => $v) { if ($v === 'hide') { $out .= ' zau-vis-'.$key.'-'.$dev; } }
+        }
+        return $out;
     }
 
     /** Настройки вкладки «Акции» для кабинета целиком — те же, что у раздела «Акции и скидки». */

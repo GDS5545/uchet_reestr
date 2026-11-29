@@ -124,3 +124,39 @@ body{--zau-adminbar:0px}body.admin-bar{--zau-adminbar:32px}
 @media (min-width:768px) and (max-width:1024px){
 .zau-lay-t-list .zau-benefit-content,.zau-lay-t-list .zau-teaser-body{font-size:14px}
 }
+
+
+/* 2.43.1 — что показывать на компьютере (d), планшете (t), телефоне (m) */
+@media (min-width:1025px){
+.zau-vis-hero-d .zau-cabinet .zau-cabinet-hero{display:none!important}
+.zau-vis-contacts-d .zau-cabinet .zau-cabinet-person p{display:none!important}
+.zau-vis-status-d .zau-cabinet .zau-member-status{display:none!important}
+.zau-vis-logout-d .zau-cabinet .zau-cabinet-logout{display:none!important}
+.zau-vis-home_head-d .zau-cabinet #zau-home>.zau-section-head{display:none!important}
+.zau-vis-quick-d .zau-cabinet #zau-home>.zau-aqniet-quick-actions{display:none!important}
+.zau-vis-stats-d .zau-cabinet #zau-home>.zau-cabinet-stats{display:none!important}
+.zau-vis-home_benefits-d .zau-cabinet .zau-home-benefits{display:none!important}
+.zau-vis-home_news-d .zau-cabinet .zau-home-news{display:none!important}
+}
+@media (min-width:768px) and (max-width:1024px){
+.zau-vis-hero-t .zau-cabinet .zau-cabinet-hero{display:none!important}
+.zau-vis-contacts-t .zau-cabinet .zau-cabinet-person p{display:none!important}
+.zau-vis-status-t .zau-cabinet .zau-member-status{display:none!important}
+.zau-vis-logout-t .zau-cabinet .zau-cabinet-logout{display:none!important}
+.zau-vis-home_head-t .zau-cabinet #zau-home>.zau-section-head{display:none!important}
+.zau-vis-quick-t .zau-cabinet #zau-home>.zau-aqniet-quick-actions{display:none!important}
+.zau-vis-stats-t .zau-cabinet #zau-home>.zau-cabinet-stats{display:none!important}
+.zau-vis-home_benefits-t .zau-cabinet .zau-home-benefits{display:none!important}
+.zau-vis-home_news-t .zau-cabinet .zau-home-news{display:none!important}
+}
+@media (max-width:767px){
+.zau-vis-hero-m .zau-cabinet .zau-cabinet-hero{display:none!important}
+.zau-vis-contacts-m .zau-cabinet .zau-cabinet-person p{display:none!important}
+.zau-vis-status-m .zau-cabinet .zau-member-status{display:none!important}
+.zau-vis-logout-m .zau-cabinet .zau-cabinet-logout{display:none!important}
+.zau-vis-home_head-m .zau-cabinet #zau-home>.zau-section-head{display:none!important}
+.zau-vis-quick-m .zau-cabinet #zau-home>.zau-aqniet-quick-actions{display:none!important}
+.zau-vis-stats-m .zau-cabinet #zau-home>.zau-cabinet-stats{display:none!important}
+.zau-vis-home_benefits-m .zau-cabinet .zau-home-benefits{display:none!important}
+.zau-vis-home_news-m .zau-cabinet .zau-home-news{display:none!important}
+}
