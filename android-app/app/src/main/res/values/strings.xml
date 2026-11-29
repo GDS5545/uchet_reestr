@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Реестр AQNIET</string>
-    <string name="default_url">https://new.zdravunion.kz/</string>
+    <!-- zau_app=1: сайт понимает, что открыт из приложения (экран PIN при запуске) -->
+    <string name="default_url">https://new.zdravunion.kz/?zau_app=1</string>
     <string name="asset_statements">[{\"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": {\"namespace\": \"web\", \"site\": \"https://new.zdravunion.kz\"}}]</string>
 </resources>

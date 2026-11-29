@@ -4077,6 +4077,11 @@ $xref
         return 0;
     }
 
+    /** Организация и филиал участника — для выбора получателей push-уведомлений. */
+    public function member_scope($user_id) {
+        return ['org' => $this->member_org_id($user_id), 'branch' => $this->member_branch_id($user_id)];
+    }
+
     private function can_manage_member($manager_id, $member_id) {
         if ((int)$manager_id === (int)$member_id) { return false; }
         if (user_can($manager_id, ZAU_Certificate_PDF_Generator::CAP_MANAGE) || user_can($manager_id, 'manage_options')) { return true; }
