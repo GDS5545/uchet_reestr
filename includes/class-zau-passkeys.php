@@ -55,6 +55,8 @@ final class ZAU_Passkeys {
         add_action('plugins_loaded', array($this, 'maybe_install_schema'), 30);
         add_action('wp_ajax_zau_passkeys_register_options', array($this, 'ajax_register_options'));
         add_action('wp_ajax_zau_passkeys_register_verify', array($this, 'ajax_register_verify'));
+        add_action('wp_ajax_zau_passkeys_list', array($this, 'ajax_list_credentials'));
+        add_action('wp_ajax_zau_passkeys_delete', array($this, 'ajax_delete_credential'));
     }
 
     /**
@@ -509,7 +511,7 @@ final class ZAU_Passkeys {
                 true
             );
 
-            $credential_id = $verified->credentialId->getBinaryString();
+            $credential_id = (string) $verified->credentialId;
             if (!hash_equals($raw_id, $credential_id)) {
                 wp_send_json_error(array('message' => 'Идентификатор Passkey не совпадает с проверенным ответом устройства.'), 400);
             }
@@ -562,6 +564,55 @@ final class ZAU_Passkeys {
         } catch (\Throwable $exception) {
             wp_send_json_error(array('message' => 'Проверка Passkey не пройдена. Начните регистрацию заново.'), 400);
         }
+    }
+
+
+    /**
+     * Return only the current user's registered Passkeys.
+     */
+    public function ajax_list_credentials() {
+        check_ajax_referer('zau_cert_nonce', 'nonce');
+        if (!$this->enabled || !is_user_logged_in()) {
+            wp_send_json_error(array('message' => 'Требуется вход в личный кабинет.'), 403);
+        }
+        global $wpdb;
+        $rows = $wpdb->get_results($wpdb->prepare(
+            "SELECT id, label, transports, created_at, last_used_at FROM {$this->credentials_table} WHERE user_id = %d ORDER BY id DESC",
+            get_current_user_id()
+        ), ARRAY_A);
+        wp_send_json_success(array('credentials' => array_map(function($row) {
+            return array(
+                'id' => (int) $row['id'],
+                'label' => (string) $row['label'],
+                'transports' => (string) $row['transports'],
+                'created_at' => (string) $row['created_at'],
+                'last_used_at' => (string) ($row['last_used_at'] ?: ''),
+            );
+        }, (array) $rows)));
+    }
+
+    /**
+     * Delete a credential belonging to the current user only.
+     */
+    public function ajax_delete_credential() {
+        check_ajax_referer('zau_cert_nonce', 'nonce');
+        if (!$this->enabled || !is_user_logged_in()) {
+            wp_send_json_error(array('message' => 'Требуется вход в личный кабинет.'), 403);
+        }
+        $id = absint($_POST['credential_id'] ?? 0);
+        if (!$id) {
+            wp_send_json_error(array('message' => 'Не выбран Passkey.'), 400);
+        }
+        global $wpdb;
+        $deleted = $wpdb->delete(
+            $this->credentials_table,
+            array('id' => $id, 'user_id' => get_current_user_id()),
+            array('%d', '%d')
+        );
+        if ($deleted !== 1) {
+            wp_send_json_error(array('message' => 'Passkey не найден или уже удалён.'), 404);
+        }
+        wp_send_json_success(array('message' => 'Passkey удалён.'));
     }
 
 }
