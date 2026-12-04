@@ -13,7 +13,7 @@ if (!defined('ABSPATH')) {
 
 final class ZAU_Passkeys {
     const VERSION = '0.2.0';
-    const SCHEMA_VERSION = '1';
+    const SCHEMA_VERSION = '2';
     const RP_ID = 'new.zdravunion.kz';
     const ORIGIN = 'https://new.zdravunion.kz';
     const CHALLENGE_TTL = 300;
