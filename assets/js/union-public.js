@@ -55,6 +55,58 @@ function initAuth(scope=document){
   root.querySelectorAll('[data-zau-switch-method]').forEach(button=>button.addEventListener('click',()=>activate(button.dataset.zauSwitchMethod)));
   const available=(root.dataset.methods||'').split(',').filter(Boolean);if(panels.length)activate(root.dataset.defaultMethod||available[0]||'otp');
 
+  const passkeyRoot=root.querySelector('[data-zau-passkey-login]'),passkeyButton=root.querySelector('[data-zau-passkey-login-button]');
+  if(passkeyButton && passkeyRoot){
+   const encodeCredentialBuffer=buffer=>{
+    if(!buffer)return '';
+    const bytes=new Uint8Array(buffer);let binary='';
+    for(let i=0;i<bytes.length;i++)binary+=String.fromCharCode(bytes[i]);
+    return btoa(binary).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+   };
+   const decodeCredentialBuffer=value=>{
+    let s=String(value||'').replace(/-/g,'+').replace(/_/g,'/');
+    while(s.length%4)s+='=';
+    const binary=atob(s),bytes=new Uint8Array(binary.length);
+    for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+    return bytes.buffer;
+   };
+   passkeyButton.addEventListener('click',async()=>{
+    if(!window.PublicKeyCredential||!navigator.credentials?.get){
+     set('Этот браузер не поддерживает вход по Passkey.',true);return;
+    }
+    passkeyButton.disabled=true;set('Подготавливаем безопасный вход…');
+    try{
+     const options=await ajax('zau_union_passkey_options',{});
+     const publicKey=options.publicKey;
+     publicKey.challenge=decodeCredentialBuffer(publicKey.challenge);
+     if(Array.isArray(publicKey.allowCredentials))publicKey.allowCredentials.forEach(item=>{item.id=decodeCredentialBuffer(item.id);});
+     const assertion=await navigator.credentials.get({publicKey:publicKey});
+     if(!assertion)throw new Error('Устройство не вернуло подтверждение Passkey.');
+     const response={
+      id:assertion.id,
+      rawId:encodeCredentialBuffer(assertion.rawId),
+      type:assertion.type,
+      response:{
+       clientDataJSON:encodeCredentialBuffer(assertion.response.clientDataJSON),
+       authenticatorData:encodeCredentialBuffer(assertion.response.authenticatorData),
+       signature:encodeCredentialBuffer(assertion.response.signature),
+       userHandle:encodeCredentialBuffer(assertion.response.userHandle)
+      }
+     };
+     const result=await ajax('zau_union_passkey_verify',{
+      ceremony_id:options.ceremony_id,
+      credential:JSON.stringify(response),
+      remember:'1',
+      return_url:root.dataset.loginReturnUrl||root.dataset.returnUrl||''
+     });
+     go(result);
+    }catch(error){
+     set(error.name==='NotAllowedError'?'Вход отменён или истекло время ожидания.':(error.message||'Не удалось войти по Passkey.'),true);
+    }finally{passkeyButton.disabled=false;}
+   });
+  }
+
+
   function bindOtp({destination,code,send,verify,change,first,second,intent,label,purpose}){
    if(send&&destination){send.addEventListener('click',async()=>{if(!validDestination(destination.value)){set('Введите корректный email или номер телефона.',true);destination.focus();return;}send.disabled=true;set('Отправляем код…');try{const d=await ajax('zau_union_send_otp',{destination:destination.value,purpose:purpose||intent});set(d.message);if(first)first.hidden=true;if(second)second.hidden=false;if(label)label.textContent=destination.value.trim();code?.focus();}catch(e){set(e.message,true);}finally{send.disabled=false;}});destination.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();send.click();}});}
    if(verify&&code){verify.addEventListener('click',async()=>{const clean=code.value.replace(/\D/g,'');if(clean.length!==6){set('Введите шестизначный код.',true);code.focus();return;}verify.disabled=true;set(intent==='register'?'Подтверждаем регистрацию…':'Проверяем код…');try{const target=intent==='register'?(root.dataset.registerReturnUrl||root.dataset.returnUrl||''):(root.dataset.loginReturnUrl||root.dataset.returnUrl||'');go(await ajax('zau_union_verify_otp',{destination:destination?.value||'',code:clean,intent,return_url:target}));}catch(e){set(e.message,true);}finally{verify.disabled=false;}});code.addEventListener('input',()=>{code.value=code.value.replace(/\D/g,'').slice(0,6);});code.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();verify.click();}});}
