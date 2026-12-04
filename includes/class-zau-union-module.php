@@ -2789,6 +2789,8 @@ final class ZAU_Union_Module {
         ];
         foreach($customTabs as $slug=>$customTab){$tabLabels[$slug]=$customTab['label'];$customTabIcons[$slug]=$customTab['icon'];}
         $requestedTabs=array_values(array_unique(array_filter(array_map('sanitize_key',explode(',',(string)$atts['tabs'])))));
+        if(class_exists('ZAU_Passkeys') && ZAU_Passkeys::instance()->is_enabled())$requestedTabs[]='passkeys';
+        $requestedTabs=array_values(array_unique($requestedTabs));
         if(($atts['custom_tabs']??'yes')!=='no')$requestedTabs=array_values(array_unique(array_merge($requestedTabs,array_keys($customTabs))));
         $enabledTabs=[];
         foreach($requestedTabs as $tab){
@@ -3042,8 +3044,14 @@ final class ZAU_Union_Module {
                                 var remove=document.createElement('button'); remove.type='button'; remove.className='zau-union-button zau-secondary-button'; remove.textContent='Удалить';
                                 remove.addEventListener('click',function(){
                                     if(!window.confirm('Удалить этот Passkey? С его помощью больше нельзя будет войти.')) return;
+                                    var password=window.prompt('Для удаления ключа подтвердите пароль WordPress:');
+                                    if(password===null || password==='') return;
                                     remove.disabled=true;
-                                    request('zau_passkeys_delete',{credential_id:String(item.id)}).then(function(res){
+                                    request('zau_passkeys_reauth',{password:password}).then(function(auth){
+                                        password='';
+                                        if(!auth.success) throw new Error(auth.data&&auth.data.message||'Не удалось подтвердить пароль.');
+                                        return request('zau_passkeys_delete',{credential_id:String(item.id)});
+                                    }).then(function(res){
                                         if(!res.success) throw new Error(res.data&&res.data.message||'Не удалось удалить ключ.');
                                         say(res.data.message,false); load();
                                     }).catch(function(e){say(e.message,true);remove.disabled=false;});
