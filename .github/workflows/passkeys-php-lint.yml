@@ -30,6 +30,12 @@ jobs:
         with:
           php-version: '8.4'
           coverage: none
+          tools: composer:v2
+
+      - name: Validate and install pinned dependencies
+        run: |
+          composer validate --no-check-publish
+          composer update --no-interaction --prefer-dist --no-progress
 
       - name: Lint PHP files
         shell: bash
