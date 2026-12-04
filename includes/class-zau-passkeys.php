@@ -57,6 +57,7 @@ final class ZAU_Passkeys {
         add_action('wp_ajax_zau_passkeys_register_verify', array($this, 'ajax_register_verify'));
         add_action('wp_ajax_zau_passkeys_list', array($this, 'ajax_list_credentials'));
         add_action('wp_ajax_zau_passkeys_delete', array($this, 'ajax_delete_credential'));
+        add_action('wp_ajax_zau_passkeys_reauth', array($this, 'ajax_reauthenticate'));
     }
 
     /**
@@ -392,6 +393,9 @@ final class ZAU_Passkeys {
         if (!$this->enabled || !is_user_logged_in()) {
             wp_send_json_error(array('message' => 'Для регистрации Passkey войдите в личный кабинет.'), 403);
         }
+        if (!$this->has_recent_reauth(get_current_user_id())) {
+            wp_send_json_error(array('message' => 'Перед добавлением Passkey подтвердите пароль.'), 403);
+        }
         if (!$this->webauthn_available()) {
             wp_send_json_error(array('message' => 'Компонент Passkey ещё не установлен на сервере.'), 503);
         }
@@ -468,6 +472,10 @@ final class ZAU_Passkeys {
         $user = wp_get_current_user();
         if (!$user || !$user->ID || user_can($user, 'manage_options') || user_can($user, 'zau_manage_certificates')) {
             wp_send_json_error(array('message' => 'Для этой учётной записи регистрация Passkey недоступна.'), 403);
+        }
+
+        if (!$this->has_recent_reauth(get_current_user_id())) {
+            wp_send_json_error(array('message' => 'Срок подтверждения личности истёк. Начните регистрацию заново.'), 403);
         }
 
         $ceremony_id = sanitize_text_field(wp_unslash($_POST['ceremony_id'] ?? ''));
@@ -560,12 +568,47 @@ final class ZAU_Passkeys {
                 wp_send_json_error(array('message' => 'Не удалось сохранить Passkey. Возможно, он уже зарегистрирован.'), 409);
             }
 
+            $reauth_key = $this->reauth_transient_key($user->ID);
+            if ($reauth_key !== '') delete_transient($reauth_key);
             wp_send_json_success(array('message' => 'Passkey успешно добавлен.'));
         } catch (\Throwable $exception) {
             wp_send_json_error(array('message' => 'Проверка Passkey не пройдена. Начните регистрацию заново.'), 400);
         }
     }
 
+
+
+    /**
+     * Short-lived proof of password re-authentication for sensitive credential changes.
+     */
+    private function reauth_transient_key($user_id) {
+        $session = function_exists('wp_get_session_token') ? (string) wp_get_session_token() : '';
+        if ($session === '') return '';
+        return 'zau_pk_reauth_' . substr(hash_hmac('sha256', $user_id . '|' . $session, wp_salt('auth')), 0, 32);
+    }
+
+    private function has_recent_reauth($user_id) {
+        $key = $this->reauth_transient_key($user_id);
+        return $key !== '' && get_transient($key) === 'ok';
+    }
+
+    public function ajax_reauthenticate() {
+        check_ajax_referer('zau_cert_nonce', 'nonce');
+        if (!$this->enabled || !is_user_logged_in()) {
+            wp_send_json_error(array('message' => 'Требуется вход в личный кабинет.'), 403);
+        }
+        $user = wp_get_current_user();
+        $password = (string) wp_unslash($_POST['password'] ?? '');
+        if ($password === '' || !wp_check_password($password, $user->user_pass, $user->ID)) {
+            wp_send_json_error(array('message' => 'Пароль не подтверждён.'), 403);
+        }
+        $key = $this->reauth_transient_key($user->ID);
+        if ($key === '') {
+            wp_send_json_error(array('message' => 'Не удалось подтвердить текущую сессию.'), 403);
+        }
+        set_transient($key, 'ok', 300);
+        wp_send_json_success(array('message' => 'Личность подтверждена на 5 минут.'));
+    }
 
     /**
      * Return only the current user's registered Passkeys.
