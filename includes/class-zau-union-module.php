@@ -3056,8 +3056,15 @@ final class ZAU_Union_Module {
                         if(!window.PublicKeyCredential || !navigator.credentials || !navigator.credentials.create){
                             say('Этот браузер не поддерживает регистрацию Passkeys.',true);return;
                         }
-                        add.disabled=true; say('Подготавливаем регистрацию…',false);
-                        request('zau_passkeys_register_options').then(function(result){
+                        var password=window.prompt('Для защиты аккаунта подтвердите пароль WordPress:');
+                        if(password===null || password==='') return;
+                        add.disabled=true; say('Проверяем пароль…',false);
+                        request('zau_passkeys_reauth',{password:password}).then(function(auth){
+                            password='';
+                            if(!auth.success) throw new Error(auth.data&&auth.data.message||'Не удалось подтвердить пароль.');
+                            say('Личность подтверждена. Подготавливаем Passkey…',false);
+                            return request('zau_passkeys_register_options');
+                        }).then(function(result){
                             if(!result.success) throw new Error(result.data&&result.data.message||'Не удалось начать регистрацию.');
                             var data=result.data, publicKey=data.publicKey;
                             publicKey.challenge=fromB64url(publicKey.challenge);
