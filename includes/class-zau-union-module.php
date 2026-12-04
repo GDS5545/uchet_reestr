@@ -3002,6 +3002,96 @@ final class ZAU_Union_Module {
                     <p class="zau-passkeys-message" data-zau-passkey-message role="status" aria-live="polite"></p>
                     <div data-zau-passkey-list><div class="zau-empty-state">Загружаем зарегистрированные ключи…</div></div>
                 </div>
+                <script>
+                (function(){
+                    var root=document.querySelector('[data-zau-passkeys]');
+                    if(!root || root.dataset.initialized==='1') return;
+                    root.dataset.initialized='1';
+                    var ajaxUrl=root.dataset.ajaxUrl, nonce=root.dataset.nonce;
+                    var list=root.querySelector('[data-zau-passkey-list]');
+                    var message=root.querySelector('[data-zau-passkey-message]');
+                    var add=root.querySelector('[data-zau-passkey-add]');
+                    function say(text,isError){message.textContent=text||'';message.classList.toggle('is-error',!!isError);}
+                    function b64url(buffer){
+                        var bytes=new Uint8Array(buffer), binary='';
+                        for(var i=0;i<bytes.length;i++) binary+=String.fromCharCode(bytes[i]);
+                        return btoa(binary).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+                    }
+                    function fromB64url(value){
+                        var s=String(value).replace(/-/g,'+').replace(/_/g,'/');
+                        while(s.length%4) s+='=';
+                        var binary=atob(s), bytes=new Uint8Array(binary.length);
+                        for(var i=0;i<binary.length;i++) bytes[i]=binary.charCodeAt(i);
+                        return bytes.buffer;
+                    }
+                    function request(action,fields){
+                        var data=new FormData(); data.append('action',action); data.append('nonce',nonce);
+                        Object.keys(fields||{}).forEach(function(k){data.append(k,fields[k]);});
+                        return fetch(ajaxUrl,{method:'POST',credentials:'same-origin',body:data}).then(function(r){return r.json();});
+                    }
+                    function load(){
+                        request('zau_passkeys_list').then(function(result){
+                            if(!result.success) throw new Error(result.data&&result.data.message||'Не удалось загрузить ключи.');
+                            var items=result.data.credentials||[];
+                            if(!items.length){list.innerHTML='<div class="zau-empty-state">Passkey ещё не добавлены.</div>';return;}
+                            list.innerHTML='';
+                            items.forEach(function(item){
+                                var card=document.createElement('article'); card.className='zau-doc-card zau-passkey-card';
+                                var title=document.createElement('strong'); title.textContent=item.label||'Passkey';
+                                var details=document.createElement('p'); details.textContent='Добавлен: '+item.created_at+(item.last_used_at?' · Последнее использование: '+item.last_used_at:'');
+                                var remove=document.createElement('button'); remove.type='button'; remove.className='zau-union-button zau-secondary-button'; remove.textContent='Удалить';
+                                remove.addEventListener('click',function(){
+                                    if(!window.confirm('Удалить этот Passkey? С его помощью больше нельзя будет войти.')) return;
+                                    remove.disabled=true;
+                                    request('zau_passkeys_delete',{credential_id:String(item.id)}).then(function(res){
+                                        if(!res.success) throw new Error(res.data&&res.data.message||'Не удалось удалить ключ.');
+                                        say(res.data.message,false); load();
+                                    }).catch(function(e){say(e.message,true);remove.disabled=false;});
+                                });
+                                card.appendChild(title); card.appendChild(details); card.appendChild(remove); list.appendChild(card);
+                            });
+                        }).catch(function(e){list.textContent=e.message;});
+                    }
+                    add.addEventListener('click',function(){
+                        if(!window.PublicKeyCredential || !navigator.credentials || !navigator.credentials.create){
+                            say('Этот браузер не поддерживает регистрацию Passkeys.',true);return;
+                        }
+                        add.disabled=true; say('Подготавливаем регистрацию…',false);
+                        request('zau_passkeys_register_options').then(function(result){
+                            if(!result.success) throw new Error(result.data&&result.data.message||'Не удалось начать регистрацию.');
+                            var data=result.data, publicKey=data.publicKey;
+                            publicKey.challenge=fromB64url(publicKey.challenge);
+                            publicKey.user.id=fromB64url(publicKey.user.id);
+                            (publicKey.excludeCredentials||[]).forEach(function(item){item.id=fromB64url(item.id);});
+                            return navigator.credentials.create({publicKey:publicKey}).then(function(credential){
+                                if(!credential) throw new Error('Устройство не вернуло Passkey.');
+                                var response={
+                                    id:credential.id,
+                                    rawId:b64url(credential.rawId),
+                                    type:credential.type,
+                                    response:{
+                                        clientDataJSON:b64url(credential.response.clientDataJSON),
+                                        attestationObject:b64url(credential.response.attestationObject),
+                                        transports:typeof credential.response.getTransports==='function'?credential.response.getTransports():[]
+                                    }
+                                };
+                                var label=root.querySelector('[data-zau-passkey-label]').value||'Passkey';
+                                return request('zau_passkeys_register_verify',{
+                                    ceremony_id:data.ceremony_id,
+                                    credential:JSON.stringify(response),
+                                    label:label
+                                });
+                            });
+                        }).then(function(result){
+                            if(!result.success) throw new Error(result.data&&result.data.message||'Проверка Passkey не пройдена.');
+                            say(result.data.message||'Passkey добавлен.',false); load();
+                        }).catch(function(error){
+                            say(error.name==='NotAllowedError'?'Регистрация отменена или истекло время ожидания.':error.message,true);
+                        }).finally(function(){add.disabled=false;});
+                    });
+                    load();
+                })();
+                </script>
             </section>
             <?php endif; ?>
 
