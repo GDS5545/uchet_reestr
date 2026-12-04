@@ -1507,6 +1507,7 @@ if (!function_exists('zau_admin_hub_nav')) {
 }
 
 require_once __DIR__ . '/includes/class-zau-union-module.php';
+require_once __DIR__ . '/includes/class-zau-passkeys.php';
 require_once __DIR__ . '/includes/class-zau-legacy-migration.php';
 require_once __DIR__ . '/includes/class-zau-bulk-regeneration.php';
 ZAU_Bulk_Regeneration::instance();
