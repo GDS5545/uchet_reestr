@@ -91,4 +91,49 @@ try {
 }
 passkey_assert($rejected, 'reject assertion with mismatched challenge');
 
-echo "PASS: WebAuthn request options, resident registration options, signed assertion, UP/UV, counter, and challenge rejection.\n";
+$badOriginClientData = json_encode([
+    'type' => 'webauthn.get',
+    'challenge' => $challengeEncoded,
+    'origin' => 'https://evil-new.zdravunion.kz',
+], JSON_UNESCAPED_SLASHES);
+$badOriginVerifier = new WebAuthn('AQNIET', $rpId, true);
+$badOriginRejected = false;
+try {
+    $badOriginVerifier->processGet(
+        $badOriginClientData,
+        $authenticatorData,
+        $signature,
+        $keyDetails['key'],
+        ByteBuffer::fromBase64Url($challengeEncoded),
+        0,
+        true,
+        true
+    );
+} catch (Throwable $exception) {
+    $badOriginRejected = true;
+}
+passkey_assert($badOriginRejected, 'reject assertion from a non-RP origin');
+
+$withoutUvData = hash('sha256', $rpId, true) . chr(0x01) . pack('N', 2);
+$withoutUvSigned = $withoutUvData . hash('sha256', $clientData, true);
+$withoutUvSignature = '';
+passkey_assert(openssl_sign($withoutUvSigned, $withoutUvSignature, $key, OPENSSL_ALGO_SHA256), 'sign assertion without UV');
+$withoutUvVerifier = new WebAuthn('AQNIET', $rpId, true);
+$withoutUvRejected = false;
+try {
+    $withoutUvVerifier->processGet(
+        $clientData,
+        $withoutUvData,
+        $withoutUvSignature,
+        $keyDetails['key'],
+        ByteBuffer::fromBase64Url($challengeEncoded),
+        0,
+        true,
+        true
+    );
+} catch (Throwable $exception) {
+    $withoutUvRejected = true;
+}
+passkey_assert($withoutUvRejected, 'reject assertion without user verification');
+
+echo "PASS: request options, resident registration, signed assertion, RP origin, UP/UV, counter, and challenge rejection.\n";
