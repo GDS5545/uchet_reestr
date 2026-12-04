@@ -53,6 +53,8 @@ final class ZAU_Passkeys {
 
         // Schema is installed only on the explicitly approved first-rollout host.
         add_action('plugins_loaded', array($this, 'maybe_install_schema'), 30);
+        add_action('wp_ajax_zau_passkeys_register_options', array($this, 'ajax_register_options'));
+        add_action('wp_ajax_zau_passkeys_register_verify', array($this, 'ajax_register_verify'));
     }
 
     /**
@@ -101,7 +103,7 @@ final class ZAU_Passkeys {
             id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
             user_id bigint(20) unsigned NOT NULL,
             user_handle char(64) NOT NULL,
-            credential_id varchar(1024) NOT NULL,
+            credential_id varchar(2048) NOT NULL,
             credential_id_hash char(64) NOT NULL,
             public_key longtext NOT NULL,
             sign_count bigint(20) unsigned NOT NULL DEFAULT 0,
@@ -338,6 +340,230 @@ final class ZAU_Passkeys {
 
         return $row;
     }
+
+    /**
+     * Load the pinned WebAuthn implementation only when Composer dependencies exist.
+     *
+     * @return bool
+     */
+    private function webauthn_available() {
+        $autoload = dirname(__DIR__) . '/vendor/autoload.php';
+        if (!is_readable($autoload)) {
+            return false;
+        }
+        require_once $autoload;
+        return class_exists('\ReportUri\Passkeys\WebAuthn')
+            && class_exists('\ReportUri\Passkeys\Binary\ByteBuffer');
+    }
+
+    /**
+     * Strict base64url decoder used for browser-provided WebAuthn binary fields.
+     *
+     * @param string $value
+     * @return string|false
+     */
+    private function decode_base64url($value) {
+        $value = (string) $value;
+        if ($value === '' || !preg_match('/^[A-Za-z0-9_-]+$/', $value)) {
+            return false;
+        }
+        $padding = (4 - (strlen($value) % 4)) % 4;
+        return base64_decode(strtr($value, '-_', '+/') . str_repeat('=', $padding), true);
+    }
+
+    /**
+     * Encode raw WebAuthn binary as unpadded base64url.
+     *
+     * @param string $value
+     * @return string
+     */
+    private function encode_base64url($value) {
+        return rtrim(strtr(base64_encode((string) $value), '+/', '-_'), '=');
+    }
+
+    /**
+     * Start a registration ceremony for the currently authenticated member.
+     */
+    public function ajax_register_options() {
+        check_ajax_referer('zau_cert_nonce', 'nonce');
+
+        if (!$this->enabled || !is_user_logged_in()) {
+            wp_send_json_error(array('message' => 'Для регистрации Passkey войдите в личный кабинет.'), 403);
+        }
+        if (!$this->webauthn_available()) {
+            wp_send_json_error(array('message' => 'Компонент Passkey ещё не установлен на сервере.'), 503);
+        }
+
+        $user = wp_get_current_user();
+        if (!$user || !$user->ID || user_can($user, 'manage_options') || user_can($user, 'zau_manage_certificates')) {
+            wp_send_json_error(array('message' => 'Для этой учётной записи регистрация Passkey недоступна.'), 403);
+        }
+
+        $user_handle = (string) get_user_meta($user->ID, 'zau_passkey_user_handle', true);
+        if (!preg_match('/^[a-f0-9]{64}$/', $user_handle)) {
+            try {
+                $user_handle = bin2hex(random_bytes(32));
+            } catch (Exception $exception) {
+                wp_send_json_error(array('message' => 'Не удалось создать идентификатор Passkey.'), 500);
+            }
+            update_user_meta($user->ID, 'zau_passkey_user_handle', $user_handle);
+        }
+
+        global $wpdb;
+        $existing = $wpdb->get_col(
+            $wpdb->prepare(
+                "SELECT credential_id FROM {$this->credentials_table} WHERE user_id = %d",
+                $user->ID
+            )
+        );
+        $exclude_ids = array();
+        foreach ((array) $existing as $stored_id) {
+            $binary_id = $this->decode_base64url($stored_id);
+            if ($binary_id !== false) {
+                $exclude_ids[] = $binary_id;
+            }
+        }
+
+        $challenge = $this->create_challenge('create', $user->ID);
+        if (is_wp_error($challenge)) {
+            wp_send_json_error(array('message' => $challenge->get_error_message()), 400);
+        }
+
+        try {
+            $webauthn = new \ReportUri\Passkeys\WebAuthn('AQNIET', self::RP_ID, true);
+            $options = $webauthn->getCreateArgs(
+                hex2bin($user_handle),
+                (string) $user->user_login,
+                (string) ($user->display_name ?: $user->user_login),
+                60,
+                'required',
+                'required',
+                null,
+                $exclude_ids
+            );
+
+            // Use the challenge stored in our browser- and WP-session-bound DB record.
+            $options->publicKey->challenge = \ReportUri\Passkeys\Binary\ByteBuffer::fromBase64Url($challenge['challenge']);
+            wp_send_json_success(array(
+                'ceremony_id' => $challenge['ceremony_id'],
+                'publicKey' => $options->publicKey,
+            ));
+        } catch (\Throwable $exception) {
+            wp_send_json_error(array('message' => 'Не удалось подготовить регистрацию Passkey.'), 500);
+        }
+    }
+
+    /**
+     * Verify the authenticator's registration response and persist its public key.
+     */
+    public function ajax_register_verify() {
+        check_ajax_referer('zau_cert_nonce', 'nonce');
+
+        if (!$this->enabled || !is_user_logged_in() || !$this->webauthn_available()) {
+            wp_send_json_error(array('message' => 'Регистрация Passkey сейчас недоступна.'), 403);
+        }
+
+        $user = wp_get_current_user();
+        if (!$user || !$user->ID || user_can($user, 'manage_options') || user_can($user, 'zau_manage_certificates')) {
+            wp_send_json_error(array('message' => 'Для этой учётной записи регистрация Passkey недоступна.'), 403);
+        }
+
+        $ceremony_id = sanitize_text_field(wp_unslash($_POST['ceremony_id'] ?? ''));
+        $credential_json = (string) wp_unslash($_POST['credential'] ?? '');
+        if (strlen($credential_json) > 100000) {
+            wp_send_json_error(array('message' => 'Ответ устройства слишком большой.'), 413);
+        }
+        $credential = json_decode($credential_json);
+        if (!is_object($credential) || !isset($credential->rawId, $credential->response->clientDataJSON, $credential->response->attestationObject)) {
+            wp_send_json_error(array('message' => 'Ответ Passkey имеет неверный формат.'), 400);
+        }
+
+        $client_data_json = $this->decode_base64url($credential->response->clientDataJSON);
+        $attestation_object = $this->decode_base64url($credential->response->attestationObject);
+        $raw_id = $this->decode_base64url($credential->rawId);
+        if ($client_data_json === false || $attestation_object === false || $raw_id === false || strlen($raw_id) < 16 || strlen($raw_id) > 1023) {
+            wp_send_json_error(array('message' => 'Не удалось прочитать криптографические данные Passkey.'), 400);
+        }
+
+        // Enforce the one exact origin; the library also validates HTTPS and RP ID hash.
+        $client_data = json_decode($client_data_json);
+        if (!is_object($client_data)
+            || ($client_data->type ?? '') !== 'webauthn.create'
+            || ($client_data->origin ?? '') !== self::ORIGIN
+            || !empty($client_data->crossOrigin)) {
+            wp_send_json_error(array('message' => 'Источник запроса Passkey не совпадает с доверенным сайтом.'), 403);
+        }
+
+        $challenge = $this->consume_challenge($ceremony_id, 'create', $user->ID);
+        if (is_wp_error($challenge)) {
+            wp_send_json_error(array('message' => $challenge->get_error_message()), 400);
+        }
+
+        try {
+            $webauthn = new \ReportUri\Passkeys\WebAuthn('AQNIET', self::RP_ID, true);
+            $verified = $webauthn->processCreate(
+                $client_data_json,
+                $attestation_object,
+                \ReportUri\Passkeys\Binary\ByteBuffer::fromBase64Url($challenge->challenge),
+                true,
+                true
+            );
+
+            $credential_id = $verified->credentialId->getBinaryString();
+            if (!hash_equals($raw_id, $credential_id)) {
+                wp_send_json_error(array('message' => 'Идентификатор Passkey не совпадает с проверенным ответом устройства.'), 400);
+            }
+
+            $credential_id_encoded = $this->encode_base64url($credential_id);
+            $credential_hash = hash('sha256', $credential_id);
+            $user_handle = (string) get_user_meta($user->ID, 'zau_passkey_user_handle', true);
+            if (!preg_match('/^[a-f0-9]{64}$/', $user_handle)) {
+                wp_send_json_error(array('message' => 'Не найден идентификатор пользователя для Passkey.'), 400);
+            }
+
+            $transports = array();
+            if (isset($credential->response->transports) && is_array($credential->response->transports)) {
+                $allowed_transports = array('usb', 'nfc', 'ble', 'hybrid', 'internal');
+                foreach ($credential->response->transports as $transport) {
+                    $transport = sanitize_key((string) $transport);
+                    if (in_array($transport, $allowed_transports, true)) {
+                        $transports[] = $transport;
+                    }
+                }
+            }
+
+            $label = sanitize_text_field(wp_unslash($_POST['label'] ?? ''));
+            $label = $label !== '' ? substr($label, 0, 100) : 'Passkey';
+            global $wpdb;
+            $inserted = $wpdb->insert(
+                $this->credentials_table,
+                array(
+                    'user_id' => $user->ID,
+                    'user_handle' => $user_handle,
+                    'credential_id' => $credential_id_encoded,
+                    'credential_id_hash' => $credential_hash,
+                    'public_key' => $verified->credentialPublicKey,
+                    'sign_count' => max(0, (int) ($verified->signatureCounter ?? 0)),
+                    'transports' => $transports ? implode(',', array_unique($transports)) : '',
+                    'label' => $label,
+                    'aaguid' => null,
+                    'backup_eligible' => !empty($verified->isBackupEligible) ? 1 : 0,
+                    'backup_state' => !empty($verified->isBackedUp) ? 1 : 0,
+                    'created_at' => gmdate('Y-m-d H:i:s'),
+                ),
+                array('%d', '%s', '%s', '%s', '%s', '%d', '%s', '%s', '%s', '%d', '%d', '%s')
+            );
+
+            if ($inserted !== 1) {
+                wp_send_json_error(array('message' => 'Не удалось сохранить Passkey. Возможно, он уже зарегистрирован.'), 409);
+            }
+
+            wp_send_json_success(array('message' => 'Passkey успешно добавлен.'));
+        } catch (\Throwable $exception) {
+            wp_send_json_error(array('message' => 'Проверка Passkey не пройдена. Начните регистрацию заново.'), 400);
+        }
+    }
+
 }
 
 ZAU_Passkeys::instance();
