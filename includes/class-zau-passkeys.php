@@ -723,11 +723,14 @@ final class ZAU_Passkeys {
         $credential = json_decode((string) $credential_json);
         if (!is_object($credential)
             || ($credential->type ?? '') !== 'public-key'
-            || !isset($credential->rawId, $credential->response->clientDataJSON, $credential->response->authenticatorData, $credential->response->signature, $credential->response->userHandle)) {
+            || !isset($credential->id, $credential->rawId, $credential->response->clientDataJSON, $credential->response->authenticatorData, $credential->response->signature, $credential->response->userHandle)) {
             return new WP_Error('zau_passkeys_invalid_response', 'Ответ Passkey имеет неверный формат.');
         }
 
         $raw_id = $this->decode_base64url($credential->rawId);
+        if ($raw_id !== false && !hash_equals($this->encode_base64url($raw_id), (string) $credential->id)) {
+            return new WP_Error('zau_passkeys_credential_id_mismatch', 'Идентификатор Passkey в ответе не совпадает.');
+        }
         $client_data_json = $this->decode_base64url($credential->response->clientDataJSON);
         $authenticator_data = $this->decode_base64url($credential->response->authenticatorData);
         $signature = $this->decode_base64url($credential->response->signature);
@@ -787,16 +790,22 @@ final class ZAU_Passkeys {
             }
 
             $counter = $webauthn->getSignatureCounter();
-            $wpdb->update(
-                $this->credentials_table,
-                array(
-                    'sign_count' => $counter === null ? (int) $row->sign_count : (int) $counter,
-                    'last_used_at' => gmdate('Y-m-d H:i:s'),
-                ),
-                array('id' => (int) $row->id, 'user_id' => (int) $row->user_id),
-                array('%d', '%s'),
-                array('%d', '%d')
-            );
+            $new_counter = $counter === null ? (int) $row->sign_count : (int) $counter;
+            // Compare-and-set prevents concurrent successful assertions from rolling
+            // the stored authenticator counter backwards.
+            $updated = $wpdb->query($wpdb->prepare(
+                "UPDATE {$this->credentials_table}
+                 SET sign_count = %d, last_used_at = %s
+                 WHERE id = %d AND user_id = %d AND sign_count = %d",
+                $new_counter,
+                gmdate('Y-m-d H:i:s'),
+                (int) $row->id,
+                (int) $row->user_id,
+                (int) $row->sign_count
+            ));
+            if ($updated !== 1) {
+                return new WP_Error('zau_passkeys_counter_race', 'Ключ доступа уже использовался в другом запросе. Повторите вход.');
+            }
 
             return $user;
         } catch (\Throwable $exception) {
