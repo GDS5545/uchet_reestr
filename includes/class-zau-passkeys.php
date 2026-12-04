@@ -673,7 +673,11 @@ final class ZAU_Passkeys {
         }
 
         $ip = sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR'] ?? ''));
-        $rate_key = 'zau_pk_get_' . hash('sha256', $ip . '|' . $this->browser_token());
+        $browser_token = $this->browser_token();
+        if (is_wp_error($browser_token)) {
+            return $browser_token;
+        }
+        $rate_key = 'zau_pk_get_' . hash('sha256', $ip . '|' . $browser_token);
         $rate = get_transient($rate_key);
         $count = is_array($rate) ? (int) ($rate['count'] ?? 0) : 0;
         if ($count >= 20) {
