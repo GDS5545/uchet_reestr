@@ -1506,6 +1506,7 @@ if (!function_exists('zau_admin_hub_nav')) {
     }
 }
 
+if (is_readable(__DIR__ . '/vendor/autoload.php')) { require_once __DIR__ . '/vendor/autoload.php'; }
 require_once __DIR__ . '/includes/class-zau-union-module.php';
 require_once __DIR__ . '/includes/class-zau-passkeys.php';
 require_once __DIR__ . '/includes/class-zau-legacy-migration.php';
