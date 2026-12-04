@@ -96,13 +96,16 @@ $badOriginClientData = json_encode([
     'challenge' => $challengeEncoded,
     'origin' => 'https://evil-new.zdravunion.kz',
 ], JSON_UNESCAPED_SLASHES);
+$badOriginSigned = $authenticatorData . hash('sha256', $badOriginClientData, true);
+$badOriginSignature = '';
+passkey_assert(openssl_sign($badOriginSigned, $badOriginSignature, $key, OPENSSL_ALGO_SHA256), 'sign assertion fixture with untrusted origin');
 $badOriginVerifier = new WebAuthn('AQNIET', $rpId, true);
 $badOriginRejected = false;
 try {
     $badOriginVerifier->processGet(
         $badOriginClientData,
         $authenticatorData,
-        $signature,
+        $badOriginSignature,
         $keyDetails['key'],
         ByteBuffer::fromBase64Url($challengeEncoded),
         0,
