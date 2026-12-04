@@ -88,6 +88,8 @@ final class ZAU_Union_Module {
         add_action('wp_ajax_zau_union_password_login', [$this, 'ajax_password_login']);
         add_action('wp_ajax_nopriv_zau_union_pin_login', [$this, 'ajax_pin_login']);
         add_action('wp_ajax_zau_union_pin_login', [$this, 'ajax_pin_login']);
+        add_action('wp_ajax_nopriv_zau_union_passkey_options', [$this, 'ajax_passkey_login_options']);
+        add_action('wp_ajax_nopriv_zau_union_passkey_verify', [$this, 'ajax_passkey_login_verify']);
         add_action('wp_ajax_nopriv_zau_union_request_pin_reset', [$this, 'ajax_request_pin_reset']);
         add_action('wp_ajax_zau_union_request_pin_reset', [$this, 'ajax_request_pin_reset']);
         add_action('wp_ajax_nopriv_zau_union_reset_pin', [$this, 'ajax_reset_pin']);
@@ -2492,6 +2494,12 @@ final class ZAU_Union_Module {
                 <?php if($cfg['flow']==='combined'):?><button type="button" class="zau-auth-back" data-zau-back-to-auth-choice>← Вернуться к выбору</button><?php endif;?>
                 <h3>Вход для зарегистрированных участников</h3>
                 <p class="zau-auth-login-help">Постоянный PIN работает только после того, как он был создан в анкете или восстановлен по email.</p>
+                <?php if(class_exists('ZAU_Passkeys') && ZAU_Passkeys::instance()->is_enabled()): ?>
+                <div class="zau-auth-passkey" data-zau-passkey-login>
+                    <button type="button" class="zau-union-button zau-auth-submit" data-zau-passkey-login-button>Войти с помощью Passkey</button>
+                    <p class="zau-auth-method-note">Подтвердите вход с помощью Face ID, Touch ID, Windows Hello или ключа безопасности.</p>
+                </div>
+                <?php endif; ?>
                 <?php if($cfg['show_tabs'] && count($cfg['methods'])>1):?><div class="zau-auth-tabs" role="tablist"><?php foreach($cfg['methods'] as $method):?><button type="button" class="zau-auth-tab<?php echo $activeMethod===$method?' is-active':'';?>" data-zau-auth-tab="<?php echo esc_attr($method);?>" role="tab" aria-selected="<?php echo $activeMethod===$method?'true':'false';?>"><?php echo esc_html($methodLabels[$method]);?></button><?php endforeach;?></div><?php endif;?>
 
                 <?php if(in_array('otp',$cfg['methods'],true)):?><section class="zau-auth-method<?php echo $activeMethod==='otp'?' is-active':'';?>" data-zau-auth-panel="otp"<?php echo $activeMethod==='otp'?'':' hidden';?>>
@@ -3395,6 +3403,52 @@ final class ZAU_Union_Module {
         $min=max(4,(int)$settings['pin_min_length']); $max=max($min,(int)$settings['pin_max_length']);
         if(strlen($pin)<$min || strlen($pin)>$max)return new WP_Error('pin_length','PIN должен содержать от '.$min.' до '.$max.' цифр.');
         return $pin;
+    }
+
+
+
+    /**
+     * Return discoverable WebAuthn request options for guest login.
+     */
+    public function ajax_passkey_login_options() {
+        check_ajax_referer(self::NONCE, 'nonce');
+        if (!class_exists('ZAU_Passkeys') || !ZAU_Passkeys::instance()->is_enabled()) {
+            wp_send_json_error(['message' => 'Вход по Passkey пока недоступен.'], 503);
+        }
+        $options = ZAU_Passkeys::instance()->get_login_options();
+        if (is_wp_error($options)) {
+            $status = (int) ($options->get_error_data()['status'] ?? 400);
+            wp_send_json_error(['message' => $options->get_error_message()], $status);
+        }
+        wp_send_json_success($options);
+    }
+
+    /**
+     * Verify a discoverable credential and complete login through the existing AQNIET flow.
+     */
+    public function ajax_passkey_login_verify() {
+        check_ajax_referer(self::NONCE, 'nonce');
+        if (is_user_logged_in()) {
+            wp_send_json_error(['message' => 'Вы уже вошли в личный кабинет.'], 409);
+        }
+        if (!class_exists('ZAU_Passkeys') || !ZAU_Passkeys::instance()->is_enabled()) {
+            wp_send_json_error(['message' => 'Вход по Passkey пока недоступен.'], 503);
+        }
+
+        $ceremony_id = sanitize_text_field(wp_unslash($_POST['ceremony_id'] ?? ''));
+        $credential_json = (string) wp_unslash($_POST['credential'] ?? '');
+        $user = ZAU_Passkeys::instance()->verify_login_response($ceremony_id, $credential_json);
+        if (is_wp_error($user)) {
+            wp_send_json_error(['message' => $user->get_error_message()], 401);
+        }
+
+        $this->complete_front_login(
+            $user,
+            !empty($_POST['remember']),
+            'passkey_login',
+            'Passkey · ' . $this->device_summary(),
+            wp_unslash($_POST['return_url'] ?? '')
+        );
     }
 
     public function ajax_password_login() {
