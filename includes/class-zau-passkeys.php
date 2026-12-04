@@ -642,6 +642,9 @@ final class ZAU_Passkeys {
         if (!$this->enabled || !is_user_logged_in()) {
             wp_send_json_error(array('message' => 'Требуется вход в личный кабинет.'), 403);
         }
+        if (!$this->has_recent_reauth(get_current_user_id())) {
+            wp_send_json_error(array('message' => 'Перед удалением Passkey подтвердите пароль.'), 403);
+        }
         $id = absint($_POST['credential_id'] ?? 0);
         if (!$id) {
             wp_send_json_error(array('message' => 'Не выбран Passkey.'), 400);
