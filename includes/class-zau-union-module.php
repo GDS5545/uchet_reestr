@@ -2429,7 +2429,8 @@ final class ZAU_Union_Module {
             return '<div class="zau-union-panel"><h2>Вы уже вошли</h2><p><a class="zau-union-button" href="'.esc_url($url).'">Открыть личный кабинет</a></p></div>';
         }
         $cfg=$this->auth_config($atts);
-        if (!$cfg['methods'] && $cfg['flow'] !== 'register') { return '<div class="zau-union-panel zau-auth-disabled"><strong>Способы входа отключены.</strong><p>Обратитесь к администратору сайта.</p></div>'; }
+        $passkeysEnabled=class_exists('ZAU_Passkeys') && ZAU_Passkeys::instance()->is_enabled();
+        if (!$cfg['methods'] && !$passkeysEnabled && $cfg['flow'] !== 'register') { return '<div class="zau-union-panel zau-auth-disabled"><strong>Способы входа отключены.</strong><p>Обратитесь к администратору сайта.</p></div>'; }
         $registrationMode=sanitize_key((string)$this->settings()['registration_mode']);
         if($registrationMode!=='otp')$registrationMode='direct';
         if ($registrationMode==='otp' && !in_array('otp',$cfg['methods'],true) && in_array($cfg['flow'],['register','combined'],true)) {
