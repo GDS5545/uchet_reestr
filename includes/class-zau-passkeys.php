@@ -17,7 +17,7 @@ final class ZAU_Passkeys {
     const RP_ID = 'new.zdravunion.kz';
     const ORIGIN = 'https://new.zdravunion.kz';
     const CHALLENGE_TTL = 300;
-    const BROWSER_COOKIE = 'zau_passkeys_browser';
+    const BROWSER_COOKIE = '__Host-zau_passkeys_browser';
 
     /** @var ZAU_Passkeys|null */
     private static $instance = null;
@@ -176,17 +176,15 @@ final class ZAU_Passkeys {
         }
 
         $expires = time() + YEAR_IN_SECONDS;
+        // __Host- cookies must be Secure, host-only, and scoped to Path=/.
+        // The exact target-site check above guarantees this module is HTTPS-only.
         $options = array(
             'expires'  => $expires,
-            'path'     => defined('COOKIEPATH') && COOKIEPATH ? COOKIEPATH : '/',
-            'secure'   => is_ssl(),
+            'path'     => '/',
+            'secure'   => true,
             'httponly' => true,
             'samesite' => 'Lax',
         );
-
-        if (defined('COOKIE_DOMAIN') && COOKIE_DOMAIN) {
-            $options['domain'] = COOKIE_DOMAIN;
-        }
 
         setcookie(self::BROWSER_COOKIE, $token, $options);
         $_COOKIE[self::BROWSER_COOKIE] = $token;
