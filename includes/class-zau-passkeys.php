@@ -55,9 +55,11 @@ final class ZAU_Passkeys {
             return false;
         }
 
-        $host = strtolower(rtrim((string) wp_parse_url(home_url('/'), PHP_URL_HOST), '.'));
+        $site_url = home_url('/');
+        $scheme = strtolower((string) wp_parse_url($site_url, PHP_URL_SCHEME));
+        $host = strtolower(rtrim((string) wp_parse_url($site_url, PHP_URL_HOST), '.'));
 
-        return $host === self::RP_ID;
+        return $scheme === 'https' && $host === self::RP_ID;
     }
 
     /**
