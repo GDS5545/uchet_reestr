@@ -855,6 +855,7 @@ final class ZAU_Union_Module {
             'home'=>'Главная','documents'=>'Документы','submissions'=>'Заявления','card'=>'Личная карточка',
             'benefits'=>'Акции и скидки','members'=>'Участники','registry'=>'Реестр организации',
             'info'=>'Материалы','logins'=>'История входов',
+            'passkeys'=>'Ключи доступа',
         ];
         $roles = [];
         foreach ((array) get_editable_roles() as $slug=>$role) {
@@ -2683,6 +2684,7 @@ final class ZAU_Union_Module {
             'registry'=>['label'=>'Реестр организации','short'=>'Реестр','icon'=>'dashicons-list-view'],
             'info'=>['label'=>'Материалы','short'=>'Материалы','icon'=>'dashicons-info'],
             'logins'=>['label'=>'Входы','short'=>'Входы','icon'=>'dashicons-clock'],
+            'passkeys'=>['label'=>'Passkeys','short'=>'Passkeys','icon'=>'dashicons-lock'],
         ];
     }
 
@@ -2731,7 +2733,7 @@ final class ZAU_Union_Module {
         nocache_headers();
         $atts=shortcode_atts([
             'default_tab'=>'home',
-            'tabs'=>'home,documents,submissions,card,benefits,members,registry,info,logins',
+            'tabs'=>'home,documents,submissions,card,benefits,members,registry,info,logins,passkeys',
             'custom_tabs'=>'yes',
             'quick_actions'=>'inherit',
             'document_search'=>'inherit',
@@ -2991,6 +2993,17 @@ final class ZAU_Union_Module {
             </section>
             <?php endif;?>
 
+
+            <?php if(in_array('passkeys',$enabledTabs,true) && class_exists('ZAU_Passkeys') && ZAU_Passkeys::instance()->is_enabled()): ?>
+            <section id="zau-passkeys" class="zau-cabinet-section zau-cabinet-tab-panel" role="tabpanel" aria-labelledby="zau-tab-passkeys" data-zau-tab-panel="passkeys"<?php echo $activeTab==='passkeys'?'':' hidden';?>>
+                <div class="zau-section-head"><div><h3>Ключи доступа (Passkeys)</h3><p>Вход в AQNIET с помощью Face ID, Touch ID, Windows Hello или ключа безопасности.</p></div></div>
+                <div class="zau-passkeys-panel" data-zau-passkeys data-ajax-url="<?php echo esc_url(admin_url('admin-ajax.php')); ?>" data-nonce="<?php echo esc_attr(wp_create_nonce('zau_cert_nonce')); ?>">
+                    <div class="zau-passkeys-actions"><label for="zau-passkey-label">Название устройства</label><input id="zau-passkey-label" type="text" maxlength="100" value="Мой телефон / компьютер" data-zau-passkey-label><button type="button" class="zau-union-button" data-zau-passkey-add>Добавить Passkey</button></div>
+                    <p class="zau-passkeys-message" data-zau-passkey-message role="status" aria-live="polite"></p>
+                    <div data-zau-passkey-list><div class="zau-empty-state">Загружаем зарегистрированные ключи…</div></div>
+                </div>
+            </section>
+            <?php endif; ?>
 
             <?php foreach($customTabs as $slug=>$customTab): if(!in_array($slug,$enabledTabs,true))continue;?>
             <section id="zau-<?php echo esc_attr($slug);?>" class="zau-cabinet-section zau-cabinet-tab-panel zau-custom-tab-panel" role="tabpanel" aria-labelledby="zau-tab-<?php echo esc_attr($slug);?>" data-zau-tab-panel="<?php echo esc_attr($slug);?>"<?php echo $activeTab===$slug?'':' hidden';?>>
