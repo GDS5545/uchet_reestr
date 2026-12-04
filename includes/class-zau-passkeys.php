@@ -677,13 +677,22 @@ final class ZAU_Passkeys {
         if (is_wp_error($browser_token)) {
             return $browser_token;
         }
-        $rate_key = 'zau_pk_get_' . hash('sha256', $ip . '|' . $browser_token);
-        $rate = get_transient($rate_key);
-        $count = is_array($rate) ? (int) ($rate['count'] ?? 0) : 0;
-        if ($count >= 20) {
-            return new WP_Error('zau_passkeys_rate_limited', 'Слишком много запросов. Подождите несколько минут.', array('status' => 429));
+        $rate_keys = array(
+            array('key' => 'zau_pk_get_ip_' . hash('sha256', $ip), 'limit' => 60),
+            array('key' => 'zau_pk_get_browser_' . hash('sha256', $ip . '|' . $browser_token), 'limit' => 20),
+        );
+        foreach ($rate_keys as $rate_item) {
+            $rate = get_transient($rate_item['key']);
+            $count = is_array($rate) ? (int) ($rate['count'] ?? 0) : 0;
+            if ($count >= $rate_item['limit']) {
+                return new WP_Error('zau_passkeys_rate_limited', 'Слишком много запросов. Подождите несколько минут.', array('status' => 429));
+            }
         }
-        set_transient($rate_key, array('count' => $count + 1), 10 * MINUTE_IN_SECONDS);
+        foreach ($rate_keys as $rate_item) {
+            $rate = get_transient($rate_item['key']);
+            $count = is_array($rate) ? (int) ($rate['count'] ?? 0) : 0;
+            set_transient($rate_item['key'], array('count' => $count + 1), 10 * MINUTE_IN_SECONDS);
+        }
 
         $challenge = $this->create_challenge('get', 0);
         if (is_wp_error($challenge)) {
@@ -804,7 +813,19 @@ final class ZAU_Passkeys {
                 (int) $row->sign_count
             ));
             if ($updated !== 1) {
-                return new WP_Error('zau_passkeys_counter_race', 'Ключ доступа уже использовался в другом запросе. Повторите вход.');
+                // A zero-counter authenticator may legitimately produce no changed
+                // rows when two requests land in the same database second.
+                $current_counter = $wpdb->get_var($wpdb->prepare(
+                    "SELECT sign_count FROM {$this->credentials_table} WHERE id = %d AND user_id = %d",
+                    (int) $row->id,
+                    (int) $row->user_id
+                ));
+                if ($current_counter === null
+                    || (int) $current_counter !== $new_counter
+                    || $new_counter !== 0
+                    || (int) $row->sign_count !== 0) {
+                    return new WP_Error('zau_passkeys_counter_race', 'Ключ доступа уже использовался в другом запросе. Повторите вход.');
+                }
             }
 
             return $user;
