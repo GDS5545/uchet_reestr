@@ -3017,6 +3017,15 @@ final class ZAU_Union_Module {
                 <div class="zau-section-head"><div><h3>Ключи доступа (Passkeys)</h3><p>Вход без логина и пароля: по PIN-коду экрана устройства, отпечатку или Face ID. Ключ хранится в самом телефоне/компьютере (или в связке ключей Google/Apple), поэтому вход работает и после очистки cookie и истории браузера.</p></div></div>
                 <div class="zau-passkeys-panel" data-zau-passkeys data-ajax-url="<?php echo esc_url(admin_url('admin-ajax.php')); ?>" data-nonce="<?php echo esc_attr(wp_create_nonce('zau_cert_nonce')); ?>">
                     <div class="zau-passkeys-actions"><label for="zau-passkey-label">Название устройства</label><input id="zau-passkey-label" type="text" maxlength="100" value="Мой телефон / компьютер" data-zau-passkey-label><button type="button" class="zau-union-button" data-zau-passkey-add>Включить вход по PIN / отпечатку</button></div>
+                    <div class="zau-passkey-confirm" data-zau-passkey-confirm hidden style="margin:10px 0;padding:12px;border:1px solid #d6e2dc;border-radius:10px;background:#f7faf8">
+                        <p data-zau-passkey-confirm-text style="margin:0 0 8px"></p>
+                        <input type="password" autocomplete="one-time-code" data-zau-passkey-secret placeholder="PIN, пароль или код из письма" style="width:100%;max-width:100%;box-sizing:border-box;min-height:46px;padding:10px 12px;border:1px solid #cbd8d1;border-radius:10px">
+                        <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;align-items:center">
+                            <button type="button" class="zau-union-button" data-zau-passkey-confirm-ok>Подтвердить</button>
+                            <button type="button" class="zau-link-button" data-zau-passkey-send-code>Отправить код на email</button>
+                            <button type="button" class="zau-link-button" data-zau-passkey-confirm-cancel>Отмена</button>
+                        </div>
+                    </div>
                     <p class="zau-passkeys-message" data-zau-passkey-message role="status" aria-live="polite"></p>
                     <div data-zau-passkey-list><div class="zau-empty-state">Загружаем зарегистрированные ключи…</div></div>
                 </div>
@@ -3031,6 +3040,33 @@ final class ZAU_Union_Module {
                     var add=root.querySelector('[data-zau-passkey-add]');
                     var needsReauth=true;
                     function say(text,isError){message.textContent=text||'';message.classList.toggle('is-error',!!isError);}
+                    var box=root.querySelector('[data-zau-passkey-confirm]'), boxText=root.querySelector('[data-zau-passkey-confirm-text]'), secretInput=root.querySelector('[data-zau-passkey-secret]');
+                    var okBtn=root.querySelector('[data-zau-passkey-confirm-ok]'), cancelBtn=root.querySelector('[data-zau-passkey-confirm-cancel]'), sendBtn=root.querySelector('[data-zau-passkey-send-code]');
+                    /* Встроенная форма вместо window.prompt: в приложениях и встроенных браузерах prompt часто блокируется. */
+                    function askSecret(text){
+                        return new Promise(function(resolve){
+                            boxText.textContent=text; secretInput.value=''; box.hidden=false; secretInput.focus();
+                            function done(v){box.hidden=true; okBtn.onclick=null; cancelBtn.onclick=null; secretInput.onkeydown=null; resolve(v);}
+                            okBtn.onclick=function(){var v=secretInput.value.trim(); if(!v){say('Введите PIN, пароль или код из письма.',true);return;} say('',false); done(v);};
+                            cancelBtn.onclick=function(){say('',false); done(null);};
+                            secretInput.onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();okBtn.onclick();}};
+                        });
+                    }
+                    function confirmIdentity(text){
+                        return askSecret(text).then(function(secret){
+                            if(secret===null){var c=new Error('cancel');c.name='ZauCancel';throw c;}
+                            say('Проверяем…',false);
+                            return request('zau_passkeys_reauth',{password:secret}).then(function(auth){
+                                if(!auth.success) throw new Error(auth.data&&auth.data.message||'Не удалось подтвердить личность.');
+                            });
+                        });
+                    }
+                    sendBtn.addEventListener('click',function(){
+                        sendBtn.disabled=true; say('Отправляем код…',false);
+                        request('zau_passkeys_reauth_code').then(function(r){
+                            say(r.success?(r.data.message||'Код отправлен.'):(r.data&&r.data.message||'Не удалось отправить код.'),!r.success);
+                        }).catch(function(){say('Не удалось отправить код.',true);}).finally(function(){sendBtn.disabled=false;});
+                    });
                     function b64url(buffer){
                         var bytes=new Uint8Array(buffer), binary='';
                         for(var i=0;i<bytes.length;i++) binary+=String.fromCharCode(bytes[i]);
@@ -3061,18 +3097,13 @@ final class ZAU_Union_Module {
                                 var details=document.createElement('p'); details.textContent='Добавлен: '+item.created_at+(item.last_used_at?' · Последнее использование: '+item.last_used_at:'');
                                 var remove=document.createElement('button'); remove.type='button'; remove.className='zau-union-button zau-secondary-button'; remove.textContent='Удалить';
                                 remove.addEventListener('click',function(){
-                                    if(!window.confirm('Удалить этот Passkey? С его помощью больше нельзя будет войти.')) return;
-                                    var password=window.prompt('Для удаления ключа введите ваш PIN или пароль:');
-                                    if(password===null || password==='') return;
                                     remove.disabled=true;
-                                    request('zau_passkeys_reauth',{password:password}).then(function(auth){
-                                        password='';
-                                        if(!auth.success) throw new Error(auth.data&&auth.data.message||'Не удалось подтвердить пароль.');
+                                    confirmIdentity('Для удаления ключа введите PIN, пароль или код из письма:').then(function(){
                                         return request('zau_passkeys_delete',{credential_id:String(item.id)});
                                     }).then(function(res){
                                         if(!res.success) throw new Error(res.data&&res.data.message||'Не удалось удалить ключ.');
                                         say(res.data.message,false); load();
-                                    }).catch(function(e){say(e.message,true);remove.disabled=false;});
+                                    }).catch(function(e){say(e.name==='ZauCancel'?'':e.message,!(e.name==='ZauCancel'));remove.disabled=false;});
                                 });
                                 card.appendChild(title); card.appendChild(details); card.appendChild(remove); list.appendChild(card);
                             });
@@ -3083,16 +3114,11 @@ final class ZAU_Union_Module {
                             say('Этот браузер не поддерживает регистрацию Passkeys.',true);return;
                         }
                         var confirmStep;
+                        add.disabled=true;
                         if(needsReauth){
-                            var password=window.prompt('Для защиты аккаунта введите ваш PIN или пароль:');
-                            if(password===null || password==='') return;
-                            add.disabled=true; say('Проверяем PIN…',false);
-                            confirmStep=request('zau_passkeys_reauth',{password:password}).then(function(auth){
-                                password='';
-                                if(!auth.success) throw new Error(auth.data&&auth.data.message||'Не удалось подтвердить личность.');
-                            });
+                            confirmStep=confirmIdentity('Для защиты аккаунта введите PIN, пароль или код из письма (код можно запросить кнопкой ниже):');
                         }else{
-                            add.disabled=true; confirmStep=Promise.resolve();
+                            confirmStep=Promise.resolve();
                         }
                         confirmStep.then(function(){
                             say('Подготавливаем вход по устройству…',false);
@@ -3127,6 +3153,7 @@ final class ZAU_Union_Module {
                             say((result.data.message||'Готово.')+' Теперь на экране входа нажмите «Войти по PIN или отпечатку устройства».',false); load();
                             var nudge=document.querySelector('[data-zau-passkey-nudge]'); if(nudge) nudge.hidden=true;
                         }).catch(function(error){
+                            if(error.name==='ZauCancel'){say('',false);return;}
                             say(error.name==='NotAllowedError'?'Регистрация отменена или истекло время ожидания.':error.message,true);
                         }).finally(function(){add.disabled=false;});
                     });

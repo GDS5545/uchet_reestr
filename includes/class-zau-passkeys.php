@@ -57,6 +57,7 @@ final class ZAU_Passkeys {
         add_action('wp_ajax_zau_passkeys_list', array($this, 'ajax_list_credentials'));
         add_action('wp_ajax_zau_passkeys_delete', array($this, 'ajax_delete_credential'));
         add_action('wp_ajax_zau_passkeys_reauth', array($this, 'ajax_reauthenticate'));
+        add_action('wp_ajax_zau_passkeys_reauth_code', array($this, 'ajax_send_reauth_code'));
     }
 
     /**
@@ -640,31 +641,81 @@ final class ZAU_Passkeys {
         return $key !== '' && get_transient($key) === 'ok';
     }
 
+    private function mail_code_hash($code) {
+        return hash_hmac('sha256', (string) $code, wp_salt('auth'));
+    }
+
+    /**
+     * Email a one-time confirmation code (for members who have no password/PIN at hand).
+     */
+    public function ajax_send_reauth_code() {
+        check_ajax_referer('zau_cert_nonce', 'nonce');
+        if (!$this->enabled || !is_user_logged_in()) {
+            wp_send_json_error(array('message' => 'Требуется вход в личный кабинет.'), 403);
+        }
+        $user = wp_get_current_user();
+        if (!is_email($user->user_email)) {
+            wp_send_json_error(array('message' => 'В аккаунте не указан email для отправки кода.'), 400);
+        }
+        $rate = 'zau_pk_mailcode_rate_' . (int) $user->ID;
+        if (get_transient($rate)) {
+            wp_send_json_error(array('message' => 'Код уже отправлен. Подождите минуту и повторите.'), 429);
+        }
+        $code = (string) wp_rand(100000, 999999);
+        set_transient('zau_pk_mailcode_' . (int) $user->ID, $this->mail_code_hash($code), 10 * MINUTE_IN_SECONDS);
+        set_transient($rate, 1, 60);
+        $sent = wp_mail(
+            $user->user_email,
+            'Код подтверждения для входа по PIN устройства',
+            'Код подтверждения: ' . $code . "\n\nКод действует 10 минут. Если вы его не запрашивали, проигнорируйте это письмо."
+        );
+        if (!$sent) {
+            delete_transient('zau_pk_mailcode_' . (int) $user->ID);
+            delete_transient($rate);
+            wp_send_json_error(array('message' => 'Не удалось отправить письмо. Попробуйте позже.'), 500);
+        }
+        $email = (string) $user->user_email;
+        $at = strpos($email, '@');
+        $masked = substr($email, 0, min(2, $at)) . '***' . substr($email, $at);
+        wp_send_json_success(array('message' => 'Код отправлен на ' . $masked . '.'));
+    }
+
+    /**
+     * Confirm identity with the member PIN, an emailed code, or the WordPress password.
+     */
     public function ajax_reauthenticate() {
         check_ajax_referer('zau_cert_nonce', 'nonce');
         if (!$this->enabled || !is_user_logged_in()) {
             wp_send_json_error(array('message' => 'Требуется вход в личный кабинет.'), 403);
         }
         $user = wp_get_current_user();
-        $secret = (string) wp_unslash($_POST['password'] ?? '');
+        $secret = trim((string) wp_unslash($_POST['password'] ?? ''));
         $fail_key = 'zau_pk_reauth_fail_' . (int) $user->ID;
         $fails = (int) get_transient($fail_key);
         if ($fails >= 5) {
             wp_send_json_error(array('message' => 'Слишком много неверных попыток. Подождите 15 минут.'), 429);
         }
         $ok = false;
-        if ($secret !== '') {
+        $digits = ($secret !== '' && ctype_digit($secret));
+        if ($digits) {
             $pin_hash = (string) get_user_meta($user->ID, 'zau_login_pin_hash', true);
-            $digits = preg_replace('/\D/', '', $secret);
-            if ($pin_hash !== '' && $digits !== '' && $digits === $secret && wp_check_password($digits, $pin_hash)) {
-                $ok = true;
-            } elseif (wp_check_password($secret, $user->user_pass, $user->ID)) {
+            if ($pin_hash !== '' && wp_check_password($secret, $pin_hash)) {
                 $ok = true;
             }
         }
+        if (!$ok && $digits && strlen($secret) === 6) {
+            $stored = get_transient('zau_pk_mailcode_' . (int) $user->ID);
+            if (is_string($stored) && $stored !== '' && hash_equals($stored, $this->mail_code_hash($secret))) {
+                delete_transient('zau_pk_mailcode_' . (int) $user->ID);
+                $ok = true;
+            }
+        }
+        if (!$ok && $secret !== '' && wp_check_password($secret, $user->user_pass, $user->ID)) {
+            $ok = true;
+        }
         if (!$ok) {
             set_transient($fail_key, $fails + 1, 15 * MINUTE_IN_SECONDS);
-            wp_send_json_error(array('message' => 'Пароль или PIN не подтверждены.'), 403);
+            wp_send_json_error(array('message' => 'PIN, пароль или код не подошли. Можно запросить код на email.'), 403);
         }
         delete_transient($fail_key);
         $key = $this->reauth_transient_key($user->ID);
