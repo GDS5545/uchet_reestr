@@ -2520,8 +2520,12 @@ final class ZAU_Union_Module {
                     <div class="zau-pin-nodevice" data-zau-pin-nodevice<?php echo $boundUser?' hidden':'';?>>
                         <p class="zau-auth-method-note">Это устройство ещё не запомнено (новый телефон или компьютер, режим инкогнито или очищенные данные сайта). Войдите здесь один раз одноразовым кодом или паролем — после этого кабинет будет открываться только по вашему PIN. Создавать PIN заново не нужно, если вы уже его задали.</p>
                         <?php if($switchButtons):?><div class="zau-auth-actions"><?php echo $switchButtons;?></div><?php endif;?>
+                        <div class="zau-pin-browserkey" data-zau-pin-browserkey hidden>
+                            <p class="zau-auth-method-note">Браузер может помнить ваш вход, даже если вы очищали историю и cookie. Нажмите — и он сам предложит сохранённый вход; выбирать файл не нужно.</p>
+                            <div class="zau-auth-actions"><button type="button" class="zau-union-button zau-auth-submit" data-zau-pin-browser-key><span>Войти по сохранённому в браузере ключу</span></button></div>
+                        </div>
                         <div class="zau-pin-import" data-zau-pin-import>
-                            <p class="zau-auth-method-note"><strong>Есть файл-ключ?</strong> Его можно создать в кабинете на другом устройстве. Выберите файл — и входите по PIN, без кода и пароля.</p>
+                            <p class="zau-auth-method-note"><strong>Нет сохранённого ключа?</strong> Файл-ключ можно создать в кабинете на другом устройстве. Выберите его — и входите по PIN, без кода и пароля.</p>
                             <input type="file" accept=".json,application/json,text/plain" data-zau-pin-key-file hidden>
                             <div class="zau-auth-actions"><button type="button" class="zau-union-button zau-auth-submit" data-zau-pin-key-choose><span>Выбрать файл-ключ</span></button></div>
                             <details class="zau-pin-import-text"><summary>Или вставить ключ текстом</summary><label>Ключ<input type="text" autocomplete="off" data-zau-pin-key-text placeholder="Содержимое файла или значение «device»"></label><div class="zau-auth-actions"><button type="button" class="zau-union-button zau-auth-submit" data-zau-pin-key-use><span>Использовать ключ</span></button></div></details>
@@ -2613,6 +2617,7 @@ final class ZAU_Union_Module {
         <section class="zau-pin-card<?php echo $has?' has-pin':'';?>" data-zau-pin-card data-has-pin="<?php echo $has?'1':'0';?>" data-min="<?php echo (int)$min;?>" data-max="<?php echo (int)$max;?>">
             <div class="zau-pin-card-head"><strong>Быстрый вход по PIN</strong><span class="zau-pin-badge" data-zau-pin-state><?php echo $has?'Включён':'Не включён';?></span></div>
             <p class="zau-pin-card-text" data-zau-pin-text-off<?php echo $has?' hidden':'';?>>Придумайте PIN из <?php echo (int)$min;?>–<?php echo (int)$max;?> цифр, и на этом устройстве кабинет будет открываться только по нему — без логина, пароля и кодов. Как в банковском приложении.</p>
+            <p class="zau-pin-card-text zau-pin-note-browser" data-zau-pin-note-browser hidden>Если браузер предложит сохранить вход — согласитесь: тогда PIN-вход найдётся сам, даже после очистки истории и cookie.</p>
             <p class="zau-pin-card-text" data-zau-pin-text-on<?php echo $has?'':' hidden';?>>На этом устройстве кабинет открывается по вашему PIN. PIN привязан к вашему аккаунту, поэтому чужой кабинет по нему не откроется. На каждом новом устройстве (другой телефон, компьютер, режим инкогнито) нужно один раз войти кодом или паролем — после этого PIN заработает и там.</p>
             <div class="zau-pin-form" data-zau-pin-form<?php echo $has?' hidden':'';?>>
                 <label>Новый PIN<input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="<?php echo (int)$max;?>" autocomplete="new-password" data-zau-pin-new placeholder="От <?php echo (int)$min;?> цифр"></label>
