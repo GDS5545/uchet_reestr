@@ -3251,15 +3251,25 @@ final class ZAU_Union_Module {
         ];
     }
 
-    /** Короткое имя для экрана PIN («Dauren Z.»), чтобы человек видел, чей кабинет откроется. */
+    /** Подпись для экрана PIN: «Dauren Z. · d***@mail.ru», чтобы человек видел, чей кабинет откроется (даже если у аккаунтов одинаковые имена). */
     private function pin_hint($user) {
         $name=trim((string)($user->display_name ?: $user->user_login));
         $parts=preg_split('/\s+/u',$name,-1,PREG_SPLIT_NO_EMPTY);
-        if(!$parts)return '';
-        $first=$parts[0];
-        if(count($parts)<2)return $first;
-        $last=function_exists('mb_substr')?mb_substr($parts[1],0,1,'UTF-8'):substr($parts[1],0,1);
-        return $first.' '.$last.'.';
+        $short='';
+        if($parts){
+            $short=$parts[0];
+            if(count($parts)>=2){
+                $last=function_exists('mb_substr')?mb_substr($parts[1],0,1,'UTF-8'):substr($parts[1],0,1);
+                $short.=' '.$last.'.';
+            }
+        }
+        $email=(string)($user->user_email??'');
+        $at=strpos($email,'@');
+        if($at!==false && $at>0){
+            $first=function_exists('mb_substr')?mb_substr($email,0,1,'UTF-8'):substr($email,0,1);
+            $short.=($short!==''?' · ':'').$first.'***'.substr($email,$at);
+        }
+        return $short;
     }
 
     /** Привязывает это устройство к участнику. Возвращает строку «id.токен» или false. */
