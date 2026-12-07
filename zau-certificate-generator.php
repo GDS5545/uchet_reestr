@@ -2,7 +2,7 @@
 /**
  * Plugin Name: ZAU Профсоюз — регистрация, документы и QR
  * Description: Единый реестр профсоюза с AQNIET Blue UX: регистрация, статусы, филиалы единым текстом, защищённая личная карточка, скрытый wp-admin для участников, акции и скидки, документы/PDF/QR, кабинеты организаций и Elementor.
- * Version: 2.45.3
+ * Version: 2.44.1
  * Author: Dauren / ZAU
  * Requires at least: 6.0
  * Requires PHP: 7.4
@@ -37,7 +37,7 @@ register_shutdown_function(function () {
 });
 
 final class ZAU_Certificate_PDF_Generator {
-    const VERSION = '2.45.3';
+    const VERSION = '2.44.1';
     const DB_VERSION = '2.18.2';
     const OPT_DB_VERSION = 'zau_cert_db_version';
     const OPT_SETTINGS = 'zau_cert_settings';
@@ -1506,9 +1506,7 @@ if (!function_exists('zau_admin_hub_nav')) {
     }
 }
 
-if (is_readable(__DIR__ . '/vendor/autoload.php')) { require_once __DIR__ . '/vendor/autoload.php'; }
 require_once __DIR__ . '/includes/class-zau-union-module.php';
-require_once __DIR__ . '/includes/class-zau-passkeys.php';
 require_once __DIR__ . '/includes/class-zau-legacy-migration.php';
 require_once __DIR__ . '/includes/class-zau-bulk-regeneration.php';
 ZAU_Bulk_Regeneration::instance();
@@ -1520,6 +1518,7 @@ require_once __DIR__ . '/includes/class-zau-server-render.php';
 require_once __DIR__ . '/includes/class-zau-exact-migration.php';
 require_once __DIR__ . '/includes/class-zau-public-teasers.php';
 require_once __DIR__ . '/includes/class-zau-pwa.php';
+require_once __DIR__ . '/includes/class-zau-app-lock.php';
 require_once __DIR__ . '/includes/class-zau-display.php';
 require_once __DIR__ . '/includes/class-zau-missing-docs.php';
 require_once __DIR__ . '/includes/class-zau-push.php';

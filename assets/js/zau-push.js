@@ -91,7 +91,7 @@
     /* Окно «Включить уведомления?» */
     function closeBanner() { var b = document.getElementById('zau-push-banner'); if (b) { b.remove(); } }
     function banner() {
-        if (document.getElementById('zau-push-banner')) { return; }
+        if (document.getElementById('zau-push-banner') || document.querySelector('[data-zau-app-lock]')) { return; }
         var later = parseInt(LS.get('zau_push_later') || '0', 10);
         if (later && Date.now() - later < 7 * 864e5) { return; }
         var c = C.color || '#1565C0', d = document.createElement('div');
