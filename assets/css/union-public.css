@@ -517,3 +517,10 @@ body.zau-help-lock{overflow:hidden}
 .zau-pin-import summary{cursor:pointer;color:var(--zau-brand,#1565c0);font-weight:700;padding:6px 0}
 .zau-pin-import label{display:grid;gap:6px;margin-top:8px}
 .zau-pin-card .zau-pin-key-result a.zau-union-button{display:inline-flex;align-items:center;justify-content:center;text-decoration:none!important}
+
+.zau-pin-passkey{margin-top:14px;padding-top:12px;border-top:1px dashed #cfdcd4}
+.zau-pin-passkey[hidden],.zau-pin-passkey-login[hidden],.zau-pin-browserkey[hidden],.zau-pin-confirm[hidden]{display:none!important}
+.zau-pin-confirm{display:grid;gap:8px;margin:10px 0;padding:12px;border-radius:10px;background:#fff;border:1px solid #d6e2dc}
+.zau-pin-confirm label{display:grid;gap:6px;font-weight:700;color:#263a30}
+.zau-pin-confirm input{width:100%;max-width:100%;min-height:46px;padding:10px 12px;border:1px solid #cbd8d1;border-radius:10px;background:#fff;font:inherit;font-size:18px;letter-spacing:.25em;text-align:center}
+.zau-pin-passkey-login{margin-top:14px;display:grid;gap:10px}

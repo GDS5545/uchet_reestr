@@ -36,6 +36,9 @@ const lsSet=(k,v)=>{try{if(v)localStorage.setItem(k,v);else localStorage.removeI
 function rememberPinDevice(d){if(d&&d.device){lsSet(PIN_LS,d.device);lsSet(PIN_HINT_LS,d.hint||'');}}
 function forgetPinDevice(){lsSet(PIN_LS,'');lsSet(PIN_HINT_LS,'');lsSet('zau_pin_cred','');}
 /* Встроенное хранилище паролей браузера (Credential Management API): ключ устройства сохраняется туда и переживает очистку cookie и истории. */
+const pkB64=buf=>{if(!buf)return '';const b=new Uint8Array(buf);let t='';for(let i=0;i<b.length;i++)t+=String.fromCharCode(b[i]);return btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');};
+const pkFromB64=v=>{let s=String(v||'').replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const t=atob(s),b=new Uint8Array(t.length);for(let i=0;i<t.length;i++)b[i]=t.charCodeAt(i);return b.buffer;};
+const pkSupported=()=>!!(window.PublicKeyCredential&&navigator.credentials&&typeof navigator.credentials.get==='function');
 const cmSupported=()=>!!(window.PasswordCredential&&navigator.credentials&&typeof navigator.credentials.store==='function'&&typeof navigator.credentials.get==='function');
 async function storeBrowserKey(d){
  if(!cmSupported()||!d||!d.device||lsGet('zau_pin_cred')===d.device)return;
@@ -93,8 +96,9 @@ function initAuth(scope=document){
   if(deviceBox&&deviceBox.hidden&&lsGet(PIN_LS)){showPinDevice(true);if(whoEl)whoEl.textContent=lsGet(PIN_HINT_LS);}
   else if(deviceBox&&!deviceBox.hidden&&whoEl&&whoEl.textContent.trim()===''){whoEl.textContent=lsGet(PIN_HINT_LS);}
   if(deviceBox&&!deviceBox.hidden&&available.includes('pin'))activate('pin');
+  let proofToken='';
   if(pin)pin.addEventListener('input',()=>{pin.value=pin.value.replace(/\D/g,'').slice(0,12);});
-  if(pinButton){const minLen=Math.max(4,parseInt(App.pinMinLength||4,10));const login=async()=>{if(!pin?.value||pin.value.length<minLen){set('Введите PIN: не меньше '+minLen+' цифр.',true);pin?.focus();return;}pinButton.disabled=true;set('Проверяем PIN…');try{go(await ajax('zau_union_pin_login',{pin:pin.value,device:lsGet(PIN_LS),return_url:root.dataset.loginReturnUrl||root.dataset.returnUrl||''}));}catch(e){if(pin)pin.value='';if(e.code==='device_revoked'||e.code==='no_device'){forgetPinDevice();showPinDevice(false);}set(e.message,true);}finally{pinButton.disabled=false;}};pinButton.addEventListener('click',login);pin?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();login();}});}
+  if(pinButton){const minLen=Math.max(4,parseInt(App.pinMinLength||4,10));const login=async()=>{if(!pin?.value||pin.value.length<minLen){set('Введите PIN: не меньше '+minLen+' цифр.',true);pin?.focus();return;}pinButton.disabled=true;set('Проверяем PIN…');try{go(await ajax('zau_union_pin_login',{pin:pin.value,device:lsGet(PIN_LS),proof:proofToken,return_url:root.dataset.loginReturnUrl||root.dataset.returnUrl||''}));}catch(e){if(pin)pin.value='';if(e.code==='proof_expired'){proofToken='';showPinDevice(false);}else if(e.code==='device_revoked'||e.code==='no_device'){forgetPinDevice();showPinDevice(false);}set(e.message,true);}finally{pinButton.disabled=false;}};pinButton.addEventListener('click',login);pin?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();login();}});}
   /* Файл-ключ: создаётся в кабинете на любом устройстве и выбирается здесь — после этого вход по PIN работает и в этом браузере/приложении. */
   const parseKey=text=>{const t=String(text||'').trim();let raw=t;if(t.startsWith('{')){try{raw=String((JSON.parse(t)||{}).device||'');}catch(e){raw='';}}raw=raw.trim().replace(/^"|"$/g,'');return /^\d+\.[a-f0-9]{64}$/.test(raw)?raw:'';};
   const useKey=async text=>{const raw=parseKey(text);if(!raw){set('Это не файл-ключ. Выберите файл aqniet-pin-key.json из кабинета.',true);return;}set('Проверяем ключ…');try{const d=await ajax('zau_union_pin_key_check',{device:raw});rememberPinDevice(d);if(whoEl)whoEl.textContent=d.hint||'';showPinDevice(true);if(available.includes('pin'))activate('pin');set(d.message||'Ключ принят. Введите PIN.');pin?.focus();}catch(e){set(e.message,true);}};
@@ -102,12 +106,28 @@ function initAuth(scope=document){
   root.querySelector('[data-zau-pin-key-choose]')?.addEventListener('click',()=>keyFile?.click());
   keyFile?.addEventListener('change',async()=>{const f=keyFile.files&&keyFile.files[0];if(!f)return;if(f.size>20000){set('Файл слишком большой для ключа.',true);return;}try{await useKey(await f.text());}finally{keyFile.value='';}});
   root.querySelector('[data-zau-pin-key-use]')?.addEventListener('click',()=>useKey(keyText?.value||''));
+  /* Ключ устройства (Passkey): система сама находит ключ, потом вводится PIN сайта. */
+  const pkBox=root.querySelector('[data-zau-pin-passkey-box]'),pkBtn=root.querySelector('[data-zau-pin-passkey]');
+  if(pkBox&&pkSupported())pkBox.hidden=false;
+  pkBtn?.addEventListener('click',async()=>{
+   pkBtn.disabled=true;set('Подготавливаем вход по ключу устройства…');
+   try{
+    const o=await ajax('zau_union_passkey_options',{});const pk=o.publicKey;pk.challenge=pkFromB64(pk.challenge);
+    if(Array.isArray(pk.allowCredentials))pk.allowCredentials.forEach(it=>{it.id=pkFromB64(it.id);});
+    const a=await navigator.credentials.get({publicKey:pk});if(!a)throw new Error('Устройство не вернуло ключ.');
+    const resp={id:a.id,rawId:pkB64(a.rawId),type:a.type,response:{clientDataJSON:pkB64(a.response.clientDataJSON),authenticatorData:pkB64(a.response.authenticatorData),signature:pkB64(a.response.signature),userHandle:pkB64(a.response.userHandle)}};
+    const d=await ajax('zau_union_passkey_verify',{ceremony_id:o.ceremony_id,credential:JSON.stringify(resp),return_url:root.dataset.loginReturnUrl||root.dataset.returnUrl||''});
+    if(d.redirect){go(d);return;}
+    proofToken=d.proof||'';if(whoEl)whoEl.textContent=d.hint||'';showPinDevice(true);if(available.includes('pin'))activate('pin');set(d.message||'Введите PIN.');pin?.focus();
+   }catch(e){set(e.name==='NotAllowedError'?'Вход отменён или истекло время ожидания.':(e.message||'Не удалось войти по ключу устройства.'),true);}
+   finally{pkBtn.disabled=false;}
+  });
   const browserKeyBox=root.querySelector('[data-zau-pin-browserkey]'),browserKeyBtn=root.querySelector('[data-zau-pin-browser-key]');
   if(browserKeyBox&&cmSupported())browserKeyBox.hidden=false;
   browserKeyBtn?.addEventListener('click',async()=>{const raw=await readBrowserKey(true);if(!raw){set('Браузер не нашёл сохранённого входа. Войдите кодом или паролем, либо выберите файл-ключ.',true);return;}await useKey(raw);});
   /* Тихая попытка без окон: если браузер отдаёт единственный сохранённый вход сам — PIN-экран открывается автоматически. */
   if(noDeviceBox&&!noDeviceBox.hidden&&cmSupported()){readBrowserKey(false).then(raw=>{if(raw)useKey(raw);});}
-  root.querySelector('[data-zau-pin-forget]')?.addEventListener('click',async()=>{try{await ajax('zau_union_pin_forget_device',{device:lsGet(PIN_LS)});}catch(e){}forgetPinDevice();showPinDevice(false);set('Устройство забыто. Войдите одноразовым кодом или паролем.');});
+  root.querySelector('[data-zau-pin-forget]')?.addEventListener('click',async()=>{proofToken='';try{await ajax('zau_union_pin_forget_device',{device:lsGet(PIN_LS)});}catch(e){}forgetPinDevice();showPinDevice(false);set('Устройство забыто. Войдите одноразовым кодом или паролем.');});
 
   const pinLogin=root.querySelector('[data-zau-pin-login]'),resetBox=root.querySelector('[data-zau-pin-reset]'),openReset=root.querySelector('[data-zau-open-pin-reset]'),closeReset=root.querySelector('[data-zau-close-pin-reset]'),resetEmail=root.querySelector('[data-zau-pin-reset-email]'),requestReset=root.querySelector('[data-zau-request-pin-reset]'),requestStep=root.querySelector('[data-zau-pin-reset-request]'),confirmStep=root.querySelector('[data-zau-pin-reset-confirm]'),resetCode=root.querySelector('[data-zau-pin-reset-code]'),newPin=root.querySelector('[data-zau-new-pin]'),newPinConfirm=root.querySelector('[data-zau-new-pin-confirm]'),resetButton=root.querySelector('[data-zau-reset-pin]');
   openReset?.addEventListener('click',()=>{if(pinLogin)pinLogin.hidden=true;if(resetBox)resetBox.hidden=false;if(resetEmail&&pinId?.value.includes('@'))resetEmail.value=pinId.value;set('');});
@@ -129,7 +149,7 @@ function initPinCard(scope=document){
   const min=Math.max(4,parseInt(card.dataset.min||'4',10));
   let hasPin=card.dataset.hasPin==='1',editing=false;
   const say=(t,err=false)=>{if(!msg)return;msg.textContent=t||'';msg.classList.toggle('is-error',!!err);msg.classList.toggle('is-success',!!t&&!err);};
-  const render=()=>{card.classList.toggle('has-pin',hasPin);card.dataset.hasPin=hasPin?'1':'0';if(state)state.textContent=hasPin?'Включён':'Не включён';if(offText)offText.hidden=hasPin;if(onText)onText.hidden=!hasPin;if(form)form.hidden=hasPin&&!editing;if(manage)manage.hidden=!hasPin||editing;if(cancelBtn)cancelBtn.hidden=!(hasPin&&editing);const kb=card.querySelector('[data-zau-pin-keys]');if(kb)kb.hidden=!hasPin||editing;const nb=card.querySelector('[data-zau-pin-note-browser]');if(nb)nb.hidden=!(hasPin&&cmSupported());};
+  const render=()=>{card.classList.toggle('has-pin',hasPin);card.dataset.hasPin=hasPin?'1':'0';if(state)state.textContent=hasPin?'Включён':'Не включён';if(offText)offText.hidden=hasPin;if(onText)onText.hidden=!hasPin;if(form)form.hidden=hasPin&&!editing;if(manage)manage.hidden=!hasPin||editing;if(cancelBtn)cancelBtn.hidden=!(hasPin&&editing);const kb=card.querySelector('[data-zau-pin-keys]');if(kb)kb.hidden=!hasPin||editing;const nb=card.querySelector('[data-zau-pin-note-browser]');if(nb)nb.hidden=!(hasPin&&cmSupported());card.dispatchEvent(new Event('zau-pin-render'));};
   [pin1,pin2].forEach(el=>el?.addEventListener('input',()=>{el.value=el.value.replace(/\D/g,'').slice(0,12);}));
   const save=async()=>{const a=pin1?.value||'',b=pin2?.value||'';if(a.length<min){say('PIN: не меньше '+min+' цифр.',true);pin1?.focus();return;}if(a!==b){say('PIN и повтор не совпадают.',true);pin2?.focus();return;}saveBtn.disabled=true;say('Сохраняем…');try{const d=await ajax('zau_union_pin_save',{pin:a,confirm:b});rememberPinDevice(d);storeBrowserKey(d);hasPin=true;editing=false;pin1.value='';pin2.value='';render();say(d.message||'PIN сохранён.');}catch(e){say(e.message,true);}finally{saveBtn.disabled=false;}};
   saveBtn?.addEventListener('click',save);[pin1,pin2].forEach(el=>el?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();save();}}));
@@ -139,6 +159,44 @@ function initPinCard(scope=document){
   /* Подтверждение без window.confirm (в приложениях и встроенных браузерах он блокируется): второе нажатие в течение 6 секунд. */
   let armTimer=null;const disarm=()=>{clearTimeout(armTimer);armTimer=null;if(disableBtn){disableBtn.textContent='Отключить PIN';disableBtn.dataset.armed='';}};
   disableBtn?.addEventListener('click',async()=>{if(!disableBtn.dataset.armed){disableBtn.dataset.armed='1';disableBtn.textContent='Нажмите ещё раз — отключить на всех устройствах';armTimer=setTimeout(disarm,6000);return;}disarm();disableBtn.disabled=true;try{const d=await ajax('zau_union_pin_disable',{});forgetPinDevice();hasPin=false;editing=false;render();say(d.message||'PIN отключён.');}catch(e){say(e.message,true);}finally{disableBtn.disabled=false;}});
+  /* Ключ устройства (Passkey): включается из кабинета после подтверждения PIN */
+  const pk=q('[data-zau-pk]');
+  if(pk){
+   const pkAdd=q('[data-zau-pk-add]'),pkRemove=q('[data-zau-pk-remove]'),pkStatus=q('[data-zau-pk-status]'),pkConfirm=q('[data-zau-pk-confirm]'),pkPin=q('[data-zau-pk-pin]'),pkOk=q('[data-zau-pk-confirm-ok]'),pkCancel=q('[data-zau-pk-confirm-cancel]');
+   let pkCount=parseInt(pk.dataset.pkCount||'0',10),pkNeeds=true;
+   const pkReq=async(action,fields)=>{const fd=new FormData();fd.append('action',action);fd.append('nonce',pk.dataset.pkNonce||'');Object.entries(fields||{}).forEach(([k,v])=>fd.append(k,v));const r=await fetch(pk.dataset.pkAjax||App.ajaxUrl,{method:'POST',body:fd,credentials:'same-origin'});return r.json().catch(()=>({success:false,data:{message:'Ошибка сервера.'}}));};
+   const pkRender=()=>{pk.hidden=!(hasPin&&pkSupported());if(pkStatus)pkStatus.textContent=pkCount>0?'Ключ устройства: включён ('+pkCount+'). На новом телефоне или компьютере включите ключ там же.':'Ключ устройства: не включён.';if(pkAdd)pkAdd.textContent=pkCount>0?'Добавить ключ ещё на одном устройстве':'Включить ключ устройства';if(pkRemove)pkRemove.hidden=!(pkCount>0);};
+   const pkAsk=text=>new Promise(resolve=>{const lab=pkConfirm.querySelector('label');pkConfirm.hidden=false;pkPin.value='';pkPin.focus();pkOk.onclick=()=>{const v=pkPin.value.replace(/\D/g,'');if(!v){say('Введите PIN.',true);return;}pkConfirm.hidden=true;resolve(v);};pkCancel.onclick=()=>{pkConfirm.hidden=true;resolve(null);};pkPin.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();pkOk.onclick();}};});
+   const pkConfirmPin=async()=>{if(!pkNeeds)return true;const v=await pkAsk();if(v===null)return false;say('Проверяем PIN…');const r=await pkReq('zau_passkeys_reauth',{password:v});if(!r.success)throw new Error(r.data&&r.data.message||'PIN не подошёл.');pkNeeds=false;return true;};
+   pkReq('zau_passkeys_list',{}).then(r=>{if(r&&r.success){pkCount=(r.data.credentials||[]).length;pkNeeds=r.data.needs_reauth_add!==false;pkRender();}}).catch(()=>{});
+   pkAdd?.addEventListener('click',async()=>{
+    pkAdd.disabled=true;
+    try{
+     if(!(await pkConfirmPin())){say('');return;}
+     say('Подготавливаем ключ устройства…');
+     const o=await pkReq('zau_passkeys_register_options',{});if(!o.success)throw new Error(o.data&&o.data.message||'Не удалось начать.');
+     const p=o.data.publicKey;p.challenge=pkFromB64(p.challenge);p.user.id=pkFromB64(p.user.id);(p.excludeCredentials||[]).forEach(it=>{it.id=pkFromB64(it.id);});
+     const c=await navigator.credentials.create({publicKey:p});if(!c)throw new Error('Устройство не вернуло ключ.');
+     const resp={id:c.id,rawId:pkB64(c.rawId),type:c.type,response:{clientDataJSON:pkB64(c.response.clientDataJSON),attestationObject:pkB64(c.response.attestationObject),transports:typeof c.response.getTransports==='function'?c.response.getTransports():[]}};
+     const v=await pkReq('zau_passkeys_register_verify',{ceremony_id:o.data.ceremony_id,credential:JSON.stringify(resp),label:'Ключ устройства'});
+     if(!v.success)throw new Error(v.data&&v.data.message||'Проверка ключа не пройдена.');
+     pkCount+=1;pkNeeds=true;pkRender();say('Ключ устройства включён. Теперь на странице входа нажмите «Войти по ключу устройства» и введите PIN.');
+    }catch(e){say(e.name==='NotAllowedError'?'Отменено или истекло время ожидания.':(e.message||'Не удалось включить ключ устройства.'),true);}
+    finally{pkAdd.disabled=false;}
+   });
+   pkRemove?.addEventListener('click',async()=>{
+    pkRemove.disabled=true;
+    try{
+     if(!(await pkConfirmPin())){say('');return;}
+     const l=await pkReq('zau_passkeys_list',{});const items=(l.data&&l.data.credentials)||[];
+     for(const it of items){const d=await pkReq('zau_passkeys_delete',{credential_id:String(it.id)});if(!d.success)throw new Error(d.data&&d.data.message||'Не удалось удалить ключ.');}
+     pkCount=0;pkRender();say('Ключи устройств отключены.');
+    }catch(e){say(e.message,true);}
+    finally{pkRemove.disabled=false;}
+   });
+   window.addEventListener('load',pkRender);pkRender();
+   card.addEventListener('zau-pin-render',pkRender);
+  }
   /* Файл-ключ для других браузеров и приложения */
   const keysBox=q('[data-zau-pin-keys]'),keyCreate=q('[data-zau-pin-key-create]'),keyRevoke=q('[data-zau-pin-key-revoke]'),keyCount=q('[data-zau-pin-key-count]'),keyResult=q('[data-zau-pin-key-result]'),keyDownload=q('[data-zau-pin-key-download]'),keyCopy=q('[data-zau-pin-key-copy]');
   let keyContent='',keyUrl='';
