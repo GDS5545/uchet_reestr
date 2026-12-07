@@ -89,6 +89,10 @@ final class ZAU_Union_Module {
         add_action('wp_ajax_zau_union_pin_save', [$this, 'ajax_pin_save']);
         add_action('wp_ajax_zau_union_pin_disable', [$this, 'ajax_pin_disable']);
         add_action('wp_ajax_zau_union_pin_device_sync', [$this, 'ajax_pin_device_sync']);
+        add_action('wp_ajax_zau_union_pin_key_create', [$this, 'ajax_pin_key_create']);
+        add_action('wp_ajax_zau_union_pin_key_revoke', [$this, 'ajax_pin_key_revoke']);
+        add_action('wp_ajax_zau_union_pin_key_check', [$this, 'ajax_pin_key_check']);
+        add_action('wp_ajax_nopriv_zau_union_pin_key_check', [$this, 'ajax_pin_key_check']);
         add_action('wp_ajax_zau_union_pin_forget_device', [$this, 'ajax_pin_forget_device']);
         add_action('wp_ajax_nopriv_zau_union_pin_forget_device', [$this, 'ajax_pin_forget_device']);
         add_action('wp_ajax_nopriv_zau_union_pin_login', [$this, 'ajax_pin_login']);
@@ -2516,6 +2520,12 @@ final class ZAU_Union_Module {
                     <div class="zau-pin-nodevice" data-zau-pin-nodevice<?php echo $boundUser?' hidden':'';?>>
                         <p class="zau-auth-method-note">Это устройство ещё не запомнено (новый телефон или компьютер, режим инкогнито или очищенные данные сайта). Войдите здесь один раз одноразовым кодом или паролем — после этого кабинет будет открываться только по вашему PIN. Создавать PIN заново не нужно, если вы уже его задали.</p>
                         <?php if($switchButtons):?><div class="zau-auth-actions"><?php echo $switchButtons;?></div><?php endif;?>
+                        <div class="zau-pin-import" data-zau-pin-import>
+                            <p class="zau-auth-method-note"><strong>Есть файл-ключ?</strong> Его можно создать в кабинете на другом устройстве. Выберите файл — и входите по PIN, без кода и пароля.</p>
+                            <input type="file" accept=".json,application/json,text/plain" data-zau-pin-key-file hidden>
+                            <div class="zau-auth-actions"><button type="button" class="zau-union-button zau-auth-submit" data-zau-pin-key-choose><span>Выбрать файл-ключ</span></button></div>
+                            <details class="zau-pin-import-text"><summary>Или вставить ключ текстом</summary><label>Ключ<input type="text" autocomplete="off" data-zau-pin-key-text placeholder="Содержимое файла или значение «device»"></label><div class="zau-auth-actions"><button type="button" class="zau-union-button zau-auth-submit" data-zau-pin-key-use><span>Использовать ключ</span></button></div></details>
+                        </div>
                     </div>
                 </section><?php endif;?>
 
@@ -2598,6 +2608,7 @@ final class ZAU_Union_Module {
         if(empty($s['auth_pin_enabled']) || !$user || !$user->ID || $this->reject_front_admin_login($user))return '';
         $has=(bool)get_user_meta($user->ID,'zau_login_pin_hash',true);
         $min=max(4,(int)$s['pin_min_length']); $max=max($min,(int)$s['pin_max_length']);
+        $keys=0; $devs=get_user_meta($user->ID,'zau_pin_devices',true); if(is_array($devs)){foreach($devs as $d){if(!empty($d['portable']))$keys++;}}
         ob_start();?>
         <section class="zau-pin-card<?php echo $has?' has-pin':'';?>" data-zau-pin-card data-has-pin="<?php echo $has?'1':'0';?>" data-min="<?php echo (int)$min;?>" data-max="<?php echo (int)$max;?>">
             <div class="zau-pin-card-head"><strong>Быстрый вход по PIN</strong><span class="zau-pin-badge" data-zau-pin-state><?php echo $has?'Включён':'Не включён';?></span></div>
@@ -2612,6 +2623,14 @@ final class ZAU_Union_Module {
                 <button type="button" class="zau-pin-btn" data-zau-pin-change>Изменить PIN</button>
                 <button type="button" class="zau-pin-btn" data-zau-pin-forget>Забыть это устройство</button>
                 <button type="button" class="zau-pin-btn zau-pin-btn-danger" data-zau-pin-disable>Отключить PIN</button>
+            </div>
+            <div class="zau-pin-keys" data-zau-pin-keys<?php echo $has?'':' hidden';?>>
+                <p class="zau-pin-card-text"><strong>Другие браузеры и приложение.</strong> Создайте файл-ключ и сохраните его на телефон или компьютер. В любом браузере или в приложении выберите этот файл на странице входа — и дальше входите по PIN, без кода и пароля. Файл работает только вместе с вашим PIN.</p>
+                <div class="zau-pin-actions"><button type="button" class="zau-pin-btn" data-zau-pin-key-create>Создать файл-ключ</button><button type="button" class="zau-pin-btn zau-pin-btn-danger" data-zau-pin-key-revoke<?php echo $keys?'':' hidden';?>>Отозвать файлы-ключи (<span data-zau-pin-key-count><?php echo (int)$keys;?></span>)</button></div>
+                <div class="zau-pin-key-result" data-zau-pin-key-result hidden>
+                    <p class="zau-pin-card-text">Файл-ключ готов. Сохраните его — повторно показать нельзя.</p>
+                    <div class="zau-pin-actions"><a class="zau-union-button" data-zau-pin-key-download download="aqniet-pin-key.json" href="#">Скачать файл</a><button type="button" class="zau-pin-btn" data-zau-pin-key-copy>Скопировать ключ текстом</button></div>
+                </div>
             </div>
             <p class="zau-pin-msg" data-zau-pin-msg role="status" aria-live="polite"></p>
         </section>
@@ -3276,15 +3295,15 @@ final class ZAU_Union_Module {
     private function set_pin_device_cookie($user_id, $reset_devices = false) {
         $user_id=absint($user_id);
         if(!$user_id || !get_user_meta($user_id,'zau_login_pin_hash',true) || headers_sent())return false;
-        if($reset_devices)delete_user_meta($user_id,'zau_pin_devices');
         try{$token=bin2hex(random_bytes(32));}catch(Exception $e){$token=wp_generate_password(64,false,false);}
         $hash=$this->pin_device_hash($token);
         $devices=get_user_meta($user_id,'zau_pin_devices',true);
         if(!is_array($devices))$devices=[];
+        // «Сбросить устройства» не затрагивает файлы-ключи: они отзываются отдельной кнопкой.
+        if($reset_devices)$devices=array_filter($devices,function($d){return !empty($d['portable']);});
         $now=time();
         $devices[$hash]=['created'=>$now,'last_used'=>$now,'fails'=>0,'ua'=>substr(sanitize_text_field($_SERVER['HTTP_USER_AGENT']??''),0,190)];
-        uasort($devices,function($a,$b){return (int)($b['last_used']??0)<=>(int)($a['last_used']??0);});
-        $devices=array_slice($devices,0,12,true);
+        $devices=$this->trim_pin_devices($devices);
         update_user_meta($user_id,'zau_pin_devices',$devices);
         $days=max(30,min(3650,(int)$this->settings()['pin_device_days']));
         $expires=$now+$days*DAY_IN_SECONDS;
@@ -3292,6 +3311,27 @@ final class ZAU_Union_Module {
         setcookie(self::PIN_DEVICE_COOKIE,$value,$this->pin_device_cookie_options($expires));
         $_COOKIE[self::PIN_DEVICE_COOKIE]=$value;
         return $value;
+    }
+
+    /** Обычных устройств храним 12 последних, файлов-ключей — 5 (самые старые файлы отзываются). */
+    private function trim_pin_devices($devices) {
+        uasort($devices,function($a,$b){return (int)($b['last_used']??0)<=>(int)($a['last_used']??0);});
+        $normal=[];$portable=[];
+        foreach($devices as $h=>$d){if(!empty($d['portable']))$portable[$h]=$d;else $normal[$h]=$d;}
+        return array_slice($normal,0,12,true)+array_slice($portable,0,5,true);
+    }
+
+    /** Проверяет токен «id.токен» без побочных эффектов (cookie не трогает). Возвращает [пользователь, хэш, запись] или false. */
+    private function pin_device_lookup($raw) {
+        if(!is_string($raw) || !preg_match('/^\d+\.[a-f0-9]{64}$/',$raw))return false;
+        list($uid,$token)=explode('.',$raw,2);
+        $user_id=absint($uid);
+        $user=get_user_by('id',$user_id);
+        if(!$user || $this->reject_front_admin_login($user) || !get_user_meta($user_id,'zau_login_pin_hash',true))return false;
+        $devices=get_user_meta($user_id,'zau_pin_devices',true);
+        $hash=$this->pin_device_hash($token);
+        if(!is_array($devices) || !isset($devices[$hash]))return false;
+        return [$user,$hash,$devices[$hash]];
     }
 
     private function clear_pin_device_cookie() {
@@ -3310,29 +3350,31 @@ final class ZAU_Union_Module {
     private function pin_device_user($touch = true) {
         $raw=$this->pin_device_raw();
         if($raw==='')return false;
-        list($uid,$token)=explode('.',$raw,2);
-        $user_id=absint($uid);
-        $user=get_user_by('id',$user_id);
-        if(!$user || $this->reject_front_admin_login($user) || !get_user_meta($user_id,'zau_login_pin_hash',true)){$this->clear_pin_device_cookie();return false;}
-        $devices=get_user_meta($user_id,'zau_pin_devices',true);
-        $hash=$this->pin_device_hash($token);
-        if(!is_array($devices) || !isset($devices[$hash])){$this->clear_pin_device_cookie();return false;}
+        $found=$this->pin_device_lookup($raw);
+        if(!$found){$this->clear_pin_device_cookie();return false;}
+        list($user,$hash,$rec)=$found;
         if(empty($_COOKIE[self::PIN_DEVICE_COOKIE]) && !headers_sent()){
             $days=max(30,min(3650,(int)$this->settings()['pin_device_days']));
             setcookie(self::PIN_DEVICE_COOKIE,$raw,$this->pin_device_cookie_options(time()+$days*DAY_IN_SECONDS));
             $_COOKIE[self::PIN_DEVICE_COOKIE]=$raw;
         }
-        if($touch && time()-(int)($devices[$hash]['last_used']??0)>HOUR_IN_SECONDS){$devices[$hash]['last_used']=time();update_user_meta($user_id,'zau_pin_devices',$devices);}
+        if($touch && time()-(int)($rec['last_used']??0)>HOUR_IN_SECONDS){
+            $devices=get_user_meta($user->ID,'zau_pin_devices',true);
+            if(is_array($devices)&&isset($devices[$hash])){$devices[$hash]['last_used']=time();update_user_meta($user->ID,'zau_pin_devices',$devices);}
+        }
         return $user;
     }
 
-    /** Удаляет запись этого устройства (после неверных PIN или по кнопке «Это не мой аккаунт»). */
-    private function revoke_current_pin_device() {
+    /** Забывает это устройство. Запись на сервере удаляется (после неверных PIN или «Это не мой аккаунт»), но файл-ключ остаётся рабочим для других браузеров, если $keep_portable. */
+    private function revoke_current_pin_device($keep_portable = false) {
         $raw=$this->pin_device_raw();
-        if($raw!==''){
-            list($uid,$token)=explode('.',$raw,2);
-            $user_id=absint($uid);$devices=get_user_meta($user_id,'zau_pin_devices',true);
-            if(is_array($devices)){unset($devices[$this->pin_device_hash($token)]);update_user_meta($user_id,'zau_pin_devices',$devices);}
+        $found=$raw!==''?$this->pin_device_lookup($raw):false;
+        if($found){
+            list($user,$hash,$rec)=$found;
+            if(!($keep_portable && !empty($rec['portable']))){
+                $devices=get_user_meta($user->ID,'zau_pin_devices',true);
+                if(is_array($devices)){unset($devices[$hash]);update_user_meta($user->ID,'zau_pin_devices',$devices);}
+            }
         }
         $this->clear_pin_device_cookie();
     }
@@ -3450,10 +3492,63 @@ final class ZAU_Union_Module {
         wp_send_json_success(['device'=>$device?:'','hint'=>$device?$this->pin_hint($user):'']);
     }
 
+    /** Создаёт переносной файл-ключ: токен устройства, который можно сохранить файлом и использовать в любом браузере или в приложении. Сам по себе файл вход не открывает — нужен ещё PIN. */
+    public function ajax_pin_key_create() {
+        check_ajax_referer(self::NONCE,'nonce');
+        if(!is_user_logged_in())wp_send_json_error(['message'=>'Войдите в личный кабинет.'],403);
+        $user=wp_get_current_user();
+        if($this->reject_front_admin_login($user))wp_send_json_error(['message'=>'Для административной учётной записи недоступно.'],403);
+        if(!get_user_meta($user->ID,'zau_login_pin_hash',true))wp_send_json_error(['message'=>'Сначала создайте PIN.'],400);
+        try{$token=bin2hex(random_bytes(32));}catch(Exception $e){$token=wp_generate_password(64,false,false);}
+        $devices=get_user_meta($user->ID,'zau_pin_devices',true); if(!is_array($devices))$devices=[];
+        $now=time();
+        $devices[$this->pin_device_hash($token)]=['created'=>$now,'last_used'=>$now,'fails'=>0,'portable'=>1,'ua'=>'Файл-ключ'];
+        $devices=$this->trim_pin_devices($devices);
+        update_user_meta($user->ID,'zau_pin_devices',$devices);
+        $raw=$user->ID.'.'.$token;
+        $count=0; foreach($devices as $d){if(!empty($d['portable']))$count++;}
+        $content=wp_json_encode([
+            'type'=>'aqniet-pin-key','v'=>1,
+            'site'=>(string)wp_parse_url(home_url('/'),PHP_URL_HOST),
+            'account'=>$this->pin_hint($user),
+            'device'=>$raw,
+            'warning'=>'Файл вместе с вашим PIN открывает вход в личный кабинет. Не передавайте его другим людям.',
+        ],JSON_UNESCAPED_UNICODE|JSON_PRETTY_PRINT);
+        $this->log('pin_key_created','user',$user->ID,'Создан файл-ключ · '.$this->device_summary());
+        wp_send_json_success(['message'=>'Файл-ключ создан. Сохраните его: повторно показать его нельзя.','filename'=>'aqniet-pin-key.json','content'=>$content,'device'=>$raw,'count'=>$count]);
+    }
+
+    /** Отозвать все файлы-ключи. */
+    public function ajax_pin_key_revoke() {
+        check_ajax_referer(self::NONCE,'nonce');
+        if(!is_user_logged_in())wp_send_json_error(['message'=>'Войдите в личный кабинет.'],403);
+        $user=wp_get_current_user();
+        $devices=get_user_meta($user->ID,'zau_pin_devices',true); if(!is_array($devices))$devices=[];
+        $removed=0; foreach($devices as $h=>$d){if(!empty($d['portable'])){unset($devices[$h]);$removed++;}}
+        update_user_meta($user->ID,'zau_pin_devices',$devices);
+        $this->log('pin_key_revoked','user',$user->ID,'Файлы-ключи отозваны ('.$removed.')');
+        wp_send_json_success(['message'=>$removed?'Файлы-ключи отозваны. Старые файлы больше не работают.':'Файлов-ключей не было.','count'=>0]);
+    }
+
+    /** Принимает ключ из файла на странице входа: проверяет его и запоминает браузер (cookie), ничего не меняя в аккаунте. */
+    public function ajax_pin_key_check() {
+        check_ajax_referer(self::NONCE,'nonce');
+        $raw=trim((string)wp_unslash($_POST['device']??''));
+        $found=$this->pin_device_lookup($raw);
+        if(!$found)wp_send_json_error(['message'=>'Ключ не подходит: он недействителен или отозван. Создайте новый в кабинете.','code'=>'bad_key'],404);
+        list($user,,)=$found;
+        if(!headers_sent()){
+            $days=max(30,min(3650,(int)$this->settings()['pin_device_days']));
+            setcookie(self::PIN_DEVICE_COOKIE,$raw,$this->pin_device_cookie_options(time()+$days*DAY_IN_SECONDS));
+            $_COOKIE[self::PIN_DEVICE_COOKIE]=$raw;
+        }
+        wp_send_json_success(['message'=>'Ключ принят. Введите PIN.','device'=>$raw,'hint'=>$this->pin_hint($user)]);
+    }
+
     /** «Это не мой аккаунт» / «Забыть это устройство». */
     public function ajax_pin_forget_device() {
         check_ajax_referer(self::NONCE,'nonce');
-        $this->revoke_current_pin_device();
+        $this->revoke_current_pin_device(true);
         if(is_user_logged_in() && !headers_sent())setcookie('zau_pin_off','1',['expires'=>time()+30*DAY_IN_SECONDS,'path'=>'/','secure'=>is_ssl(),'samesite'=>'Lax']);
         wp_send_json_success(['message'=>'Устройство забыто.']);
     }
