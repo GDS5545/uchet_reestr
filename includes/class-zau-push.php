@@ -287,12 +287,21 @@ final class ZAU_Push {
         return true;
     }
 
+    /** Открыто ли из приложения (Android TWA открывает сайт с ?zau_app=1). Метка запоминается в cookie. */
+    public static function is_app() {
+        if (!empty($_GET['zau_app']) && empty($_COOKIE['zau_app']) && !headers_sent()) {
+            setcookie('zau_app', '1', ['expires' => time() + 10 * YEAR_IN_SECONDS, 'path' => '/', 'secure' => is_ssl(), 'samesite' => 'Lax']);
+            $_COOKIE['zau_app'] = '1';
+        }
+        return !empty($_COOKIE['zau_app']) || !empty($_GET['zau_app']);
+    }
+
     public static function front_assets() {
         $s = self::settings();
         if (!is_user_logged_in() || empty($s['enabled']) || is_admin()) { return; }
         if (class_exists('ZAU_PWA') && empty(ZAU_PWA::settings()['enabled'])) { return; }
         $isStaff = current_user_can('manage_options') || current_user_can(ZAU_Certificate_PDF_Generator::CAP_MANAGE);
-        $isApp = class_exists('ZAU_App_Lock') ? ZAU_App_Lock::is_app() : false;
+        $isApp = self::is_app();
         self::enqueue_client(!empty($s['prompt']) && !$isStaff && (empty($s['prompt_app_only']) || $isApp));
     }
 

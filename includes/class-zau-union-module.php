@@ -4,7 +4,6 @@ if (!defined('ABSPATH')) { exit; }
 final class ZAU_Union_Module {
     const VERSION = '2.35.3';
     const DB_VERSION = '2.18.2';
-    const PIN_DEVICE_COOKIE = 'zau_pin_device';
     const OPT_DB_VERSION = 'zau_union_db_version';
     const OPT_SETTINGS = 'zau_union_settings';
     const NONCE = 'zau_union_nonce';
@@ -40,7 +39,6 @@ final class ZAU_Union_Module {
         add_action('init', [$this, 'register_info_post_type']);
         add_action('init', [$this, 'register_benefit_post_type']);
         add_action('init', [$this, 'register_cabinet_tab_post_type']);
-        add_action('init', [$this, 'maybe_bind_current_pin_device'], 20);
         add_action('admin_menu', [$this, 'admin_menu'], 20);
         add_action('admin_enqueue_scripts', [$this, 'admin_assets']);
         add_action('add_meta_boxes_zau_union_tab', [$this, 'add_cabinet_tab_meta_boxes']);
@@ -809,8 +807,6 @@ final class ZAU_Union_Module {
             'pin_max_attempts'=>5,
             'pin_lock_minutes'=>15,
             'pin_reset_expiry'=>600,
-            'pin_device_only'=>1,
-            'pin_device_days'=>365,
             'sms_webhook_url'=>'',
             'sms_webhook_token'=>'',
             'dadata_enabled'=>0,
@@ -2169,8 +2165,6 @@ final class ZAU_Union_Module {
         <tr><th>Длина PIN</th><td>от <input type="number" min="4" max="10" name="pin_min_length" value="<?php echo (int)$s['pin_min_length'];?>" style="width:80px"> до <input type="number" min="4" max="12" name="pin_max_length" value="<?php echo (int)$s['pin_max_length'];?>" style="width:80px"> цифр</td></tr>
         <tr><th>Защита от перебора</th><td><input type="number" min="3" max="15" name="pin_max_attempts" value="<?php echo (int)$s['pin_max_attempts'];?>" style="width:80px"> попыток, затем блокировка на <input type="number" min="1" max="1440" name="pin_lock_minutes" value="<?php echo (int)$s['pin_lock_minutes'];?>" style="width:90px"> минут</td></tr>
         <tr><th>Срок кода восстановления</th><td><input type="number" min="300" max="3600" name="pin_reset_expiry" value="<?php echo (int)$s['pin_reset_expiry'];?>"> секунд</td></tr>
-        <tr><th>Вход только по PIN</th><td><label><input type="checkbox" name="pin_device_only" value="1" <?php checked($s['pin_device_only'],1);?>> На уже привязанном устройстве показывать только поле PIN, без email, телефона и логина</label><p class="description">Устройство безопасно привязывается после регистрации, восстановления PIN либо первого входа по одноразовому коду/паролю. На новом устройстве нужно один раз подтвердить аккаунт.</p></td></tr>
-        <tr><th>Срок привязки устройства</th><td><input type="number" min="30" max="3650" name="pin_device_days" value="<?php echo (int)$s['pin_device_days'];?>"> дней</td></tr>
         </table>
         <h2>Одноразовый код</h2><table class="form-table"><tr><th>Срок действия, секунд</th><td><input type="number" min="60" max="1800" name="otp_expiry" value="<?php echo (int)$s['otp_expiry'];?>"></td></tr><tr><th>Повторная отправка, секунд</th><td><input type="number" min="30" max="600" name="otp_resend" value="<?php echo (int)$s['otp_resend'];?>"></td></tr><tr><th>Максимум попыток</th><td><input type="number" min="3" max="10" name="otp_max_attempts" value="<?php echo (int)$s['otp_max_attempts'];?>"></td></tr><tr><th>SMS webhook URL</th><td><input type="url" class="large-text" name="sms_webhook_url" value="<?php echo esc_attr($s['sms_webhook_url']);?>"><p class="description">Плагин отправляет POST JSON: <code>{"phone":"+770...","code":"123456","message":"..."}</code>. Без webhook вход по телефону не отправит SMS; вход по email работает через wp_mail.</p></td></tr><tr><th>Bearer-токен SMS</th><td><input type="password" class="large-text" name="sms_webhook_token" value="<?php echo esc_attr($s['sms_webhook_token']);?>"></td></tr></table>
         <h2>Статусы, согласование и личная карточка</h2><table class="form-table">
@@ -2219,7 +2213,7 @@ final class ZAU_Union_Module {
         $this->require_cap(ZAU_Certificate_PDF_Generator::CAP_MANAGE); check_admin_referer(self::NONCE);
         $s=$this->settings();
         foreach(['default_form_id','login_page_id','form_page_id','cabinet_page_id','org_registry_page_id','otp_expiry','otp_resend','otp_max_attempts'] as $k)$s[$k]=absint($_POST[$k]??0);
-        foreach(['auth_otp_email','auth_otp_phone','auth_pin_enabled','auth_password_enabled','auth_show_tabs','auth_show_recovery','pin_device_only','design_mobile_steps','design_mobile_bottom_nav','design_quick_actions','design_document_search','auto_member_status_on_approval','member_card_member_edit','member_card_tab_enabled','hide_admin_for_non_admin','benefits_tab_enabled','redirect_after_registration','redirect_after_login','assets_everywhere'] as $k)$s[$k]=empty($_POST[$k])?0:1;
+        foreach(['auth_otp_email','auth_otp_phone','auth_pin_enabled','auth_password_enabled','auth_show_tabs','auth_show_recovery','design_mobile_steps','design_mobile_bottom_nav','design_quick_actions','design_document_search','auto_member_status_on_approval','member_card_member_edit','member_card_tab_enabled','hide_admin_for_non_admin','benefits_tab_enabled','redirect_after_registration','redirect_after_login','assets_everywhere'] as $k)$s[$k]=empty($_POST[$k])?0:1;
         $primary=sanitize_hex_color(wp_unslash($_POST['design_primary']??''));
         $s['design_primary']=$primary?:'#1565C0';
         $s['modal_close_position']=in_array(($_POST['modal_close_position']??'right'),['right','left'],true)?$_POST['modal_close_position']:'right';
@@ -2238,7 +2232,6 @@ final class ZAU_Union_Module {
         $s['pin_max_attempts']=max(3,min(15,absint($_POST['pin_max_attempts']??5)));
         $s['pin_lock_minutes']=max(1,min(1440,absint($_POST['pin_lock_minutes']??15)));
         $s['pin_reset_expiry']=max(300,min(3600,absint($_POST['pin_reset_expiry']??600)));
-        $s['pin_device_days']=max(30,min(3650,absint($_POST['pin_device_days']??365)));
         $s['sms_webhook_url']=esc_url_raw(wp_unslash($_POST['sms_webhook_url']??''));
         $s['sms_webhook_token']=sanitize_text_field(wp_unslash($_POST['sms_webhook_token']??''));
         $s['dadata_enabled']=empty($_POST['dadata_enabled'])?0:1;
@@ -2314,7 +2307,6 @@ final class ZAU_Union_Module {
             'show_heading'=>$this->shortcode_switch($atts['show_heading'] ?? 'yes', true),
             'show_description'=>$this->shortcode_switch($atts['show_description'] ?? 'yes', true),
             'show_remember'=>$this->shortcode_switch($atts['show_remember'] ?? 'yes', true),
-            'pin_device_only'=>!empty($s['pin_device_only']) && $this->shortcode_switch($atts['pin_device_only'] ?? 'inherit', true),
         ];
     }
 
@@ -2416,7 +2408,7 @@ final class ZAU_Union_Module {
             'id'=>0,'slug'=>'','pin_setup'=>'inherit','mobile_steps'=>'off',
             'return_url'=>'','login_return_url'=>'','register_return_url'=>'','methods'=>'inherit','otp_channels'=>'inherit','default_method'=>'',
             'flow'=>'combined','default_flow'=>'','show_flow_tabs'=>'yes','start_screen'=>'yes',
-            'show_tabs'=>'inherit','show_recovery'=>'inherit','show_heading'=>'yes','show_description'=>'yes','show_remember'=>'yes','pin_device_only'=>'inherit','show_help'=>'yes',
+            'show_tabs'=>'inherit','show_recovery'=>'inherit','show_heading'=>'yes','show_description'=>'yes','show_remember'=>'yes','show_help'=>'yes',
             'heading'=>'','description'=>'','help_label'=>'','choice_title'=>'','choice_text'=>'','register_title'=>'','register_text'=>'','register_icon'=>'','login_title'=>'','login_text'=>'','login_icon'=>''
         ],$atts,'zau_union_auth');
         $returnUrl=esc_url_raw($atts['return_url']);
@@ -2448,7 +2440,7 @@ final class ZAU_Union_Module {
         $activeMethod=$cfg['default'];
         if(!in_array($activeMethod,$cfg['methods'],true))$activeMethod=$cfg['methods'][0]??'otp';
         ob_start(); ?>
-        <div class="zau-union-panel zau-auth<?php echo $activeFlow==='choice'?' is-choosing':' is-flow-selected';?>" data-zau-auth data-return-url="<?php echo esc_attr($returnUrl);?>" data-login-return-url="<?php echo esc_attr($loginReturnUrl);?>" data-register-return-url="<?php echo esc_attr($registerReturnUrl);?>" data-default-method="<?php echo esc_attr($cfg['default']);?>" data-methods="<?php echo esc_attr(implode(',',$cfg['methods']));?>" data-otp-channels="<?php echo esc_attr(implode(',',$cfg['otp_channels']));?>" data-auth-flow="<?php echo esc_attr($cfg['flow']);?>" data-default-flow="<?php echo esc_attr($activeFlow);?>" data-start-screen="<?php echo $cfg['start_screen']?'1':'0';?>" data-pin-device-only="<?php echo $cfg['pin_device_only']?'1':'0';?>">
+        <div class="zau-union-panel zau-auth<?php echo $activeFlow==='choice'?' is-choosing':' is-flow-selected';?>" data-zau-auth data-return-url="<?php echo esc_attr($returnUrl);?>" data-login-return-url="<?php echo esc_attr($loginReturnUrl);?>" data-register-return-url="<?php echo esc_attr($registerReturnUrl);?>" data-default-method="<?php echo esc_attr($cfg['default']);?>" data-methods="<?php echo esc_attr(implode(',',$cfg['methods']));?>" data-otp-channels="<?php echo esc_attr(implode(',',$cfg['otp_channels']));?>" data-auth-flow="<?php echo esc_attr($cfg['flow']);?>" data-default-flow="<?php echo esc_attr($activeFlow);?>" data-start-screen="<?php echo $cfg['start_screen']?'1':'0';?>">
             <?php if($cfg['show_heading']):?><h2><?php echo esc_html($atts['heading']!==''?$atts['heading']:($cfg['flow']==='register'?'Регистрация в профсоюз':($cfg['flow']==='combined'?'Личный кабинет профсоюза':'Вход в личный кабинет')));?></h2><?php endif;?>
             <?php if($cfg['show_description']):?><p class="zau-auth-main-description"><?php if($atts['description']!==''){echo esc_html($atts['description']);}else echo $cfg['flow']==='login'?'Выберите способ входа для уже созданного аккаунта.':($cfg['flow']==='combined'?'Сначала выберите: создать новый кабинет или войти в существующий.':($registrationMode==='direct'?'Заполните регистрационную анкету. Подтверждающий код не требуется.':'Сначала подтвердите email или телефон, затем заполните заявление.'));?></p><?php endif;?>
             <?php if($this->shortcode_switch($atts['show_help']??'yes',true)) echo $this->help_popup_html($atts['help_label']!==''?sanitize_text_field($atts['help_label']):'Как зарегистрироваться или войти?',$activeFlow==='login'?'recovery':'register');?>
@@ -2497,8 +2489,8 @@ final class ZAU_Union_Module {
                 <p class="zau-auth-login-help">Постоянный PIN работает только после того, как он был создан в анкете или восстановлен по email.</p>
                 <?php if(class_exists('ZAU_Passkeys') && ZAU_Passkeys::instance()->is_enabled()): ?>
                 <div class="zau-auth-passkey" data-zau-passkey-login>
-                    <button type="button" class="zau-union-button zau-auth-submit" data-zau-passkey-login-button>Войти с помощью Passkey</button>
-                    <p class="zau-auth-method-note">Подтвердите вход с помощью Face ID, Touch ID, Windows Hello или ключа безопасности.</p>
+                    <button type="button" class="zau-union-button zau-auth-submit" data-zau-passkey-login-button>Войти по PIN или отпечатку устройства</button>
+                    <p class="zau-auth-method-note">Логин и пароль не нужны: телефон или компьютер сам предложит ввести PIN-код экрана, отпечаток или Face ID. Работает, даже если браузер очистил cookie и историю — нужно один раз включить этот вход в личном кабинете.</p>
                 </div>
                 <?php endif; ?>
                 <?php if($cfg['show_tabs'] && count($cfg['methods'])>1):?><div class="zau-auth-tabs" role="tablist"><?php foreach($cfg['methods'] as $method):?><button type="button" class="zau-auth-tab<?php echo $activeMethod===$method?' is-active':'';?>" data-zau-auth-tab="<?php echo esc_attr($method);?>" role="tab" aria-selected="<?php echo $activeMethod===$method?'true':'false';?>"><?php echo esc_html($methodLabels[$method]);?></button><?php endforeach;?></div><?php endif;?>
@@ -2510,14 +2502,8 @@ final class ZAU_Union_Module {
                 </section><?php endif;?>
 
                 <?php if(in_array('pin',$cfg['methods'],true)):?><section class="zau-auth-method<?php echo $activeMethod==='pin'?' is-active':'';?>" data-zau-auth-panel="pin"<?php echo $activeMethod==='pin'?'':' hidden';?>>
-                    <?php if($cfg['pin_device_only']):?>
-                        <p class="zau-auth-method-note">Введите только постоянный PIN. Email, телефон и логин не требуются.</p>
-                        <div data-zau-pin-login><label>Постоянный PIN<input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="12" data-zau-pin autocomplete="current-password" placeholder="Введите PIN"></label><div class="zau-auth-actions"><button type="button" class="zau-union-button zau-auth-submit" data-zau-pin-login-button><span>Войти</span></button><?php if($cfg['show_recovery']):?><button type="button" class="zau-link-button" data-zau-open-pin-reset>Не помню PIN</button><?php endif;?></div></div>
-                        <?php if(in_array('otp',$cfg['methods'],true) || in_array('password',$cfg['methods'],true)):?><div class="zau-pin-device-help"><small>Первый вход на новом устройстве:</small><div class="zau-auth-actions"><?php if(in_array('otp',$cfg['methods'],true)):?><button type="button" class="zau-link-button" data-zau-switch-method="otp">Войти одноразовым кодом</button><?php endif;?><?php if(in_array('password',$cfg['methods'],true)):?><button type="button" class="zau-link-button" data-zau-switch-method="password">Войти с паролем</button><?php endif;?></div></div><?php endif;?>
-                    <?php else:?>
                         <p class="zau-auth-method-note">Введите email, телефон или логин и PIN, который вы придумали при регистрации.</p>
                         <div data-zau-pin-login><label>Email, телефон или логин<input type="text" data-zau-pin-identifier autocomplete="username" placeholder="Email, телефон или логин"></label><label>Постоянный PIN<input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="12" data-zau-pin autocomplete="current-password" placeholder="Ваш цифровой PIN"></label><div class="zau-auth-actions"><button type="button" class="zau-union-button zau-auth-submit" data-zau-pin-login-button><span>Войти по PIN</span></button><?php if($cfg['show_recovery']):?><button type="button" class="zau-link-button" data-zau-open-pin-reset>Не помню PIN</button><?php endif;?></div></div>
-                    <?php endif;?>
                     <?php if($cfg['show_recovery']):?><div class="zau-pin-reset" data-zau-pin-reset hidden><h4>Создать новый PIN</h4><p>Укажите email аккаунта. Мы отправим одноразовый код для создания нового PIN.</p><div data-zau-pin-reset-request><label>Email<input type="email" data-zau-pin-reset-email autocomplete="email"></label><button type="button" class="zau-union-button zau-auth-submit" data-zau-request-pin-reset><span>Отправить код восстановления</span></button></div><div data-zau-pin-reset-confirm hidden><label>Код из письма<input type="text" inputmode="numeric" maxlength="6" data-zau-pin-reset-code autocomplete="one-time-code"></label><label>Новый PIN<input type="password" inputmode="numeric" maxlength="12" data-zau-new-pin autocomplete="new-password"></label><label>Повторите PIN<input type="password" inputmode="numeric" maxlength="12" data-zau-new-pin-confirm autocomplete="new-password"></label><button type="button" class="zau-union-button zau-auth-submit" data-zau-reset-pin><span>Сохранить новый PIN и войти</span></button></div><button type="button" class="zau-link-button" data-zau-close-pin-reset>Вернуться ко входу</button></div><?php endif;?>
                 </section><?php endif;?>
 
@@ -2547,7 +2533,7 @@ final class ZAU_Union_Module {
             'id'=>0,'slug'=>'','pin_setup'=>'inherit','mobile_steps'=>'inherit','embedded_auth'=>'no',
             'return_url'=>'','login_return_url'=>'','register_return_url'=>'','methods'=>'inherit','otp_channels'=>'inherit','default_method'=>'',
             'flow'=>'combined','default_flow'=>'','show_flow_tabs'=>'yes','start_screen'=>'yes',
-            'show_tabs'=>'inherit','show_recovery'=>'inherit','show_heading'=>'yes','show_description'=>'yes','show_remember'=>'yes','pin_device_only'=>'inherit'
+            'show_tabs'=>'inherit','show_recovery'=>'inherit','show_heading'=>'yes','show_description'=>'yes','show_remember'=>'yes'
         ],$atts,'zau_union_form');
         static $depth=0;
         if($depth>2)return '<div class="zau-union-panel">Форма временно недоступна: проверьте «Оформление и данные → Сценарий регистрации».</div>';
@@ -2867,6 +2853,20 @@ final class ZAU_Union_Module {
                 <?php endforeach;?>
             </nav>
 
+            <?php if(in_array('passkeys',$enabledTabs,true) && class_exists('ZAU_Passkeys') && ZAU_Passkeys::instance()->is_enabled() && !ZAU_Passkeys::instance()->user_has_passkey(get_current_user_id())): ?>
+            <div class="zau-passkey-nudge" data-zau-passkey-nudge hidden style="margin:12px 0;padding:12px 14px;border:1px solid #c9dccf;border-radius:10px;background:#f3faf5">
+                <strong>Входите быстрее — без логина и пароля</strong>
+                <p style="margin:4px 0 8px">Включите вход по PIN-коду экрана или отпечатку этого устройства. Он работает, даже если браузер очистил cookie.</p>
+                <button type="button" class="zau-union-button" data-zau-passkey-nudge-open>Включить</button>
+                <button type="button" class="zau-link-button" data-zau-passkey-nudge-later>Позже</button>
+            </div>
+            <script>(function(){var n=document.querySelector('[data-zau-passkey-nudge]');if(!n||!window.PublicKeyCredential)return;var KEY='zau_passkey_prompt_later';
+            try{var t=parseInt(localStorage.getItem(KEY)||'0',10);if(t&&Date.now()-t<7*864e5)return;}catch(e){}
+            n.hidden=false;
+            n.querySelector('[data-zau-passkey-nudge-later]').addEventListener('click',function(){n.hidden=true;try{localStorage.setItem(KEY,String(Date.now()));}catch(e){}});
+            n.querySelector('[data-zau-passkey-nudge-open]').addEventListener('click',function(){var t=document.getElementById('zau-tab-passkeys');if(t){t.click();}});
+            })();</script>
+            <?php endif; ?>
             <?php if(in_array('home',$enabledTabs,true)):?>
             <section id="zau-home" class="zau-cabinet-section zau-cabinet-tab-panel" role="tabpanel" aria-labelledby="zau-tab-home" data-zau-tab-panel="home"<?php echo $activeTab==='home'?'':' hidden';?>>
                 <div class="zau-section-head"><div><h3>Главная</h3><p>Краткая информация о членстве и личном кабинете.</p></div></div>
@@ -3007,9 +3007,9 @@ final class ZAU_Union_Module {
 
             <?php if(in_array('passkeys',$enabledTabs,true) && class_exists('ZAU_Passkeys') && ZAU_Passkeys::instance()->is_enabled()): ?>
             <section id="zau-passkeys" class="zau-cabinet-section zau-cabinet-tab-panel" role="tabpanel" aria-labelledby="zau-tab-passkeys" data-zau-tab-panel="passkeys"<?php echo $activeTab==='passkeys'?'':' hidden';?>>
-                <div class="zau-section-head"><div><h3>Ключи доступа (Passkeys)</h3><p>Вход в AQNIET с помощью Face ID, Touch ID, Windows Hello или ключа безопасности.</p></div></div>
+                <div class="zau-section-head"><div><h3>Ключи доступа (Passkeys)</h3><p>Вход без логина и пароля: по PIN-коду экрана устройства, отпечатку или Face ID. Ключ хранится в самом телефоне/компьютере (или в связке ключей Google/Apple), поэтому вход работает и после очистки cookie и истории браузера.</p></div></div>
                 <div class="zau-passkeys-panel" data-zau-passkeys data-ajax-url="<?php echo esc_url(admin_url('admin-ajax.php')); ?>" data-nonce="<?php echo esc_attr(wp_create_nonce('zau_cert_nonce')); ?>">
-                    <div class="zau-passkeys-actions"><label for="zau-passkey-label">Название устройства</label><input id="zau-passkey-label" type="text" maxlength="100" value="Мой телефон / компьютер" data-zau-passkey-label><button type="button" class="zau-union-button" data-zau-passkey-add>Добавить Passkey</button></div>
+                    <div class="zau-passkeys-actions"><label for="zau-passkey-label">Название устройства</label><input id="zau-passkey-label" type="text" maxlength="100" value="Мой телефон / компьютер" data-zau-passkey-label><button type="button" class="zau-union-button" data-zau-passkey-add>Включить вход по PIN / отпечатку</button></div>
                     <p class="zau-passkeys-message" data-zau-passkey-message role="status" aria-live="polite"></p>
                     <div data-zau-passkey-list><div class="zau-empty-state">Загружаем зарегистрированные ключи…</div></div>
                 </div>
@@ -3022,6 +3022,7 @@ final class ZAU_Union_Module {
                     var list=root.querySelector('[data-zau-passkey-list]');
                     var message=root.querySelector('[data-zau-passkey-message]');
                     var add=root.querySelector('[data-zau-passkey-add]');
+                    var needsReauth=true;
                     function say(text,isError){message.textContent=text||'';message.classList.toggle('is-error',!!isError);}
                     function b64url(buffer){
                         var bytes=new Uint8Array(buffer), binary='';
@@ -3044,6 +3045,7 @@ final class ZAU_Union_Module {
                         request('zau_passkeys_list').then(function(result){
                             if(!result.success) throw new Error(result.data&&result.data.message||'Не удалось загрузить ключи.');
                             var items=result.data.credentials||[];
+                            needsReauth=result.data.needs_reauth_add!==false;
                             if(!items.length){list.innerHTML='<div class="zau-empty-state">Passkey ещё не добавлены.</div>';return;}
                             list.innerHTML='';
                             items.forEach(function(item){
@@ -3053,7 +3055,7 @@ final class ZAU_Union_Module {
                                 var remove=document.createElement('button'); remove.type='button'; remove.className='zau-union-button zau-secondary-button'; remove.textContent='Удалить';
                                 remove.addEventListener('click',function(){
                                     if(!window.confirm('Удалить этот Passkey? С его помощью больше нельзя будет войти.')) return;
-                                    var password=window.prompt('Для удаления ключа подтвердите пароль WordPress:');
+                                    var password=window.prompt('Для удаления ключа введите ваш PIN или пароль:');
                                     if(password===null || password==='') return;
                                     remove.disabled=true;
                                     request('zau_passkeys_reauth',{password:password}).then(function(auth){
@@ -3073,13 +3075,20 @@ final class ZAU_Union_Module {
                         if(!window.PublicKeyCredential || !navigator.credentials || !navigator.credentials.create){
                             say('Этот браузер не поддерживает регистрацию Passkeys.',true);return;
                         }
-                        var password=window.prompt('Для защиты аккаунта подтвердите пароль WordPress:');
-                        if(password===null || password==='') return;
-                        add.disabled=true; say('Проверяем пароль…',false);
-                        request('zau_passkeys_reauth',{password:password}).then(function(auth){
-                            password='';
-                            if(!auth.success) throw new Error(auth.data&&auth.data.message||'Не удалось подтвердить пароль.');
-                            say('Личность подтверждена. Подготавливаем Passkey…',false);
+                        var confirmStep;
+                        if(needsReauth){
+                            var password=window.prompt('Для защиты аккаунта введите ваш PIN или пароль:');
+                            if(password===null || password==='') return;
+                            add.disabled=true; say('Проверяем PIN…',false);
+                            confirmStep=request('zau_passkeys_reauth',{password:password}).then(function(auth){
+                                password='';
+                                if(!auth.success) throw new Error(auth.data&&auth.data.message||'Не удалось подтвердить личность.');
+                            });
+                        }else{
+                            add.disabled=true; confirmStep=Promise.resolve();
+                        }
+                        confirmStep.then(function(){
+                            say('Подготавливаем вход по устройству…',false);
                             return request('zau_passkeys_register_options');
                         }).then(function(result){
                             if(!result.success) throw new Error(result.data&&result.data.message||'Не удалось начать регистрацию.');
@@ -3108,7 +3117,8 @@ final class ZAU_Union_Module {
                             });
                         }).then(function(result){
                             if(!result.success) throw new Error(result.data&&result.data.message||'Проверка Passkey не пройдена.');
-                            say(result.data.message||'Passkey добавлен.',false); load();
+                            say((result.data.message||'Готово.')+' Теперь на экране входа нажмите «Войти по PIN или отпечатку устройства».',false); load();
+                            var nudge=document.querySelector('[data-zau-passkey-nudge]'); if(nudge) nudge.hidden=true;
                         }).catch(function(error){
                             say(error.name==='NotAllowedError'?'Регистрация отменена или истекло время ожидания.':error.message,true);
                         }).finally(function(){add.disabled=false;});
@@ -3327,73 +3337,10 @@ final class ZAU_Union_Module {
         return $requested?wp_validate_redirect($requested,home_url('/')):home_url('/');
     }
 
-    private function pin_device_hash($token) {
-        return hash_hmac('sha256', (string)$token, wp_salt('auth'));
-    }
-
-    private function pin_device_cookie_options($expires) {
-        return [
-            'expires'=>(int)$expires,
-            'path'=>defined('COOKIEPATH') && COOKIEPATH ? COOKIEPATH : '/',
-            'domain'=>defined('COOKIE_DOMAIN') ? COOKIE_DOMAIN : '',
-            'secure'=>is_ssl(),
-            'httponly'=>true,
-            'samesite'=>'Lax',
-        ];
-    }
-
-    private function set_pin_device_cookie($user_id, $reset_devices = false) {
-        $user_id=absint($user_id);
-        if(!$user_id || !get_user_meta($user_id,'zau_login_pin_hash',true) || headers_sent())return false;
-        if($reset_devices)delete_user_meta($user_id,'zau_pin_devices');
-        try{$token=bin2hex(random_bytes(32));}catch(Exception $e){$token=wp_generate_password(64,false,false);}
-        $hash=$this->pin_device_hash($token);
-        $devices=get_user_meta($user_id,'zau_pin_devices',true);
-        if(!is_array($devices))$devices=[];
-        $now=time();
-        $devices[$hash]=['created'=>$now,'last_used'=>$now,'ua'=>substr(sanitize_text_field($_SERVER['HTTP_USER_AGENT']??''),0,190)];
-        uasort($devices,function($a,$b){return (int)($b['last_used']??0)<=>(int)($a['last_used']??0);});
-        $devices=array_slice($devices,0,8,true);
-        update_user_meta($user_id,'zau_pin_devices',$devices);
-        $days=max(30,min(3650,(int)$this->settings()['pin_device_days']));
-        $expires=$now+$days*DAY_IN_SECONDS;
-        setcookie(self::PIN_DEVICE_COOKIE,$user_id.'.'.$token,$this->pin_device_cookie_options($expires));
-        $_COOKIE[self::PIN_DEVICE_COOKIE]=$user_id.'.'.$token;
-        return true;
-    }
-
-    private function clear_pin_device_cookie() {
-        if(!headers_sent())setcookie(self::PIN_DEVICE_COOKIE,'',$this->pin_device_cookie_options(time()-DAY_IN_SECONDS));
-        unset($_COOKIE[self::PIN_DEVICE_COOKIE]);
-    }
-
-    private function pin_device_user($touch = true) {
-        $raw=(string)($_COOKIE[self::PIN_DEVICE_COOKIE]??'');
-        if(!preg_match('/^(\d+)\.([a-f0-9]{64})$/',$raw,$m))return false;
-        $user_id=absint($m[1]); $token=$m[2];
-        $user=get_user_by('id',$user_id);
-        if(!$user || $this->reject_front_admin_login($user) || !get_user_meta($user_id,'zau_login_pin_hash',true)){$this->clear_pin_device_cookie();return false;}
-        $devices=get_user_meta($user_id,'zau_pin_devices',true);
-        if(!is_array($devices)){$this->clear_pin_device_cookie();return false;}
-        $hash=$this->pin_device_hash($token);
-        if(!isset($devices[$hash])){$this->clear_pin_device_cookie();return false;}
-        if($touch){$devices[$hash]['last_used']=time();update_user_meta($user_id,'zau_pin_devices',$devices);}
-        return $user;
-    }
-
-    public function maybe_bind_current_pin_device() {
-        if(!is_user_logged_in() || headers_sent())return;
-        $user=wp_get_current_user();
-        if(!$user || !$user->ID || $this->reject_front_admin_login($user) || !get_user_meta($user->ID,'zau_login_pin_hash',true))return;
-        $bound=$this->pin_device_user(false);
-        if(!$bound || (int)$bound->ID!==(int)$user->ID)$this->set_pin_device_cookie($user->ID,false);
-    }
-
     private function complete_front_login($user,$remember,$action,$details,$requested='') {
         if(!$user || is_wp_error($user))wp_send_json_error(['message'=>'Не удалось выполнить вход.'],400);
         if($this->reject_front_admin_login($user))wp_send_json_error(['message'=>'Для административной учётной записи используйте стандартный защищённый вход WordPress.'],403);
         wp_set_current_user($user->ID); wp_set_auth_cookie($user->ID,(bool)$remember,is_ssl()); do_action('wp_login',$user->user_login,$user);
-        if(get_user_meta($user->ID,'zau_login_pin_hash',true))$this->set_pin_device_cookie($user->ID,false);
         $this->log($action,'user',$user->ID,$details);
         wp_send_json_success(['message'=>'Вход выполнен.','redirect'=>$this->front_login_redirect($requested)]);
     }
@@ -3468,15 +3415,9 @@ final class ZAU_Union_Module {
         check_ajax_referer(self::NONCE,'nonce');
         $settings=$this->settings(); if(empty($settings['auth_pin_enabled']))wp_send_json_error(['message'=>'Вход по постоянному PIN отключён.'],403);
         $identifier=sanitize_text_field(wp_unslash($_POST['identifier']??'')); $pin=preg_replace('/\D/','',(string)wp_unslash($_POST['pin']??''));
-        if(!empty($settings['pin_device_only'])){
-            $user=$this->pin_device_user(false);
-            if(!$user)wp_send_json_error(['message'=>'Это устройство ещё не привязано. Войдите один раз одноразовым кодом или паролем.'],409);
-            $lockIdentity='device:'.$user->ID;
-        }else{
-            $user=$this->find_user_by_identifier($identifier);
-            if(!$user)wp_send_json_error(['message'=>'Аккаунт не найден. Для новой регистрации выберите «Впервые здесь».'],404);
-            $lockIdentity=strtolower($identifier);
-        }
+        $user=$this->find_user_by_identifier($identifier);
+        if(!$user)wp_send_json_error(['message'=>'Аккаунт не найден. Для новой регистрации выберите «Впервые здесь».'],404);
+        $lockIdentity=strtolower($identifier);
         $key='zau_pin_lock_'.md5($lockIdentity.'|'.$this->client_ip());
         $state=get_transient($key); if(is_array($state)&&!empty($state['locked']))wp_send_json_error(['message'=>'Слишком много попыток. Повторите вход позже или восстановите PIN по email.'],429);
         $hash=get_user_meta($user->ID,'zau_login_pin_hash',true);
@@ -3520,7 +3461,7 @@ final class ZAU_Union_Module {
         $wpdb->query($wpdb->prepare("UPDATE {$this->otp_table} SET attempts=attempts+1 WHERE id=%d",$row->id));
         if(!wp_check_password($code,$row->code_hash))wp_send_json_error(['message'=>'Неверный код восстановления.'],400);
         $user=get_user_by('email',$email); if(!$user || $this->reject_front_admin_login($user))wp_send_json_error(['message'=>'Не удалось восстановить PIN.'],400);
-        update_user_meta($user->ID,'zau_login_pin_hash',wp_hash_password($pin)); update_user_meta($user->ID,'zau_pin_set_at',current_time('mysql')); delete_user_meta($user->ID,'zau_pin_devices');
+        update_user_meta($user->ID,'zau_login_pin_hash',wp_hash_password($pin)); update_user_meta($user->ID,'zau_pin_set_at',current_time('mysql'));
         $wpdb->update($this->otp_table,['verified'=>1],['id'=>$row->id]);
         $this->complete_front_login($user,true,'pin_reset_login','Восстановление PIN по email · '.$this->device_summary(),wp_unslash($_POST['return_url']??''));
     }
@@ -3809,7 +3750,7 @@ final class ZAU_Union_Module {
         if(!empty($signatureUrls)){$first=reset($signatureUrls);$data['signature_url']=$first;}
         $wpdb->update($this->submissions_table,['data_json'=>wp_json_encode($data,JSON_UNESCAPED_UNICODE),'signature_urls_json'=>wp_json_encode($signatureUrls,JSON_UNESCAPED_UNICODE)],['id'=>$submissionId]);
         $this->update_user_from_submission($data);
-        if($pinToSet!==''){update_user_meta($userId,'zau_login_pin_hash',wp_hash_password($pinToSet));update_user_meta($userId,'zau_pin_set_at',current_time('mysql'));delete_user_meta($userId,'zau_pin_devices');$this->set_pin_device_cookie($userId,false);}
+        if($pinToSet!==''){update_user_meta($userId,'zau_login_pin_hash',wp_hash_password($pinToSet));update_user_meta($userId,'zau_pin_set_at',current_time('mysql'));}
         $documentData=$this->hydrate_document_data($data,$userId);$templates=$this->resolve_form_template_ids($form);$jobs=[];foreach($templates as $templateId){$job=$this->prepare_public_document($templateId,$submissionId,$documentData);if($job)$jobs[]=$job;}
         $this->log('union_submission_created','submission',$submissionId,$fullName);
         wp_send_json_success(['message'=>$jobs?'Регистрация завершена, заявка сохранена. Формируются документы.':'Регистрация завершена, заявка сохранена. PDF-шаблоны к форме пока не привязаны.','submission_id'=>$submissionId,'documents'=>$jobs,'data'=>$documentData,'registered_directly'=>$directGuest?1:0,'auto_redirect'=>($directGuest&&!empty($settings['redirect_after_registration']))?1:0,'redirect'=>$this->cabinet_url()]);
@@ -4407,7 +4348,7 @@ $xref
         update_user_meta($userId,'zau_phone',sanitize_text_field(wp_unslash($_POST['zau_phone']??'')));
         $status=sanitize_text_field(wp_unslash($_POST['zau_member_status']??''));
         if(in_array($status,$this->membership_statuses(),true))$this->set_member_status($userId,$status,'profile_edit');
-        if(!empty($_POST['zau_clear_login_pin'])){delete_user_meta($userId,'zau_login_pin_hash');delete_user_meta($userId,'zau_pin_set_at');delete_user_meta($userId,'zau_pin_devices');}
+        if(!empty($_POST['zau_clear_login_pin'])){delete_user_meta($userId,'zau_login_pin_hash');delete_user_meta($userId,'zau_pin_set_at');}
         if(current_user_can(ZAU_Certificate_PDF_Generator::CAP_MANAGE)||current_user_can('manage_options')){
             $orgId=absint($_POST['zau_organization_id']??0);global $wpdb;
             if($orgId){update_user_meta($userId,'zau_organization_id',$orgId);$org=$wpdb->get_row($wpdb->prepare("SELECT bin,name FROM {$this->orgs_table} WHERE id=%d",$orgId));if($org){if(!empty($org->bin))update_user_meta($userId,'zau_organization_bin',$org->bin);else delete_user_meta($userId,'zau_organization_bin');update_user_meta($userId,'zau_organization_name',$org->name);}}

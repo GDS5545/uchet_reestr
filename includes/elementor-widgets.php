@@ -119,7 +119,6 @@ abstract class ZAU_Union_Elementor_Widget_Base extends \Elementor\Widget_Base {
         $this->add_control('show_recovery', ['label'=>'Показывать восстановление','type'=>\Elementor\Controls_Manager::SWITCHER,'return_value'=>'yes','default'=>'yes']);
         $this->add_control('show_help', ['label'=>'Показывать кнопку справки «Как зарегистрироваться или войти?»','type'=>\Elementor\Controls_Manager::SWITCHER,'return_value'=>'yes','default'=>'yes']);
         $this->add_control('show_remember', ['label'=>'Показывать «Запомнить меня»','type'=>\Elementor\Controls_Manager::SWITCHER,'return_value'=>'yes','default'=>'yes']);
-        $this->add_control('pin_device_only', ['label'=>'PIN без email на привязанном устройстве','type'=>\Elementor\Controls_Manager::SWITCHER,'return_value'=>'yes','default'=>'yes','condition'=>['enable_pin'=>'yes']]);
         $this->end_controls_section();
     }
 
@@ -160,7 +159,7 @@ abstract class ZAU_Union_Elementor_Widget_Base extends \Elementor\Widget_Base {
     protected function auth_shortcode_attributes($settings) {
         $methods=[]; if(($settings['enable_otp']??'yes')==='yes')$methods[]='otp'; if(($settings['enable_pin']??'yes')==='yes')$methods[]='pin'; if(($settings['enable_password']??'yes')==='yes')$methods[]='password';
         $channels=[]; if(($settings['otp_email']??'yes')==='yes')$channels[]='email'; if(($settings['otp_phone']??'yes')==='yes')$channels[]='phone';
-        return ' methods="'.esc_attr($methods?implode(',',$methods):'none').'" otp_channels="'.esc_attr($channels?implode(',',$channels):'none').'" default_method="'.esc_attr(sanitize_key($settings['default_method']??'otp')).'" show_tabs="'.((($settings['show_method_tabs']??'yes')==='yes')?'yes':'no').'" show_recovery="'.((($settings['show_recovery']??'yes')==='yes')?'yes':'no').'" show_remember="'.((($settings['show_remember']??'yes')==='yes')?'yes':'no').'" pin_device_only="'.((($settings['pin_device_only']??'yes')==='yes')?'yes':'no').'" show_help="'.((($settings['show_help']??'yes')==='yes')?'yes':'no').'"';
+        return ' methods="'.esc_attr($methods?implode(',',$methods):'none').'" otp_channels="'.esc_attr($channels?implode(',',$channels):'none').'" default_method="'.esc_attr(sanitize_key($settings['default_method']??'otp')).'" show_tabs="'.((($settings['show_method_tabs']??'yes')==='yes')?'yes':'no').'" show_recovery="'.((($settings['show_recovery']??'yes')==='yes')?'yes':'no').'" show_remember="'.((($settings['show_remember']??'yes')==='yes')?'yes':'no').'" show_help="'.((($settings['show_help']??'yes')==='yes')?'yes':'no').'"';
     }
 
     protected function register_style_controls() {

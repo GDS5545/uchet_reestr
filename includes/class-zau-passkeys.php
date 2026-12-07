@@ -17,6 +17,7 @@ final class ZAU_Passkeys {
     const RP_ID = 'new.zdravunion.kz';
     const ORIGIN = 'https://new.zdravunion.kz';
     const CHALLENGE_TTL = 300;
+    const FRESH_LOGIN_TTL = 600;
     const BROWSER_COOKIE = '__Host-zau_passkeys_browser';
 
     /** @var ZAU_Passkeys|null */
@@ -73,6 +74,20 @@ final class ZAU_Passkeys {
         $host = strtolower(rtrim((string) wp_parse_url($site_url, PHP_URL_HOST), '.'));
 
         return $scheme === 'https' && $host === self::RP_ID;
+    }
+
+    /**
+     * Whether the user already has at least one registered Passkey.
+     */
+    public function user_has_passkey($user_id) {
+        if (!$this->enabled) {
+            return false;
+        }
+        global $wpdb;
+        return (int) $wpdb->get_var($wpdb->prepare(
+            "SELECT COUNT(*) FROM {$this->credentials_table} WHERE user_id = %d",
+            (int) $user_id
+        )) > 0;
     }
 
     /**
@@ -393,8 +408,8 @@ final class ZAU_Passkeys {
         if (!$this->enabled || !is_user_logged_in()) {
             wp_send_json_error(array('message' => 'Для регистрации Passkey войдите в личный кабинет.'), 403);
         }
-        if (!$this->has_recent_reauth(get_current_user_id())) {
-            wp_send_json_error(array('message' => 'Перед добавлением Passkey подтвердите пароль.'), 403);
+        if (!$this->has_recent_reauth(get_current_user_id(), true)) {
+            wp_send_json_error(array('message' => 'Перед добавлением Passkey подтвердите пароль или PIN.'), 403);
         }
         if (!$this->webauthn_available()) {
             wp_send_json_error(array('message' => 'Компонент Passkey ещё не установлен на сервере.'), 503);
@@ -474,7 +489,7 @@ final class ZAU_Passkeys {
             wp_send_json_error(array('message' => 'Для этой учётной записи регистрация Passkey недоступна.'), 403);
         }
 
-        if (!$this->has_recent_reauth(get_current_user_id())) {
+        if (!$this->has_recent_reauth(get_current_user_id(), true)) {
             wp_send_json_error(array('message' => 'Срок подтверждения личности истёк. Начните регистрацию заново.'), 403);
         }
 
@@ -587,7 +602,27 @@ final class ZAU_Passkeys {
         return 'zau_pk_reauth_' . substr(hash_hmac('sha256', $user_id . '|' . $session, wp_salt('auth')), 0, 32);
     }
 
-    private function has_recent_reauth($user_id) {
+    /**
+     * Seconds since the current WordPress session was created (0 when unknown).
+     */
+    private function session_age() {
+        if (!function_exists('wp_get_session_token') || !class_exists('WP_Session_Tokens') || !is_user_logged_in()) {
+            return PHP_INT_MAX;
+        }
+        $session = \WP_Session_Tokens::get_instance(get_current_user_id())->get(wp_get_session_token());
+        $login = is_array($session) ? (int) ($session['login'] ?? 0) : 0;
+        return $login > 0 ? max(0, time() - $login) : PHP_INT_MAX;
+    }
+
+    /**
+     * Password/PIN confirmation is still fresh. When $allow_fresh_login is true, a session that
+     * has just been opened (one-time code, PIN, password or Passkey) counts as confirmation too,
+     * so members who never had a password can still add their first Passkey.
+     */
+    private function has_recent_reauth($user_id, $allow_fresh_login = false) {
+        if ($allow_fresh_login && $this->session_age() <= self::FRESH_LOGIN_TTL) {
+            return true;
+        }
         $key = $this->reauth_transient_key($user_id);
         return $key !== '' && get_transient($key) === 'ok';
     }
@@ -598,10 +633,27 @@ final class ZAU_Passkeys {
             wp_send_json_error(array('message' => 'Требуется вход в личный кабинет.'), 403);
         }
         $user = wp_get_current_user();
-        $password = (string) wp_unslash($_POST['password'] ?? '');
-        if ($password === '' || !wp_check_password($password, $user->user_pass, $user->ID)) {
-            wp_send_json_error(array('message' => 'Пароль не подтверждён.'), 403);
+        $secret = (string) wp_unslash($_POST['password'] ?? '');
+        $fail_key = 'zau_pk_reauth_fail_' . (int) $user->ID;
+        $fails = (int) get_transient($fail_key);
+        if ($fails >= 5) {
+            wp_send_json_error(array('message' => 'Слишком много неверных попыток. Подождите 15 минут.'), 429);
         }
+        $ok = false;
+        if ($secret !== '') {
+            $pin_hash = (string) get_user_meta($user->ID, 'zau_login_pin_hash', true);
+            $digits = preg_replace('/\D/', '', $secret);
+            if ($pin_hash !== '' && $digits !== '' && $digits === $secret && wp_check_password($digits, $pin_hash)) {
+                $ok = true;
+            } elseif (wp_check_password($secret, $user->user_pass, $user->ID)) {
+                $ok = true;
+            }
+        }
+        if (!$ok) {
+            set_transient($fail_key, $fails + 1, 15 * MINUTE_IN_SECONDS);
+            wp_send_json_error(array('message' => 'Пароль или PIN не подтверждены.'), 403);
+        }
+        delete_transient($fail_key);
         $key = $this->reauth_transient_key($user->ID);
         if ($key === '') {
             wp_send_json_error(array('message' => 'Не удалось подтвердить текущую сессию.'), 403);
@@ -623,7 +675,8 @@ final class ZAU_Passkeys {
             "SELECT id, label, transports, created_at, last_used_at FROM {$this->credentials_table} WHERE user_id = %d ORDER BY id DESC",
             get_current_user_id()
         ), ARRAY_A);
-        wp_send_json_success(array('credentials' => array_map(function($row) {
+        $uid = get_current_user_id();
+        wp_send_json_success(array('needs_reauth_add' => !$this->has_recent_reauth($uid, true), 'credentials' => array_map(function($row) {
             return array(
                 'id' => (int) $row['id'],
                 'label' => (string) $row['label'],
@@ -643,7 +696,7 @@ final class ZAU_Passkeys {
             wp_send_json_error(array('message' => 'Требуется вход в личный кабинет.'), 403);
         }
         if (!$this->has_recent_reauth(get_current_user_id())) {
-            wp_send_json_error(array('message' => 'Перед удалением Passkey подтвердите пароль.'), 403);
+            wp_send_json_error(array('message' => 'Перед удалением Passkey подтвердите пароль или PIN.'), 403);
         }
         $id = absint($_POST['credential_id'] ?? 0);
         if (!$id) {
