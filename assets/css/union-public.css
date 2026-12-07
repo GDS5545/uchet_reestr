@@ -524,3 +524,12 @@ body.zau-help-lock{overflow:hidden}
 .zau-pin-confirm label{display:grid;gap:6px;font-weight:700;color:#263a30}
 .zau-pin-confirm input{width:100%;max-width:100%;min-height:46px;padding:10px 12px;border:1px solid #cbd8d1;border-radius:10px;background:#fff;font:inherit;font-size:18px;letter-spacing:.25em;text-align:center}
 .zau-pin-passkey-login{margin-top:14px;display:grid;gap:10px}
+
+.zau-pin-more{margin-top:12px;border-top:1px dashed #cfdcd4;padding-top:8px}
+.zau-pin-more[hidden]{display:none!important}
+.zau-pin-more>summary{cursor:pointer;color:var(--zau-brand,#1565c0);font-weight:700;padding:6px 0;list-style:revert}
+.zau-pin-more .zau-pin-keys,.zau-pin-more .zau-pin-passkey{margin-top:10px;padding-top:10px}
+.zau-pin-nodevice>.zau-pin-more{margin-top:14px}
+.zau-pin-idlogin{display:grid;gap:12px}
+.zau-pin-idlogin label{display:grid;gap:6px}
+.zau-pin-card [hidden],.zau-pin-nodevice[hidden],.zau-pin-device[hidden],.zau-pin-idlogin[hidden]{display:none!important}
