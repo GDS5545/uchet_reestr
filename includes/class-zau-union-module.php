@@ -2787,6 +2787,7 @@ final class ZAU_Union_Module {
             'registry'=>'Реестр организации',
             'info'=>'Материалы',
             'logins'=>'История входов',
+            'passkeys'=>'Быстрый вход',
         ];
         foreach($customTabs as $slug=>$customTab){$tabLabels[$slug]=$customTab['label'];$customTabIcons[$slug]=$customTab['icon'];}
         $requestedTabs=array_values(array_unique(array_filter(array_map('sanitize_key',explode(',',(string)$atts['tabs'])))));
