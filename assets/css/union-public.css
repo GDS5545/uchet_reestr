@@ -473,3 +473,14 @@ body.zau-help-lock{overflow:hidden}
 .zau-document-modal .zau-document-modal-head .zau-modal-close.zau-modal-close:hover,.zau-document-modal .zau-document-modal-head .zau-modal-close.zau-modal-close:focus{background:var(--zau-close-bg-hover,#E2E8F0);color:var(--zau-close-color,#344054);border-color:var(--zau-close-border,transparent);filter:brightness(.96);outline:none;box-shadow:none}
 .zau-document-modal .zau-document-modal-head .zau-modal-close.zau-modal-close:focus-visible{outline:2px solid var(--zau-brand,#1565c0);outline-offset:2px}
 .zau-document-modal .zau-document-modal-head .zau-modal-close.zau-modal-close svg{display:block;width:1em;height:1em;pointer-events:none}
+
+/* Мобильная форма входа: поля и кнопки не выходят за рамки блока */
+.zau-auth,.zau-auth *,.zau-pin-reset,.zau-pin-reset *{box-sizing:border-box}
+.zau-auth,.zau-auth-flow-panel,.zau-auth-method,.zau-auth-method label,.zau-pin-reset{min-width:0;max-width:100%}
+.zau-auth-method input,.zau-pin-reset input,.zau-auth .zau-auth-submit,.zau-auth-method .zau-union-button{max-width:100%}
+.zau-auth-passkey{display:grid;gap:12px}
+@media(max-width:650px){
+  .zau-union-panel,.zau-union-form,.zau-cabinet{padding:16px;margin-left:auto;margin-right:auto}
+  .zau-auth .zau-auth-submit,.zau-auth-method .zau-union-button{min-width:0;width:100%}
+  .zau-auth-tab{white-space:normal}
+}

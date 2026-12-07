@@ -2,7 +2,7 @@
 /**
  * AQNIET Passkeys (WebAuthn) integration.
  *
- * Initial rollout is restricted to https://new.zdravunion.kz.
+ * Works on the site's own HTTPS domain (RP ID is taken from home_url; filter: zau_passkeys_rp_id).
  * This stage adds the isolated persistence layer and one-time ceremony
  * challenges. No login or registration endpoints are exposed yet.
  */
@@ -14,8 +14,6 @@ if (!defined('ABSPATH')) {
 final class ZAU_Passkeys {
     const VERSION = '0.2.0';
     const SCHEMA_VERSION = '2';
-    const RP_ID = 'new.zdravunion.kz';
-    const ORIGIN = 'https://new.zdravunion.kz';
     const CHALLENGE_TTL = 300;
     const FRESH_LOGIN_TTL = 600;
     const BROWSER_COOKIE = '__Host-zau_passkeys_browser';
@@ -62,18 +60,33 @@ final class ZAU_Passkeys {
     }
 
     /**
-     * Restrict the first rollout to the exact HTTPS site host.
+     * Relying-party ID: the site host (without port). Filterable for staging/other domains.
+     */
+    private function rp_id() {
+        $host = strtolower(rtrim((string) wp_parse_url(home_url('/'), PHP_URL_HOST), '.'));
+        return (string) apply_filters('zau_passkeys_rp_id', $host);
+    }
+
+    /**
+     * Expected WebAuthn origin. Browsers allow WebAuthn only in secure contexts, so it is always https.
+     */
+    private function origin() {
+        $port = (int) wp_parse_url(home_url('/'), PHP_URL_PORT);
+        return 'https://' . $this->rp_id() . ($port && $port !== 443 ? ':' . $port : '');
+    }
+
+    /**
+     * Passkeys need a real domain name (not an IP address or a bare host name).
      */
     private function is_target_site() {
         if (!function_exists('home_url') || !function_exists('wp_parse_url')) {
             return false;
         }
-
-        $site_url = home_url('/');
-        $scheme = strtolower((string) wp_parse_url($site_url, PHP_URL_SCHEME));
-        $host = strtolower(rtrim((string) wp_parse_url($site_url, PHP_URL_HOST), '.'));
-
-        return $scheme === 'https' && $host === self::RP_ID;
+        $host = $this->rp_id();
+        if ($host === '' || strpos($host, '.') === false || filter_var($host, FILTER_VALIDATE_IP)) {
+            return false;
+        }
+        return true;
     }
 
     /**
@@ -451,7 +464,7 @@ final class ZAU_Passkeys {
         }
 
         try {
-            $webauthn = new \ReportUri\Passkeys\WebAuthn('AQNIET', self::RP_ID, true);
+            $webauthn = new \ReportUri\Passkeys\WebAuthn('AQNIET', $this->rp_id(), true);
             $options = $webauthn->getCreateArgs(
                 hex2bin($user_handle),
                 (string) $user->user_login,
@@ -514,7 +527,7 @@ final class ZAU_Passkeys {
         $client_data = json_decode($client_data_json);
         if (!is_object($client_data)
             || ($client_data->type ?? '') !== 'webauthn.create'
-            || ($client_data->origin ?? '') !== self::ORIGIN
+            || ($client_data->origin ?? '') !== $this->origin()
             || !empty($client_data->crossOrigin)) {
             wp_send_json_error(array('message' => 'Источник запроса Passkey не совпадает с доверенным сайтом.'), 403);
         }
@@ -525,7 +538,7 @@ final class ZAU_Passkeys {
         }
 
         try {
-            $webauthn = new \ReportUri\Passkeys\WebAuthn('AQNIET', self::RP_ID, true);
+            $webauthn = new \ReportUri\Passkeys\WebAuthn('AQNIET', $this->rp_id(), true);
             $verified = $webauthn->processCreate(
                 $client_data_json,
                 $attestation_object,
@@ -753,7 +766,7 @@ final class ZAU_Passkeys {
         }
 
         try {
-            $webauthn = new \ReportUri\Passkeys\WebAuthn('AQNIET', self::RP_ID, true);
+            $webauthn = new \ReportUri\Passkeys\WebAuthn('AQNIET', $this->rp_id(), true);
             // Empty allowCredentials enables a discoverable (usernameless) credential flow.
             $options = $webauthn->getGetArgs(array(), 60, true, true, true, true, true, 'required');
             $options->publicKey->challenge = \ReportUri\Passkeys\Binary\ByteBuffer::fromBase64Url($challenge['challenge']);
@@ -805,7 +818,7 @@ final class ZAU_Passkeys {
         $client_data = json_decode($client_data_json);
         if (!is_object($client_data)
             || ($client_data->type ?? '') !== 'webauthn.get'
-            || ($client_data->origin ?? '') !== self::ORIGIN
+            || ($client_data->origin ?? '') !== $this->origin()
             || !empty($client_data->crossOrigin)) {
             return new WP_Error('zau_passkeys_invalid_origin', 'Источник запроса Passkey не совпадает с доверенным сайтом.');
         }
@@ -836,7 +849,7 @@ final class ZAU_Passkeys {
         }
 
         try {
-            $webauthn = new \ReportUri\Passkeys\WebAuthn('AQNIET', self::RP_ID, true);
+            $webauthn = new \ReportUri\Passkeys\WebAuthn('AQNIET', $this->rp_id(), true);
             $verified = $webauthn->processGet(
                 $client_data_json,
                 $authenticator_data,

@@ -2422,13 +2422,16 @@ final class ZAU_Union_Module {
         }
         $cfg=$this->auth_config($atts);
         $passkeysEnabled=class_exists('ZAU_Passkeys') && ZAU_Passkeys::instance()->is_enabled();
+        $passkeysOn=$passkeysEnabled;
+        // Вход по PIN устройства (Passkey) живёт на вкладке «PIN»: если вкладки нет, добавляем её.
+        if($passkeysEnabled && !in_array('pin',$cfg['methods'],true))$cfg['methods'][]='pin';
         if (!$cfg['methods'] && !$passkeysEnabled && $cfg['flow'] !== 'register') { return '<div class="zau-union-panel zau-auth-disabled"><strong>Способы входа отключены.</strong><p>Обратитесь к администратору сайта.</p></div>'; }
         $registrationMode=sanitize_key((string)$this->settings()['registration_mode']);
         if($registrationMode!=='otp')$registrationMode='direct';
         if ($registrationMode==='otp' && !in_array('otp',$cfg['methods'],true) && in_array($cfg['flow'],['register','combined'],true)) {
             return '<div class="zau-union-panel zau-auth-disabled"><strong>Регистрация временно недоступна.</strong><p>Для регистрации с подтверждением должен быть включён одноразовый код на email или телефон.</p></div>';
         }
-        $methodLabels=['otp'=>$this->otp_method_label($cfg['otp_channels']),'pin'=>'Постоянный PIN','password'=>'Логин и пароль'];
+        $methodLabels=['otp'=>$this->otp_method_label($cfg['otp_channels']),'pin'=>($passkeysEnabled?'Вход по PIN устройства':'Постоянный PIN'),'password'=>'Логин и пароль'];
         $otpLabel=count($cfg['otp_channels'])===1?($cfg['otp_channels'][0]==='email'?'Email':'Телефон'):'Email или телефон';
         $otpPlaceholder=count($cfg['otp_channels'])===1?($cfg['otp_channels'][0]==='email'?'name@example.kz':'+7 700 000 00 00'):'name@example.kz или +7 700 000 00 00';
         $activeFlow=$cfg['flow']==='combined'&&$cfg['start_screen']?'choice':($cfg['flow']==='combined'?$cfg['default_flow']:$cfg['flow']);
@@ -2487,12 +2490,6 @@ final class ZAU_Union_Module {
                 <?php if($cfg['flow']==='combined'):?><button type="button" class="zau-auth-back" data-zau-back-to-auth-choice>← Вернуться к выбору</button><?php endif;?>
                 <h3>Вход для зарегистрированных участников</h3>
                 <p class="zau-auth-login-help">Постоянный PIN работает только после того, как он был создан в анкете или восстановлен по email.</p>
-                <?php if(class_exists('ZAU_Passkeys') && ZAU_Passkeys::instance()->is_enabled()): ?>
-                <div class="zau-auth-passkey" data-zau-passkey-login>
-                    <button type="button" class="zau-union-button zau-auth-submit" data-zau-passkey-login-button>Войти по PIN или отпечатку устройства</button>
-                    <p class="zau-auth-method-note">Логин и пароль не нужны: телефон или компьютер сам предложит ввести PIN-код экрана, отпечаток или Face ID. Работает, даже если браузер очистил cookie и историю — нужно один раз включить этот вход в личном кабинете.</p>
-                </div>
-                <?php endif; ?>
                 <?php if($cfg['show_tabs'] && count($cfg['methods'])>1):?><div class="zau-auth-tabs" role="tablist"><?php foreach($cfg['methods'] as $method):?><button type="button" class="zau-auth-tab<?php echo $activeMethod===$method?' is-active':'';?>" data-zau-auth-tab="<?php echo esc_attr($method);?>" role="tab" aria-selected="<?php echo $activeMethod===$method?'true':'false';?>"><?php echo esc_html($methodLabels[$method]);?></button><?php endforeach;?></div><?php endif;?>
 
                 <?php if(in_array('otp',$cfg['methods'],true)):?><section class="zau-auth-method<?php echo $activeMethod==='otp'?' is-active':'';?>" data-zau-auth-panel="otp"<?php echo $activeMethod==='otp'?'':' hidden';?>>
@@ -2502,9 +2499,18 @@ final class ZAU_Union_Module {
                 </section><?php endif;?>
 
                 <?php if(in_array('pin',$cfg['methods'],true)):?><section class="zau-auth-method<?php echo $activeMethod==='pin'?' is-active':'';?>" data-zau-auth-panel="pin"<?php echo $activeMethod==='pin'?'':' hidden';?>>
+                    <?php if($passkeysOn):?>
+                        <div class="zau-auth-passkey" data-zau-passkey-login>
+                            <p class="zau-auth-method-note">Вход по PIN-коду вашего устройства, отпечатку или Face ID. Логин и пароль не нужны.</p>
+                            <button type="button" class="zau-union-button zau-auth-submit" data-zau-passkey-login-button><span>Войти по PIN устройства</span></button>
+                            <p class="zau-auth-method-note">Первый раз? Войдите одноразовым кодом, затем в кабинете нажмите «Включить вход по PIN / отпечатку». После этого вход будет работать без логина и пароля, даже если браузер очистил cookie и историю.</p>
+                            <?php if(in_array('otp',$cfg['methods'],true) || in_array('password',$cfg['methods'],true)):?><div class="zau-pin-device-help"><div class="zau-auth-actions"><?php if(in_array('otp',$cfg['methods'],true)):?><button type="button" class="zau-link-button" data-zau-switch-method="otp">Войти одноразовым кодом</button><?php endif;?><?php if(in_array('password',$cfg['methods'],true)):?><button type="button" class="zau-link-button" data-zau-switch-method="password">Войти с паролем</button><?php endif;?></div></div><?php endif;?>
+                        </div>
+                    <?php else:?>
                         <p class="zau-auth-method-note">Введите email, телефон или логин и PIN, который вы придумали при регистрации.</p>
                         <div data-zau-pin-login><label>Email, телефон или логин<input type="text" data-zau-pin-identifier autocomplete="username" placeholder="Email, телефон или логин"></label><label>Постоянный PIN<input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="12" data-zau-pin autocomplete="current-password" placeholder="Ваш цифровой PIN"></label><div class="zau-auth-actions"><button type="button" class="zau-union-button zau-auth-submit" data-zau-pin-login-button><span>Войти по PIN</span></button><?php if($cfg['show_recovery']):?><button type="button" class="zau-link-button" data-zau-open-pin-reset>Не помню PIN</button><?php endif;?></div></div>
-                    <?php if($cfg['show_recovery']):?><div class="zau-pin-reset" data-zau-pin-reset hidden><h4>Создать новый PIN</h4><p>Укажите email аккаунта. Мы отправим одноразовый код для создания нового PIN.</p><div data-zau-pin-reset-request><label>Email<input type="email" data-zau-pin-reset-email autocomplete="email"></label><button type="button" class="zau-union-button zau-auth-submit" data-zau-request-pin-reset><span>Отправить код восстановления</span></button></div><div data-zau-pin-reset-confirm hidden><label>Код из письма<input type="text" inputmode="numeric" maxlength="6" data-zau-pin-reset-code autocomplete="one-time-code"></label><label>Новый PIN<input type="password" inputmode="numeric" maxlength="12" data-zau-new-pin autocomplete="new-password"></label><label>Повторите PIN<input type="password" inputmode="numeric" maxlength="12" data-zau-new-pin-confirm autocomplete="new-password"></label><button type="button" class="zau-union-button zau-auth-submit" data-zau-reset-pin><span>Сохранить новый PIN и войти</span></button></div><button type="button" class="zau-link-button" data-zau-close-pin-reset>Вернуться ко входу</button></div><?php endif;?>
+                    <?php endif;?>
+                    <?php if($cfg['show_recovery'] && !$passkeysOn):?><div class="zau-pin-reset" data-zau-pin-reset hidden><h4>Создать новый PIN</h4><p>Укажите email аккаунта. Мы отправим одноразовый код для создания нового PIN.</p><div data-zau-pin-reset-request><label>Email<input type="email" data-zau-pin-reset-email autocomplete="email"></label><button type="button" class="zau-union-button zau-auth-submit" data-zau-request-pin-reset><span>Отправить код восстановления</span></button></div><div data-zau-pin-reset-confirm hidden><label>Код из письма<input type="text" inputmode="numeric" maxlength="6" data-zau-pin-reset-code autocomplete="one-time-code"></label><label>Новый PIN<input type="password" inputmode="numeric" maxlength="12" data-zau-new-pin autocomplete="new-password"></label><label>Повторите PIN<input type="password" inputmode="numeric" maxlength="12" data-zau-new-pin-confirm autocomplete="new-password"></label><button type="button" class="zau-union-button zau-auth-submit" data-zau-reset-pin><span>Сохранить новый PIN и войти</span></button></div><button type="button" class="zau-link-button" data-zau-close-pin-reset>Вернуться ко входу</button></div><?php endif;?>
                 </section><?php endif;?>
 
                 <?php if(in_array('password',$cfg['methods'],true)):?><section class="zau-auth-method<?php echo $activeMethod==='password'?' is-active':'';?>" data-zau-auth-panel="password"<?php echo $activeMethod==='password'?'':' hidden';?>>
