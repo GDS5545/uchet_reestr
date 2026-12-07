@@ -2514,7 +2514,7 @@ final class ZAU_Union_Module {
                         <div class="zau-pin-device-help"><div class="zau-auth-actions"><button type="button" class="zau-link-button" data-zau-pin-forget>Это не мой аккаунт</button><?php echo $switchButtons;?></div></div>
                     </div>
                     <div class="zau-pin-nodevice" data-zau-pin-nodevice<?php echo $boundUser?' hidden':'';?>>
-                        <p class="zau-auth-method-note">На этом устройстве вход по PIN ещё не включён. Войдите один раз одноразовым кодом или паролем и создайте PIN в кабинете — это несколько секунд. После этого кабинет открывается только по вашему PIN, без логина и пароля.</p>
+                        <p class="zau-auth-method-note">Это устройство ещё не запомнено (новый телефон или компьютер, режим инкогнито или очищенные данные сайта). Войдите здесь один раз одноразовым кодом или паролем — после этого кабинет будет открываться только по вашему PIN. Создавать PIN заново не нужно, если вы уже его задали.</p>
                         <?php if($switchButtons):?><div class="zau-auth-actions"><?php echo $switchButtons;?></div><?php endif;?>
                     </div>
                 </section><?php endif;?>
@@ -2602,16 +2602,16 @@ final class ZAU_Union_Module {
         <section class="zau-pin-card<?php echo $has?' has-pin':'';?>" data-zau-pin-card data-has-pin="<?php echo $has?'1':'0';?>" data-min="<?php echo (int)$min;?>" data-max="<?php echo (int)$max;?>">
             <div class="zau-pin-card-head"><strong>Быстрый вход по PIN</strong><span class="zau-pin-badge" data-zau-pin-state><?php echo $has?'Включён':'Не включён';?></span></div>
             <p class="zau-pin-card-text" data-zau-pin-text-off<?php echo $has?' hidden':'';?>>Придумайте PIN из <?php echo (int)$min;?>–<?php echo (int)$max;?> цифр, и на этом устройстве кабинет будет открываться только по нему — без логина, пароля и кодов. Как в банковском приложении.</p>
-            <p class="zau-pin-card-text" data-zau-pin-text-on<?php echo $has?'':' hidden';?>>На этом устройстве кабинет открывается по вашему PIN. PIN привязан к вашему аккаунту, поэтому чужой кабинет по нему не откроется.</p>
+            <p class="zau-pin-card-text" data-zau-pin-text-on<?php echo $has?'':' hidden';?>>На этом устройстве кабинет открывается по вашему PIN. PIN привязан к вашему аккаунту, поэтому чужой кабинет по нему не откроется. На каждом новом устройстве (другой телефон, компьютер, режим инкогнито) нужно один раз войти кодом или паролем — после этого PIN заработает и там.</p>
             <div class="zau-pin-form" data-zau-pin-form<?php echo $has?' hidden':'';?>>
                 <label>Новый PIN<input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="<?php echo (int)$max;?>" autocomplete="new-password" data-zau-pin-new placeholder="От <?php echo (int)$min;?> цифр"></label>
                 <label>Повторите PIN<input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="<?php echo (int)$max;?>" autocomplete="new-password" data-zau-pin-confirm placeholder="Ещё раз"></label>
-                <div class="zau-pin-actions"><button type="button" class="zau-union-button" data-zau-pin-save>Сохранить PIN</button><button type="button" class="zau-link-button" data-zau-pin-cancel hidden>Отмена</button></div>
+                <div class="zau-pin-actions"><button type="button" class="zau-union-button" data-zau-pin-save>Сохранить PIN</button><button type="button" class="zau-pin-btn" data-zau-pin-cancel hidden>Отмена</button></div>
             </div>
             <div class="zau-pin-actions" data-zau-pin-manage<?php echo $has?'':' hidden';?>>
-                <button type="button" class="zau-link-button" data-zau-pin-change>Изменить PIN</button>
-                <button type="button" class="zau-link-button" data-zau-pin-forget>Забыть это устройство</button>
-                <button type="button" class="zau-link-button zau-pin-danger" data-zau-pin-disable>Отключить PIN</button>
+                <button type="button" class="zau-pin-btn" data-zau-pin-change>Изменить PIN</button>
+                <button type="button" class="zau-pin-btn" data-zau-pin-forget>Забыть это устройство</button>
+                <button type="button" class="zau-pin-btn zau-pin-btn-danger" data-zau-pin-disable>Отключить PIN</button>
             </div>
             <p class="zau-pin-msg" data-zau-pin-msg role="status" aria-live="polite"></p>
         </section>
