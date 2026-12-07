@@ -17,4 +17,4 @@ ZAU Профсоюз 2.45.0 — вход по PIN/отпечатку устро�
 Что нужно сделать:
 1. Один раз выполнить «composer install» (нужна папка vendor с библиотекой report-uri/passkeys-php).
 2. Сайт должен работать по HTTPS на new.zdravunion.kz (домен зашит в class-zau-passkeys.php).
-3. Для Android-приложения (TWA) нужен файл assetlinks.json с delegate_permission/common.get_login_creds, иначе Passkey внутри приложения не заработает.
+3. Android-приложение (TWA): плагин теперь сам добавляет в /.well-known/assetlinks.json право get_login_creds. Нужно только, чтобы в настройках PWA были заполнены пакет и отпечаток SHA-256.

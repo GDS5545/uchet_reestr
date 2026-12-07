@@ -140,7 +140,9 @@ final class ZAU_PWA {
         nocache_headers();
         header('Content-Type: application/json; charset=utf-8');
         header('Cache-Control: public, max-age=3600');
-        echo wp_json_encode([[ 'relation' => ['delegate_permission/common.handle_all_urls'], 'target' => ['namespace' => 'android_app', 'package_name' => $pkg, 'sha256_cert_fingerprints' => $fps] ]], JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
+        $target = ['namespace' => 'android_app', 'package_name' => $pkg, 'sha256_cert_fingerprints' => $fps];
+        // get_login_creds нужен, чтобы Passkeys (вход по PIN/отпечатку) работали внутри Android-приложения.
+        echo wp_json_encode([[ 'relation' => ['delegate_permission/common.handle_all_urls', 'delegate_permission/common.get_login_creds'], 'target' => $target ]], JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
         exit;
     }
 
