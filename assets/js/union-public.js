@@ -29,6 +29,12 @@ async function ajaxForm(action,formData,retry=true){
  if((r.status===403||text.trim()==='-1')&&retry){await refreshNonce();return ajaxForm(action,formData,false);}
  if(!r.ok||!j||!j.success)throw responseError(r,j,(r.status===403)?'Защитный код формы устарел. Обновите страницу и повторите отправку.':'Ошибка сервера: '+r.status);return j.data;
 }
+const PIN_LS='zau_pin_device',PIN_HINT_LS='zau_pin_hint';
+const lsGet=k=>{try{return localStorage.getItem(k)||'';}catch(e){return '';}};
+const lsSet=(k,v)=>{try{if(v)localStorage.setItem(k,v);else localStorage.removeItem(k);}catch(e){}};
+/* Токен устройства хранится и в cookie, и в localStorage: если браузер стёр cookie, PIN-вход всё равно найдёт нужный кабинет. */
+function rememberPinDevice(d){if(d&&d.device){lsSet(PIN_LS,d.device);lsSet(PIN_HINT_LS,d.hint||'');}}
+function forgetPinDevice(){lsSet(PIN_LS,'');lsSet(PIN_HINT_LS,'');}
 function initAuth(scope=document){
  const roots=[];
  if(scope&&scope.matches&&scope.matches('[data-zau-auth]'))roots.push(scope);
@@ -37,7 +43,7 @@ function initAuth(scope=document){
   if(root.dataset.zauAuthReady==='1')return;root.dataset.zauAuthReady='1';
   const msg=root.querySelector('[data-zau-auth-message]');
   const set=(text,error=false)=>{if(!msg)return;msg.textContent=text||'';msg.classList.toggle('is-error',error);msg.classList.toggle('is-success',!!text&&!error);};
-  const go=data=>{set(data.message||'Готово.');location.href=data.redirect||root.dataset.returnUrl||App.cabinetUrl||App.formUrl||location.href;};
+  const go=data=>{rememberPinDevice(data);set(data.message||'Готово.');location.href=data.redirect||root.dataset.returnUrl||App.cabinetUrl||App.formUrl||location.href;};
   const allowedChannels=(root.dataset.otpChannels||'email,phone').split(',').filter(Boolean);
   const validDestination=value=>{const v=String(value||'').trim(),isEmail=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v),digits=v.replace(/\D/g,''),isPhone=digits.length===10||digits.length===11;return (isEmail&&allowedChannels.includes('email'))||(isPhone&&allowedChannels.includes('phone'));};
 
@@ -71,9 +77,15 @@ function initAuth(scope=document){
   const passwordId=root.querySelector('[data-zau-password-identifier]'),password=root.querySelector('[data-zau-password]'),passwordButton=root.querySelector('[data-zau-password-login]'),remember=root.querySelector('[data-zau-password-remember]');
   if(passwordButton){const login=async()=>{if(!passwordId?.value.trim()||!password?.value){set('Введите логин/email и пароль.',true);return;}passwordButton.disabled=true;set('Проверяем логин и пароль…');try{go(await ajax('zau_union_password_login',{identifier:passwordId.value,password:password.value,remember:remember?.checked?'1':'',return_url:root.dataset.loginReturnUrl||root.dataset.returnUrl||''}));}catch(e){set(e.message,true);}finally{passwordButton.disabled=false;}};passwordButton.addEventListener('click',login);[passwordId,password].forEach(el=>el?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();login();}}));}
 
-  const pinId=root.querySelector('[data-zau-pin-identifier]'),pin=root.querySelector('[data-zau-pin]'),pinButton=root.querySelector('[data-zau-pin-login-button]'),pinDeviceOnly=root.dataset.pinDeviceOnly==='1';
+  const pinId=null,pin=root.querySelector('[data-zau-pin]'),pinButton=root.querySelector('[data-zau-pin-login-button]');
+  const deviceBox=root.querySelector('[data-zau-pin-device]'),noDeviceBox=root.querySelector('[data-zau-pin-nodevice]'),whoEl=root.querySelector('[data-zau-pin-who]');
+  const showPinDevice=on=>{if(deviceBox)deviceBox.hidden=!on;if(noDeviceBox)noDeviceBox.hidden=!!on;};
+  if(deviceBox&&deviceBox.hidden&&lsGet(PIN_LS)){showPinDevice(true);if(whoEl)whoEl.textContent=lsGet(PIN_HINT_LS);}
+  else if(deviceBox&&!deviceBox.hidden&&whoEl&&whoEl.textContent.trim()===''){whoEl.textContent=lsGet(PIN_HINT_LS);}
+  if(deviceBox&&!deviceBox.hidden&&available.includes('pin'))activate('pin');
   if(pin)pin.addEventListener('input',()=>{pin.value=pin.value.replace(/\D/g,'').slice(0,12);});
-  if(pinButton){const login=async()=>{if(!pinDeviceOnly&&!pinId?.value.trim()){set('Введите email, телефон или логин.',true);pinId?.focus();return;}if(!pin?.value){set('Введите постоянный PIN.',true);pin?.focus();return;}pinButton.disabled=true;set('Проверяем PIN…');try{go(await ajax('zau_union_pin_login',{identifier:pinId?.value||'',pin:pin.value,return_url:root.dataset.loginReturnUrl||root.dataset.returnUrl||''}));}catch(e){set(e.message,true);}finally{pinButton.disabled=false;}};pinButton.addEventListener('click',login);[pinId,pin].forEach(el=>el?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();login();}}));}
+  if(pinButton){const minLen=Math.max(4,parseInt(App.pinMinLength||4,10));const login=async()=>{if(!pin?.value||pin.value.length<minLen){set('Введите PIN: не меньше '+minLen+' цифр.',true);pin?.focus();return;}pinButton.disabled=true;set('Проверяем PIN…');try{go(await ajax('zau_union_pin_login',{pin:pin.value,device:lsGet(PIN_LS),return_url:root.dataset.loginReturnUrl||root.dataset.returnUrl||''}));}catch(e){if(pin)pin.value='';if(e.code==='device_revoked'||e.code==='no_device'){forgetPinDevice();showPinDevice(false);}set(e.message,true);}finally{pinButton.disabled=false;}};pinButton.addEventListener('click',login);pin?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();login();}});}
+  root.querySelector('[data-zau-pin-forget]')?.addEventListener('click',async()=>{try{await ajax('zau_union_pin_forget_device',{device:lsGet(PIN_LS)});}catch(e){}forgetPinDevice();showPinDevice(false);set('Устройство забыто. Войдите одноразовым кодом или паролем.');});
 
   const pinLogin=root.querySelector('[data-zau-pin-login]'),resetBox=root.querySelector('[data-zau-pin-reset]'),openReset=root.querySelector('[data-zau-open-pin-reset]'),closeReset=root.querySelector('[data-zau-close-pin-reset]'),resetEmail=root.querySelector('[data-zau-pin-reset-email]'),requestReset=root.querySelector('[data-zau-request-pin-reset]'),requestStep=root.querySelector('[data-zau-pin-reset-request]'),confirmStep=root.querySelector('[data-zau-pin-reset-confirm]'),resetCode=root.querySelector('[data-zau-pin-reset-code]'),newPin=root.querySelector('[data-zau-new-pin]'),newPinConfirm=root.querySelector('[data-zau-new-pin-confirm]'),resetButton=root.querySelector('[data-zau-reset-pin]');
   openReset?.addEventListener('click',()=>{if(pinLogin)pinLogin.hidden=true;if(resetBox)resetBox.hidden=false;if(resetEmail&&pinId?.value.includes('@'))resetEmail.value=pinId.value;set('');});
@@ -81,6 +93,33 @@ function initAuth(scope=document){
   [resetCode,newPin,newPinConfirm].forEach(el=>el?.addEventListener('input',()=>{el.value=el.value.replace(/\D/g,'').slice(0,12);}));
   requestReset?.addEventListener('click',async()=>{if(!resetEmail?.value.trim()){set('Введите email аккаунта.',true);return;}requestReset.disabled=true;set('Отправляем код восстановления…');try{const d=await ajax('zau_union_request_pin_reset',{email:resetEmail.value});set(d.message);if(requestStep)requestStep.hidden=true;if(confirmStep)confirmStep.hidden=false;resetCode?.focus();}catch(e){set(e.message,true);}finally{requestReset.disabled=false;}});
   resetButton?.addEventListener('click',async()=>{resetButton.disabled=true;set('Сохраняем новый PIN…');try{go(await ajax('zau_union_reset_pin',{email:resetEmail?.value||'',code:resetCode?.value||'',pin:newPin?.value||'',confirm:newPinConfirm?.value||'',return_url:root.dataset.loginReturnUrl||root.dataset.returnUrl||''}));}catch(e){set(e.message,true);}finally{resetButton.disabled=false;}});
+ });
+}
+function initPinCard(scope=document){
+ const cards=[];
+ if(scope&&scope.matches&&scope.matches('[data-zau-pin-card]'))cards.push(scope);
+ if(scope&&scope.querySelectorAll)scope.querySelectorAll('[data-zau-pin-card]').forEach(c=>cards.push(c));
+ cards.forEach(card=>{
+  if(card.dataset.zauReady==='1')return;card.dataset.zauReady='1';
+  const q=sel=>card.querySelector(sel),msg=q('[data-zau-pin-msg]'),form=q('[data-zau-pin-form]'),manage=q('[data-zau-pin-manage]'),state=q('[data-zau-pin-state]');
+  const offText=q('[data-zau-pin-text-off]'),onText=q('[data-zau-pin-text-on]'),pin1=q('[data-zau-pin-new]'),pin2=q('[data-zau-pin-confirm]');
+  const saveBtn=q('[data-zau-pin-save]'),cancelBtn=q('[data-zau-pin-cancel]'),changeBtn=q('[data-zau-pin-change]'),forgetBtn=q('[data-zau-pin-forget]'),disableBtn=q('[data-zau-pin-disable]');
+  const min=Math.max(4,parseInt(card.dataset.min||'4',10));
+  let hasPin=card.dataset.hasPin==='1',editing=false;
+  const say=(t,err=false)=>{if(!msg)return;msg.textContent=t||'';msg.classList.toggle('is-error',!!err);msg.classList.toggle('is-success',!!t&&!err);};
+  const render=()=>{card.classList.toggle('has-pin',hasPin);card.dataset.hasPin=hasPin?'1':'0';if(state)state.textContent=hasPin?'Включён':'Не включён';if(offText)offText.hidden=hasPin;if(onText)onText.hidden=!hasPin;if(form)form.hidden=hasPin&&!editing;if(manage)manage.hidden=!hasPin||editing;if(cancelBtn)cancelBtn.hidden=!(hasPin&&editing);};
+  [pin1,pin2].forEach(el=>el?.addEventListener('input',()=>{el.value=el.value.replace(/\D/g,'').slice(0,12);}));
+  const save=async()=>{const a=pin1?.value||'',b=pin2?.value||'';if(a.length<min){say('PIN: не меньше '+min+' цифр.',true);pin1?.focus();return;}if(a!==b){say('PIN и повтор не совпадают.',true);pin2?.focus();return;}saveBtn.disabled=true;say('Сохраняем…');try{const d=await ajax('zau_union_pin_save',{pin:a,confirm:b});rememberPinDevice(d);hasPin=true;editing=false;pin1.value='';pin2.value='';render();say(d.message||'PIN сохранён.');}catch(e){say(e.message,true);}finally{saveBtn.disabled=false;}};
+  saveBtn?.addEventListener('click',save);[pin1,pin2].forEach(el=>el?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();save();}}));
+  changeBtn?.addEventListener('click',()=>{editing=true;render();say('');pin1?.focus();});
+  cancelBtn?.addEventListener('click',()=>{editing=false;if(pin1)pin1.value='';if(pin2)pin2.value='';render();say('');});
+  forgetBtn?.addEventListener('click',async()=>{forgetBtn.disabled=true;try{await ajax('zau_union_pin_forget_device',{device:lsGet(PIN_LS)});forgetPinDevice();say('Это устройство забыто: при следующем входе понадобится код или пароль.');}catch(e){say(e.message,true);}finally{forgetBtn.disabled=false;}});
+  /* Подтверждение без window.confirm (в приложениях и встроенных браузерах он блокируется): второе нажатие в течение 6 секунд. */
+  let armTimer=null;const disarm=()=>{clearTimeout(armTimer);armTimer=null;if(disableBtn){disableBtn.textContent='Отключить PIN';disableBtn.dataset.armed='';}};
+  disableBtn?.addEventListener('click',async()=>{if(!disableBtn.dataset.armed){disableBtn.dataset.armed='1';disableBtn.textContent='Нажмите ещё раз — отключить на всех устройствах';armTimer=setTimeout(disarm,6000);return;}disarm();disableBtn.disabled=true;try{const d=await ajax('zau_union_pin_disable',{});forgetPinDevice();hasPin=false;editing=false;render();say(d.message||'PIN отключён.');}catch(e){say(e.message,true);}finally{disableBtn.disabled=false;}});
+  render();
+  /* PIN уже есть, а в localStorage токена нет — один раз запоминаем его там (переживает очистку cookie). */
+  if(hasPin&&!lsGet(PIN_LS)){ajax('zau_union_pin_device_sync',{}).then(rememberPinDevice).catch(()=>{});}
  });
 }
 function initSignatures(root){root.querySelectorAll('.zau-signature-wrap').forEach(wrap=>{const canvas=wrap.querySelector('canvas');const hidden=wrap.querySelector('[data-zau-signature-value]');const clear=wrap.querySelector('[data-zau-clear-signature]');const ctx=canvas.getContext('2d');ctx.lineWidth=4;ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#111';let drawing=false,dirty=false,last=null;function point(e){const rect=canvas.getBoundingClientRect();return{x:(e.clientX-rect.left)*canvas.width/rect.width,y:(e.clientY-rect.top)*canvas.height/rect.height};}canvas.addEventListener('pointerdown',e=>{e.preventDefault();drawing=true;dirty=true;last=point(e);canvas.setPointerCapture(e.pointerId);});canvas.addEventListener('pointermove',e=>{if(!drawing)return;e.preventDefault();const p=point(e);ctx.beginPath();ctx.moveTo(last.x,last.y);ctx.lineTo(p.x,p.y);ctx.stroke();last=p;});function finish(e){if(!drawing)return;drawing=false;try{canvas.releasePointerCapture(e.pointerId);}catch(_e){}hidden.value=dirty?canvas.toDataURL('image/png'):'';}canvas.addEventListener('pointerup',finish);canvas.addEventListener('pointercancel',finish);clear.addEventListener('click',()=>{ctx.clearRect(0,0,canvas.width,canvas.height);dirty=false;hidden.value='';});});}
@@ -251,7 +290,7 @@ function initBenefitCards(scope=document){
  });
 }
 function initAll(scope=document){
- initAuth(scope);
+ initAuth(scope);initPinCard(scope);
  initCabinetTabs(scope);
  initCabinetSectionTabs();
  initBenefitCards(scope);
@@ -266,12 +305,12 @@ function initAll(scope=document){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>initAll(document));else initAll(document);
 window.addEventListener('elementor/frontend/init',()=>{
  if(window.elementorFrontend?.hooks){
-  window.elementorFrontend.hooks.addAction('frontend/element_ready/global',scope=>{const node=scope?.[0]||scope||document;initAuth(node);initCabinetTabs(node);initOrganizationMembers();initMemberCards();});
+  window.elementorFrontend.hooks.addAction('frontend/element_ready/global',scope=>{const node=scope?.[0]||scope||document;initAuth(node);initPinCard(node);initCabinetTabs(node);initOrganizationMembers();initMemberCards();});
  }
 });
 const authObserver=new MutationObserver(mutations=>{
  mutations.forEach(mutation=>mutation.addedNodes.forEach(node=>{
-  if(node&&node.nodeType===1)initAuth(node);
+  if(node&&node.nodeType===1){initAuth(node);initPinCard(node);}
  }));
 });
 if(document.documentElement)authObserver.observe(document.documentElement,{childList:true,subtree:true});

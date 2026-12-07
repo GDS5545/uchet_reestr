@@ -473,3 +473,30 @@ body.zau-help-lock{overflow:hidden}
 .zau-document-modal .zau-document-modal-head .zau-modal-close.zau-modal-close:hover,.zau-document-modal .zau-document-modal-head .zau-modal-close.zau-modal-close:focus{background:var(--zau-close-bg-hover,#E2E8F0);color:var(--zau-close-color,#344054);border-color:var(--zau-close-border,transparent);filter:brightness(.96);outline:none;box-shadow:none}
 .zau-document-modal .zau-document-modal-head .zau-modal-close.zau-modal-close:focus-visible{outline:2px solid var(--zau-brand,#1565c0);outline-offset:2px}
 .zau-document-modal .zau-document-modal-head .zau-modal-close.zau-modal-close svg{display:block;width:1em;height:1em;pointer-events:none}
+
+/* Вход по PIN и карточка «Быстрый вход по PIN» */
+.zau-auth,.zau-auth *,.zau-pin-card,.zau-pin-card *{box-sizing:border-box}
+.zau-auth,.zau-auth-flow-panel,.zau-auth-method,.zau-auth-method label{min-width:0;max-width:100%}
+.zau-auth-method input,.zau-auth .zau-auth-submit,.zau-auth-method .zau-union-button{max-width:100%}
+.zau-pin-who{margin:0 0 10px;font-size:15px;color:#40554a}.zau-pin-who strong{font-size:17px;color:#17231d}
+.zau-pin-device [data-zau-pin]{text-align:center;font-size:24px;letter-spacing:.3em}
+.zau-pin-card{margin:14px 0;padding:16px 18px;border:1px solid #d6e2dc;border-radius:14px;background:#f7faf8}
+.zau-pin-card.has-pin{background:#f4faf6}
+.zau-pin-card-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:6px}
+.zau-pin-badge{padding:3px 10px;border-radius:999px;background:#fff3cd;color:#7a5b00;font-size:12px;font-weight:700}
+.zau-pin-card.has-pin .zau-pin-badge{background:#dff3e6;color:#176b46}
+.zau-pin-card-text{margin:0 0 10px;color:#4c5f55;font-size:14px}
+.zau-pin-form{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end}
+.zau-pin-form label{display:grid;gap:6px;font-weight:700;color:#263a30;min-width:0}
+.zau-pin-form input{width:100%;max-width:100%;min-height:46px;padding:10px 12px;border:1px solid #cbd8d1;border-radius:10px;background:#fff;font:inherit;font-size:18px;letter-spacing:.25em;text-align:center}
+.zau-pin-form .zau-pin-actions{grid-column:1/-1}
+.zau-pin-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:6px}
+.zau-pin-danger{color:#b3261e!important}
+.zau-pin-msg{margin:8px 0 0;font-size:14px;min-height:0}.zau-pin-msg:empty{display:none}
+.zau-pin-msg.is-error{color:#b3261e}.zau-pin-msg.is-success{color:#176b46}
+@media(max-width:650px){
+  .zau-union-panel,.zau-union-form,.zau-cabinet{padding:16px}
+  .zau-auth .zau-auth-submit,.zau-auth-method .zau-union-button{min-width:0;width:100%}
+  .zau-pin-form{grid-template-columns:1fr}
+  .zau-pin-form .zau-union-button{width:100%}
+}
