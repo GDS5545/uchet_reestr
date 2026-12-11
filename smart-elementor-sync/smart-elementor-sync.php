@@ -280,13 +280,21 @@ final class SES_Plugin {
 			'menu_order'   => $d['menu_order'],
 			'post_excerpt' => $d['excerpt'],
 			'post_content' => $content,
+			'page_template' => 'default', // реальный шаблон ставим ниже мета-полем (на приёмнике его может не быть в списке)
 		);
 
 		if ( $existing ) {
-			// резервная копия прежней версии страницы на приёмнике
+			// резервная копия прежней версии страницы (хранится до 5 последних)
 			wp_save_post_revision( $existing->ID );
-			update_post_meta( $existing->ID, '_ses_backup_elementor_data', get_post_meta( $existing->ID, '_elementor_data', true ) );
-			update_post_meta( $existing->ID, '_ses_backup_elementor_settings', get_post_meta( $existing->ID, '_elementor_page_settings', true ) );
+			$bk                = get_post_meta( $existing->ID, '_ses_backups', true );
+			$bk                = is_array( $bk ) ? $bk : array();
+			$bk[ sprintf( '%.4f', microtime( true ) ) ] = array(
+				'elementor_data' => get_post_meta( $existing->ID, '_elementor_data', true ),
+				'settings'       => get_post_meta( $existing->ID, '_elementor_page_settings', true ),
+				'content'        => $existing->post_content,
+			);
+			krsort( $bk );
+			update_post_meta( $existing->ID, '_ses_backups', wp_slash( array_slice( $bk, 0, 5, true ) ) );
 			$post['ID'] = $existing->ID;
 			$id         = wp_update_post( wp_slash( $post ), true );
 		} else {
@@ -362,7 +370,7 @@ final class SES_Plugin {
 
 	private static function src_upload_regex( $host ) {
 		$h = preg_quote( preg_replace( '/^www\./', '', $host ), '#' );
-		return '#https?:(?:\\\\?/){2}(?:www\.)?' . $h . '(?:\\\\?/)wp-content(?:\\\\?/)uploads(?:\\\\?/)[^\s"\'<>)\],]+?\.(?:jpe?g|png|gif|webp|svg|avif|ico|mp4|webm|pdf)#i';
+		return '#https?:(?:\\\\?/){2}(?:www\.)?' . $h . '(?::\d+)?(?:\\\\?/)wp-content(?:\\\\?/)uploads(?:\\\\?/)[^\s"\'<>)\],]+?\.(?:jpe?g|png|gif|webp|svg|avif|ico|mp4|webm|pdf)#i';
 	}
 
 	private static function is_src_upload( $s, $ctx ) {
@@ -386,7 +394,7 @@ final class SES_Plugin {
 		// внутренние ссылки на сайт-источник → на сайт-приёмник
 		$home = home_url();
 		$h    = preg_quote( preg_replace( '/^www\./', '', $ctx['host'] ), '#' );
-		$s    = preg_replace_callback( '#https?:(\\\\?/){2}(?:www\.)?' . $h . '(?=(\\\\?/|["\'\s<]|$))#i', function ( $m ) use ( $home ) {
+		$s    = preg_replace_callback( '#https?:(\\\\?/){2}(?:www\.)?' . $h . '(?::\d+)?(?=(\\\\?/|["\'\s<]|$))#i', function ( $m ) use ( $home ) {
 			return false !== strpos( $m[0], '\\/' ) ? str_replace( '/', '\\/', $home ) : $home;
 		}, $s );
 		return $s;
@@ -397,6 +405,11 @@ final class SES_Plugin {
 		static $cache = array();
 		if ( isset( $cache[ $url ] ) ) {
 			return $cache[ $url ];
+		}
+		// ссылка уже на медиатеку этого сайта — ничего не скачиваем
+		$base = wp_get_upload_dir();
+		if ( 0 === strpos( $url, $base['baseurl'] . '/' ) ) {
+			return $cache[ $url ] = false;
 		}
 		// оригинал вместо миниатюры -300x200
 		$orig = preg_replace( '/-\d+x\d+(?=\.[a-z0-9]+$)/i', '', $url );
