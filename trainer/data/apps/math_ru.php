@@ -1,9 +1,10 @@
+<?php http_response_code(404); exit; ?>
 <!DOCTYPE html>
-<html lang="kk">
+<html lang="ru">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ауызша есептеу жаттықтырғышы</title>
+<title>Тренажёр устного счёта</title>
 <style>
 :root{
   --bg1:#0f3d3e; --bg2:#1d7173; --card:#fbfaf6; --ink:#1d2b2c; --muted:#6b7a7b;
@@ -156,10 +157,10 @@ h2{margin:0 0 6px}
 <body>
 <div class="wrap">
   <header>
-    <div class="logo"><b>±</b>Ауызша есеп</div>
+    <div class="logo"><b>±</b>Устный счёт</div>
     <div class="hbtns">
       <button class="iconbtn" id="openProfiles">👤 <span id="profName"></span></button>
-      <button class="iconbtn" id="openSettings">⚙ Баптаулар</button>
+      <button class="iconbtn" id="openSettings">⚙ Настройки</button>
     </div>
   </header>
 
@@ -167,34 +168,34 @@ h2{margin:0 0 6px}
   <section class="screen on" id="scrStart">
     <div class="grid">
       <div class="intro">
-        <h1>Ауызша есептеу жаттықтырғышы</h1>
+        <h1>Тренажёр устного счёта</h1>
         <div class="statline" id="statline"></div>
-        <p>Амалды, сандарды және мысалдар санын таңдаңыз. Жауапты экрандағы батырмалармен немесе пернетақтадан енгізіңіз. Тесттен кейін қателермен жұмыс болады.</p>
-        <div class="label">Мысалдар саны</div>
+        <p>Выберите действие, числа и количество примеров. Ответы вводятся кнопками на экране или с клавиатуры. После теста идёт работа над ошибками.</p>
+        <div class="label">Количество примеров</div>
         <div class="chips" id="countChips"></div>
-        <div class="label" style="margin-top:22px">Дайын тақырыптар</div>
+        <div class="label" style="margin-top:22px">Готовые темы</div>
         <div class="presets" id="presets"></div>
         <div class="actions">
-          <button class="act" id="weakBtn"><span class="ic">🎯</span><span>Қателерімді жаттықтыру<small id="weakNote"></small></span></button>
-          <button class="act" id="mapBtn"><span class="ic">🗺</span><span>Көбейту кестесінің картасы<small>Нені жақсы біледі, нені шатастырады</small></span></button>
+          <button class="act" id="weakBtn"><span class="ic">🎯</span><span>Тренировать мои ошибки<small id="weakNote"></small></span></button>
+          <button class="act" id="mapBtn"><span class="ic">🗺</span><span>Карта таблицы умножения<small>Что знает хорошо, а что путает</small></span></button>
         </div>
       </div>
       <div class="card">
         <div class="sect">
-          <div class="label">Арифметикалық амал</div>
+          <div class="label">Арифметическое действие</div>
           <div class="chips ops" id="opChips"></div>
         </div>
         <div class="sect">
-          <div class="label" id="numLabel">Көбейткіш</div>
+          <div class="label" id="numLabel">Множитель</div>
           <div class="nums" id="numChips"></div>
           <div class="note" id="numNote"></div>
         </div>
         <div class="toggles" id="toggles"></div>
-        <button class="big-btn" id="startBtn">Тестті бастау</button>
+        <button class="big-btn" id="startBtn">Начать тест</button>
       </div>
     </div>
     <div class="card history">
-      <div class="row"><div class="label" style="margin:0">Соңғы нәтижелер</div><button class="link" id="clearHist">тазалау</button></div>
+      <div class="row"><div class="label" style="margin:0">Последние результаты</div><button class="link" id="clearHist">очистить</button></div>
       <div id="histBox"></div>
     </div>
   </section>
@@ -202,7 +203,7 @@ h2{margin:0 0 6px}
   <!-- ТЕСТ -->
   <section class="screen" id="scrTest">
     <div class="card test-card">
-      <button class="stop" id="stopBtn">тоқтату</button>
+      <button class="stop" id="stopBtn">прервать</button>
       <div class="top"><span id="progress"></span></div>
       <div id="phaseBox"></div>
       <div class="dots" id="dots"></div>
@@ -217,15 +218,15 @@ h2{margin:0 0 6px}
   <!-- РЕЗУЛЬТАТ -->
   <section class="screen" id="scrResult">
     <div class="card res">
-      <h2 style="text-align:center">Тест аяқталды</h2>
+      <h2 style="text-align:center">Тест пройден</h2>
       <div class="grade" id="grade"></div>
       <div class="record" id="recordLine"></div>
       <div class="score" id="score"></div>
-      <div class="label" id="mistTitle">Қателер (қателермен жұмыста түзетілді)</div>
+      <div class="label" id="mistTitle">Ошибки (исправлены в работе над ошибками)</div>
       <ul class="mist" id="mistakes"></ul>
       <div class="btns">
-        <button class="big-btn" id="againBtn">Тағы бір рет</button>
-        <button class="ghost" id="menuBtn">Мәзірге</button>
+        <button class="big-btn" id="againBtn">Ещё раз</button>
+        <button class="ghost" id="menuBtn">В меню</button>
       </div>
     </div>
   </section>
@@ -233,20 +234,20 @@ h2{margin:0 0 6px}
   <!-- КАРТА -->
   <section class="screen" id="scrMap">
     <div class="card">
-      <div class="row"><h2 id="mapTitle">Көбейту кестесінің картасы</h2><button class="ghost" id="mapBack">← Мәзірге</button></div>
-      <p class="note">Ұяшықтың түсі мысалдың қалай шешілетінін көрсетеді. Тек соны жаттықтыру үшін сол жақтағы санды басыңыз.</p>
+      <div class="row"><h2 id="mapTitle">Карта таблицы умножения</h2><button class="ghost" id="mapBack">← В меню</button></div>
+      <p class="note">Цвет клетки показывает, как решается пример. Нажмите на число слева, чтобы потренировать именно его.</p>
       <div class="tabs" id="mapTabs"></div>
       <div class="mapwrap"><table class="map" id="mapTable"></table></div>
       <div class="legend">
-        <span><i style="background:#eef2ef"></i>әлі болған жоқ</span>
-        <span><i style="background:#cdeedb"></i>дұрыс шешілді</span>
-        <span><i style="background:#2fa36b"></i>сенімді біледі (3+ рет)</span>
-        <span><i style="background:#fbe3a6"></i>күмәнданады / ұзақ ойланады</span>
-        <span><i style="background:#f5b7b1"></i>шатастырады</span>
+        <span><i style="background:#eef2ef"></i>ещё не было</span>
+        <span><i style="background:#cdeedb"></i>решён верно</span>
+        <span><i style="background:#2fa36b"></i>знает уверенно (3+ раза)</span>
+        <span><i style="background:#fbe3a6"></i>сомневается / долго думает</span>
+        <span><i style="background:#f5b7b1"></i>путает</span>
       </div>
-      <div class="label">Ең қиын мысалдар</div>
+      <div class="label">Самые трудные примеры</div>
       <div class="weaklist" id="mapWeak"></div>
-      <button class="big-btn" id="mapWeakBtn" style="max-width:360px">🎯 Қиындарын жаттықтыру</button>
+      <button class="big-btn" id="mapWeakBtn" style="max-width:360px">🎯 Тренировать трудные</button>
     </div>
   </section>
 </div>
@@ -254,39 +255,39 @@ h2{margin:0 0 6px}
 <!-- ПРОФИЛИ -->
 <div class="modal" id="profModal">
   <div class="card">
-    <h2>Кім жаттығады?</h2>
-    <p class="note" style="margin-bottom:14px">Әркімнің өз тарихы, өз қателері және өз кесте картасы бар.</p>
+    <h2>Кто занимается?</h2>
+    <p class="note" style="margin-bottom:14px">У каждого своя история, свои ошибки и своя карта таблицы.</p>
     <div class="plist" id="plist"></div>
-    <p class="note" id="managedNote" style="display:none">Балаларды жеке кабинетте қосып, атын өзгертесіз.</p>
+    <p class="note" id="managedNote" style="display:none">Детей добавляют и переименовывают в личном кабинете.</p>
     <div class="addrow">
-      <input id="newName" placeholder="Аты" maxlength="20">
-      <button class="ghost" id="addProf">Қосу</button>
+      <input id="newName" placeholder="Имя" maxlength="20">
+      <button class="ghost" id="addProf">Добавить</button>
     </div>
-    <div class="btns" style="margin-top:16px"><button class="ghost" id="closeProf">Дайын</button></div>
+    <div class="btns" style="margin-top:16px"><button class="ghost" id="closeProf">Готово</button></div>
   </div>
 </div>
 
 <!-- НАСТРОЙКИ -->
 <div class="modal" id="settingsModal">
   <div class="card">
-    <h2>Баптаулар</h2>
-    <p class="note" style="margin-bottom:18px">Осы компьютерде сақталады.</p>
+    <h2>Настройки</h2>
+    <p class="note" style="margin-bottom:18px">Сохраняются на этом компьютере.</p>
     <div class="slider">
-      <div class="row"><span>Спринтте бір мысалға берілетін уақыт (бастапқы)</span><span id="sprintVal"></span></div>
+      <div class="row"><span>Время на пример в спринте (начальное)</span><span id="sprintVal"></span></div>
       <input type="range" id="sprintMs" min="3000" max="30000" step="500">
-      <div class="note">Қатарынан әр дұрыс жауаптан кейін уақыт 7%-ға қысқарады.</div>
+      <div class="note">С каждым верным ответом подряд время сокращается на 7%.</div>
     </div>
     <div class="slider">
-      <div class="row"><span>Дыбыс деңгейі</span><span id="volVal"></span></div>
+      <div class="row"><span>Громкость звука</span><span id="volVal"></span></div>
       <input type="range" id="volume" min="0" max="1" step="0.1">
     </div>
     <label class="tg" style="margin-bottom:20px">
       <input type="checkbox" id="autoCheck"><span class="sw"></span>
-      <span class="t"><b>Автотексеру</b><span>Қажетті цифрлар саны терілген бойда жауап бірден тексеріледі. Өшірсеңіз — «OK» немесе Enter басу керек.</span></span>
+      <span class="t"><b>Автопроверка</b><span>Ответ проверяется сразу, как только набрано нужное количество цифр. Если выключить — нужно нажимать «OK» или Enter.</span></span>
     </label>
     <div class="btns">
-      <button class="big-btn" id="saveSettings">Сақтау</button>
-      <button class="ghost" id="cancelSettings">Болдырмау</button>
+      <button class="big-btn" id="saveSettings">Сохранить</button>
+      <button class="ghost" id="cancelSettings">Отмена</button>
     </div>
   </div>
 </div>
@@ -299,27 +300,27 @@ const store = {
 };
 
 const OPS = [
-  {id:'mul', sign:'×', word:'көбейту', label:'Көбейткіш'},
-  {id:'div', sign:'÷', word:'бөлу', label:'Бөлгіш'},
-  {id:'add', sign:'+', word:'қосу', label:'Қосылғыш'},
-  {id:'sub', sign:'−', word:'алу', label:'Азайтқыш'}
+  {id:'mul', sign:'×', word:'умножить на', label:'Множитель'},
+  {id:'div', sign:'÷', word:'разделить на', label:'Делитель'},
+  {id:'add', sign:'+', word:'плюс', label:'Слагаемое'},
+  {id:'sub', sign:'−', word:'минус', label:'Вычитаемое'}
 ];
 const NUMS = [2,3,4,5,6,7,8,9];
 const TOGGLES = [
-  {id:'learn',  name:'Үйрену режимі', desc:'Әр мысалға көмек: санның құрамы, жіктеу.'},
-  {id:'neg',    name:'Теріс сандар', desc:'Мысалдарда нөлден кіші сандар болады.'},
-  {id:'big',    name:'Үлкен сандар', desc:'Ондықтан аттап 100-ге дейін қосу және азайту, екі таңбалы сандарға көбейту және бөлу.'},
-  {id:'hard',   name:'Күрделі сұрақтар', desc:'Кез келген сан белгісіз болуы мүмкін: «? × 4 = 28».'},
-  {id:'words',  name:'Сұрақтар сөзбен', desc:'Мысал сөзбен жазылады: «сегіз көбейту үш».'},
-  {id:'sprint', name:'Спринт', desc:'Жауап беру уақыты шектеулі және әр дұрыс жауаптан кейін қысқарады.'}
+  {id:'learn',  name:'Режим изучения',     desc:'Подсказка к каждому примеру: состав числа, разложение.'},
+  {id:'neg',    name:'Отрицательные числа', desc:'В примерах появляются числа меньше нуля.'},
+  {id:'big',    name:'Большие числа',       desc:'Сложение и вычитание до 100 с переходом через десяток, умножение и деление на двузначные.'},
+  {id:'hard',   name:'Сложные вопросы',     desc:'Неизвестным может быть любое число: «? × 4 = 28».'},
+  {id:'words',  name:'Вопросы текстом',     desc:'Пример записан словами: «восемь умножить на три».'},
+  {id:'sprint', name:'Спринт',              desc:'Время на ответ ограничено и сокращается с каждым верным ответом.'}
 ];
 const PRESETS = [
-  {name:'Көбейту кестесі', s:{ops:['mul'], nums:[], count:20}},
-  {name:'Бөлу',           s:{ops:['div'], nums:[], count:20}},
-  {name:'20-ға дейін қосу',    s:{ops:['add'], nums:[], count:15}},
-  {name:'20-ға дейін азайту',   s:{ops:['sub'], nums:[], count:15}},
-  {name:'100-ге дейін + және −',      s:{ops:['add','sub'], nums:[], count:15, big:true}},
-  {name:'Бәрі аралас',    s:{ops:['mul','div','add','sub'], nums:[], count:20}}
+  {name:'Таблица умножения', s:{ops:['mul'], nums:[], count:20}},
+  {name:'Деление',           s:{ops:['div'], nums:[], count:20}},
+  {name:'Сложение до 20',    s:{ops:['add'], nums:[], count:15}},
+  {name:'Вычитание до 20',   s:{ops:['sub'], nums:[], count:15}},
+  {name:'+ и − до 100',      s:{ops:['add','sub'], nums:[], count:15, big:true}},
+  {name:'Всё вперемешку',    s:{ops:['mul','div','add','sub'], nums:[], count:20}}
 ];
 
 const defaultCfg = () => ({ops:['mul'], nums:[], count:10, learn:false, neg:false, big:false, hard:false, words:false, sprint:false});
@@ -329,7 +330,7 @@ let settings = Object.assign({sprintMs:10000, volume:0.5, autoCheck:true}, store
 let profiles = store.get('profiles', null);
 if(!profiles || !profiles.length){
   const id = 'p'+Date.now();
-  profiles = [{id, name:'Оқушы'}];
+  profiles = [{id, name:'Ученик'}];
   store.set('profiles', profiles);
   store.set('data.'+id, {history: store.get('history', []), facts:{}, cfg: store.get('cfg', null), best:{}});
   store.set('cur', id);
@@ -352,17 +353,20 @@ const MINUS = '−';
 const fmtNum = (n, wrap) => n < 0 ? (wrap ? '('+MINUS+(-n)+')' : MINUS+(-n)) : String(n);
 function fmtTime(ms){ const s = Math.round(ms/1000); return s < 60 ? s+' с' : Math.floor(s/60)+' мин '+(s%60)+' с'; }
 
-/* число словами по-казахски (до 9999) */
-const KK_U = ['нөл','бір','екі','үш','төрт','бес','алты','жеті','сегіз','тоғыз'];
-const KK_D = ['','он','жиырма','отыз','қырық','елу','алпыс','жетпіс','сексен','тоқсан'];
+/* число словами (до 9999) */
+const W_U = ['ноль','один','два','три','четыре','пять','шесть','семь','восемь','девять'];
+const W_T = ['десять','одиннадцать','двенадцать','тринадцать','четырнадцать','пятнадцать','шестнадцать','семнадцать','восемнадцать','девятнадцать'];
+const W_D = ['','','двадцать','тридцать','сорок','пятьдесят','шестьдесят','семьдесят','восемьдесят','девяносто'];
+const W_H = ['','сто','двести','триста','четыреста','пятьсот','шестьсот','семьсот','восемьсот','девятьсот'];
 function words(n){
   if(n < 0) return 'минус ' + words(-n);
-  if(n === 0) return 'нөл';
+  if(n < 10) return W_U[n];
   const out = [];
-  if(n >= 1000){ const t = Math.floor(n/1000); out.push(t === 1 ? 'мың' : words(t)+' мың'); n %= 1000; }
-  if(n >= 100){ const h = Math.floor(n/100); out.push(h === 1 ? 'жүз' : KK_U[h]+' жүз'); n %= 100; }
-  if(n >= 10){ out.push(KK_D[Math.floor(n/10)]); n %= 10; }
-  if(n > 0) out.push(KK_U[n]);
+  if(n >= 1000){ const t = Math.floor(n/1000); out.push(t===1?'одна тысяча':t===2?'две тысячи':t<5?W_U[t]+' тысячи':W_U[t]+' тысяч'); n %= 1000; }
+  if(n >= 100){ out.push(W_H[Math.floor(n/100)]); n %= 100; }
+  if(n >= 20){ out.push(W_D[Math.floor(n/10)]); n %= 10; if(n) out.push(W_U[n]); }
+  else if(n >= 10) out.push(W_T[n-10]);
+  else if(n > 0) out.push(W_U[n]);
   return out.join(' ');
 }
 
@@ -492,7 +496,7 @@ function exprHTML(q, typed){
     const A = q.hidden === 'a' ? slot : w(q.a, false);
     const B = q.hidden === 'b' ? slot : w(q.b, true);
     const C = q.hidden === 'c' ? slot : w(q.c, false);
-    const txt = A + ' ' + opOf(q.op).word + ' ' + B + ' тең ' + C;
+    const txt = A + ' ' + opOf(q.op).word + ' ' + B + ' равно ' + C;
     return txt.charAt(0) === '<' ? txt : txt.charAt(0).toUpperCase() + txt.slice(1);
   }
   const A = q.hidden === 'a' ? slot : fmtNum(q.a, false);
@@ -511,26 +515,26 @@ function hintFor(q){
   if(op === 'mul'){
     const A = Math.abs(a), B = Math.abs(b);
     const [x,y] = A >= B ? [A,B] : [B,A];
-    if(y <= 5) h = y+' рет '+x+': '+Array(y).fill(x).join(' + ');
+    if(y <= 5) h = y+' раз по '+x+': '+Array(y).fill(x).join(' + ');
     else h = x+' × '+y+' = '+x+' × '+(y-1)+' + '+x+' = '+(x*(y-1))+' + '+x;
-    if(neg) h += ' · таңбалар: «−» × «+» = «−», «−» × «−» = «+»';
+    if(neg) h += ' · знаки: «−» × «+» = «−», «−» × «−» = «+»';
   } else if(op === 'div'){
-    h = '? × '+fmtNum(b,false)+' = '+fmtNum(a,false)+' — қандай сан?';
+    h = 'Какое число умножить на '+fmtNum(b,false)+', чтобы получить '+fmtNum(a,false)+'?';
   } else if(op === 'add'){
     if(!neg){
       const [x,y] = a >= b ? [a,b] : [b,a];
       const need = 10 - (x%10);
       if(y > need && need < 10) h = x+' + '+y+' = '+x+' + '+need+' + '+(y-need)+' = '+(x+need)+' + '+(y-need);
-      else h = 'Санның құрамы: '+c+' = '+a+' + '+b.toString().replace('-',MINUS);
-      if(q.hidden !== 'c') h = 'Санның құрамы: '+c+' — бұл '+(q.hidden==='a'?b:a)+' және тағы қанша?';
-    } else h = 'Теріс санды қосу — бұл азайту: a + (−b) = a − b';
+      else h = 'Состав числа: '+c+' = '+a+' + '+b.toString().replace('-',MINUS);
+      if(q.hidden !== 'c') h = 'Состав числа: '+c+' — это '+(q.hidden==='a'?b:a)+' и ещё сколько?';
+    } else h = 'Сложение с отрицательным числом — это вычитание: a + (−b) = a − b';
   } else {
     if(!neg && a >= 10 && (a%10) < b && (a%10) > 0){
       const d = a%10;
       h = a+' − '+b+' = '+a+' − '+d+' − '+(b-d)+' = '+(a-d)+' − '+(b-d);
-    } else if(!neg) h = 'Санның құрамы: '+a+' = '+b+' + ?';
-    else h = 'Азайтқыш азайғыштан үлкен болса, жауап теріс болады';
-    if(q.hidden !== 'c' && !neg) h = 'Азайтуды тексеру: азайғыш = азайтқыш + айырма';
+    } else if(!neg) h = 'Состав числа: '+a+' = '+b+' + ?';
+    else h = 'Если вычитаемое больше уменьшаемого, ответ будет отрицательным';
+    if(q.hidden !== 'c' && !neg) h = 'Проверка вычитания: уменьшаемое = вычитаемое + разность';
   }
   return h;
 }
@@ -543,8 +547,8 @@ function renderStart(){
     '<button class="chip'+(cfg.ops.includes(o.id)?' on':'')+'" data-op="'+o.id+'" title="'+o.label+'">'+o.sign+'</button>').join('');
   $('numChips').innerHTML = NUMS.map(n =>
     '<button class="chip'+(cfg.nums.includes(n)?' on':'')+'" data-num="'+n+'">'+n+'</button>').join('');
-  $('numLabel').textContent = cfg.ops.length === 1 ? opOf(cfg.ops[0]).label : 'Сандар';
-  $('numNote').textContent = cfg.nums.length ? 'Таңдалды: '+cfg.nums.slice().sort((x,y)=>x-y).join(', ') : 'Ештеңе таңдалмады — 2-ден 9-ға дейінгі барлық сандар болады.';
+  $('numLabel').textContent = cfg.ops.length === 1 ? opOf(cfg.ops[0]).label : 'Числа';
+  $('numNote').textContent = cfg.nums.length ? 'Выбрано: '+cfg.nums.slice().sort((x,y)=>x-y).join(', ') : 'Ничего не выбрано — будут все числа от 2 до 9.';
   $('toggles').innerHTML = TOGGLES.map(t =>
     '<label class="tg"><input type="checkbox" data-tg="'+t.id+'"'+(cfg[t.id]?' checked':'')+'><span class="sw"></span>'+
     '<span class="t"><b>'+t.name+'</b><span>'+t.desc+'</span></span></label>').join('');
@@ -568,13 +572,13 @@ function renderStats(){
   const h = data.history, best = data.best || {};
   const perfect = h.filter(r => r.correct === r.total).length;
   $('statline').innerHTML =
-    '<span class="pill">🔥 <b>'+daysStreak()+'</b> күн қатарынан</span>'+
-    '<span class="pill">📝 <b>'+h.length+'</b> тест</span>'+
-    '<span class="pill">⭐ <b>'+perfect+'</b> қатесіз</span>'+
-    '<span class="pill">🏃 серия рекорды: <b>'+(best.streak||0)+'</b></span>';
+    '<span class="pill">🔥 <b>'+daysStreak()+'</b> дн. подряд</span>'+
+    '<span class="pill">📝 <b>'+h.length+'</b> тестов</span>'+
+    '<span class="pill">⭐ <b>'+perfect+'</b> без ошибок</span>'+
+    '<span class="pill">🏃 рекорд серии: <b>'+(best.streak||0)+'</b></span>';
   const w = weakFacts().length;
   $('weakBtn').disabled = !w;
-  $('weakNote').textContent = w ? 'Қиын мысалдар: '+w+'. Тест тек солардан құралады.' : 'Әзірге жоқ — алғашқы қателерден кейін пайда болады.';
+  $('weakNote').textContent = w ? 'Трудных примеров: '+w+'. Тест соберётся только из них.' : 'Пока нет — появятся после первых ошибок.';
 }
 
 $('countChips').onclick = e => { const b = e.target.closest('[data-n]'); if(!b) return; cfg.count = +b.dataset.n; saveCfg(); };
@@ -601,16 +605,16 @@ $('presets').onclick = e => {
 
 function describeCfg(c){
   const ops = c.ops.map(id => opOf(id).sign).join(' ');
-  const nums = c.nums.length ? ' : '+c.nums.slice().sort((x,y)=>x-y).join(',') : '';
+  const nums = c.nums.length ? ' на '+c.nums.slice().sort((x,y)=>x-y).join(',') : '';
   const flags = TOGGLES.filter(t => c[t.id]).map(t => t.name.toLowerCase());
   return ops + nums + (flags.length ? ' · '+flags.join(', ') : '');
 }
 function renderHistory(){
   const h = data.history;
-  if(!h.length){ $('histBox').innerHTML = '<p class="empty">Әзірге өткен тест жоқ.</p>'; return; }
-  $('histBox').innerHTML = '<table><tr><th>Қашан</th><th>Тест</th><th>1-реттен дұрыс</th><th>Уақыт</th><th>Баға</th></tr>'+
-    h.slice(0,15).map(r => '<tr><td>'+new Date(r.date).toLocaleString('kk-KZ',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+
-      '</td><td>'+r.desc+'</td><td>'+r.correct+' / '+r.total+'</td><td>'+fmtTime(r.time)+'</td><td><b>'+r.grade+'</b></td></tr>').join('')+'</table>';
+  if(!h.length){ $('histBox').innerHTML = '<p class="empty">Пока нет пройденных тестов.</p>'; return; }
+  $('histBox').innerHTML = '<table><tr><th>Когда</th><th>Тест</th><th>Верно с 1-го раза</th><th>Время</th><th>Оценка</th></tr>'+
+    h.slice(0,15).map(r => '<tr><td>'+new Date(r.date).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+
+      '</td><td>'+r.desc+'</td><td>'+r.correct+' из '+r.total+'</td><td>'+fmtTime(r.time)+'</td><td><b>'+r.grade+'</b></td></tr>').join('')+'</table>';
 }
 $('clearHist').onclick = () => { data.history = []; saveData(); renderStart(); };
 
@@ -650,11 +654,11 @@ function nextQuestion(){
   $('feedback').textContent = ''; $('feedback').className = 'fb';
   $('hint').textContent = cfg.learn ? hintFor(q) : '';
   if(T.phase === 'main'){
-    $('progress').textContent = 'Мысал '+(T.idx+1)+' / '+T.list.length;
+    $('progress').textContent = 'Пример '+(T.idx+1)+' из '+T.list.length;
     $('phaseBox').innerHTML = '';
   } else {
-    $('progress').textContent = 'Түзетуге қалды: '+T.fixQueue.length;
-    $('phaseBox').innerHTML = '<span class="phase">Қателермен жұмыс</span>';
+    $('progress').textContent = 'Осталось исправить: '+T.fixQueue.length;
+    $('phaseBox').innerHTML = '<span class="phase">Работа над ошибками</span>';
   }
   renderDots(); drawQuestion();
   T.qStart = Date.now();
@@ -705,18 +709,18 @@ function answer(timeout){
   const right = val === q.answer;
   const qel = $('question'), fb = $('feedback');
   if(right){
-    qel.classList.add('good'); fb.className = 'fb ok'; fb.textContent = pick(['Дұрыс!','Керемет!','Тамаша!','Жарайсың!']);
+    qel.classList.add('good'); fb.className = 'fb ok'; fb.textContent = pick(['Верно!','Отлично!','Правильно!','Молодец!']);
     sndOk();
   } else {
     qel.classList.add('wrong'); qel.classList.remove('shake'); void qel.offsetWidth; qel.classList.add('shake');
-    fb.className = 'fb bad'; fb.textContent = (timeout ? 'Уақыт бітті. ' : '') + 'Дұрыс жауап: ' + fmtNum(q.answer,false);
+    fb.className = 'fb bad'; fb.textContent = (timeout ? 'Время вышло. ' : '') + 'Правильный ответ: ' + fmtNum(q.answer,false);
     sndBad();
   }
   const ms = Date.now() - T.qStart;
   if(T.phase === 'main'){
     T.status[T.idx] = right ? 'ok' : 'bad';
     if(right){ T.streak++; T.maxStreak = Math.max(T.maxStreak, T.streak); }
-    else { T.streak = 0; T.mistakes.push({q, given: timeout ? 'уақыт' : typedStr()}); T.fixQueue.push(q); }
+    else { T.streak = 0; T.mistakes.push({q, given: timeout ? 'время' : typedStr()}); T.fixQueue.push(q); }
     recordFact(q, right, ms, false);
     renderDots();
   } else {
@@ -762,29 +766,29 @@ function finish(){
   $('grade').textContent = grade;
   $('grade').style.color = grade >= 4 ? 'var(--ok)' : grade === 3 ? '#c98c17' : 'var(--bad)';
   $('score').innerHTML =
-    '<div class="stat"><b>'+correct+' / '+total+'</b><span>бірінші реттен дұрыс</span></div>'+
-    '<div class="stat"><b>'+pct+'%</b><span>дәлдік</span></div>'+
-    '<div class="stat"><b>'+fmtTime(time)+'</b><span>жалпы уақыт</span></div>'+
-    '<div class="stat"><b>'+(time/total/1000).toFixed(1)+' с</b><span>бір мысалға орташа</span></div>';
+    '<div class="stat"><b>'+correct+' / '+total+'</b><span>верно с первого раза</span></div>'+
+    '<div class="stat"><b>'+pct+'%</b><span>точность</span></div>'+
+    '<div class="stat"><b>'+fmtTime(time)+'</b><span>общее время</span></div>'+
+    '<div class="stat"><b>'+(time/total/1000).toFixed(1)+' с</b><span>в среднем на пример</span></div>';
   $('mistTitle').style.display = T.mistakes.length ? '' : 'none';
   $('mistakes').innerHTML = T.mistakes.length
     ? T.mistakes.map(m => { const q = m.q, B = (x,h) => h ? '<b>'+x+'</b>' : x;
         return '<li>'+B(fmtNum(q.a,false),q.hidden==='a')+' '+opOf(q.op).sign+' '+B(fmtNum(q.b,true),q.hidden==='b')+' = '+B(fmtNum(q.c,false),q.hidden==='c')+
         '<s>'+m.given+'</s></li>'; }).join('')
-    : '<li style="background:#eaf6ef">Бірде-бір қатесіз!</li>';
+    : '<li style="background:#eaf6ef">Без единой ошибки!</li>';
   // рекорды
   data.best = data.best || {};
   const rec = [];
-  if(T.maxStreak > (data.best.streak||0) && T.maxStreak >= 3){ data.best.streak = T.maxStreak; rec.push('қатарынан '+T.maxStreak+' дұрыс жауап'); }
+  if(T.maxStreak > (data.best.streak||0) && T.maxStreak >= 3){ data.best.streak = T.maxStreak; rec.push('серия '+T.maxStreak+' верных подряд'); }
   const tkey = (T.mode==='weak'?'weak':describeCfg(cfg))+'|'+total;
   data.best.times = data.best.times || {};
   if(correct === total){
     const prev = data.best.times[tkey];
-    if(prev && time < prev) rec.push('өткен жолғыдан жылдам ('+fmtTime(prev)+')');
+    if(prev && time < prev) rec.push('быстрее, чем в прошлый раз ('+fmtTime(prev)+')');
     if(!prev || time < prev) data.best.times[tkey] = time;
   }
-  $('recordLine').textContent = rec.length ? '🏆 Жаңа рекорд: '+rec.join(', ')+'!' : '';
-  data.history.unshift({date: Date.now(), desc: T.mode==='weak' ? '🎯 менің қателерім' : describeCfg(cfg), correct, total, time, grade});
+  $('recordLine').textContent = rec.length ? '🏆 Новый рекорд: '+rec.join(', ')+'!' : '';
+  data.history.unshift({date: Date.now(), desc: T.mode==='weak' ? '🎯 мои ошибки' : describeCfg(cfg), correct, total, time, grade});
   data.history = data.history.slice(0,100);
   saveData();
   sndEnd();
@@ -827,17 +831,17 @@ function cellClass(f){
   return f.n - f.w >= 3 ? 'g2' : 'g';
 }
 function renderMap(){
-  $('mapTabs').innerHTML = [['mul','× Көбейту'],['div','÷ Бөлу']].map(([id,t]) =>
+  $('mapTabs').innerHTML = [['mul','× Умножение'],['div','÷ Деление']].map(([id,t]) =>
     '<button class="tab'+(mapOp===id?' on':'')+'" data-t="'+id+'">'+t+'</button>').join('');
   const cols = [1,2,3,4,5,6,7,8,9,10];
   const sign = mapOp === 'mul' ? '×' : '÷';
   let html = '<tr><th></th>'+cols.map(c => '<th>'+(mapOp==='mul' ? '×'+c : '='+c)+'</th>').join('')+'</tr>';
   for(const k of NUMS){
-    html += '<tr><th class="rowh"><button data-k="'+k+'" title="Жаттықтыру '+sign+k+'">'+(mapOp==='mul' ? k : '÷'+k)+'</button></th>';
+    html += '<tr><th class="rowh"><button data-k="'+k+'" title="Тренировать '+sign+k+'">'+(mapOp==='mul' ? k : '÷'+k)+'</button></th>';
     for(const c of cols){
       const f = data.facts[mapOp+':'+k+':'+c];
       const expr = mapOp === 'mul' ? k+' × '+c+' = '+(k*c) : (k*c)+' ÷ '+k+' = '+c;
-      const tip = expr + (f && f.n ? ' — '+f.n+' рет шешті, қате '+f.w+(f.slow?', ұзақ ойлады '+f.slow:'') : ' — әлі болған жоқ');
+      const tip = expr + (f && f.n ? ' — решал '+f.n+' раз, ошибок '+f.w+(f.slow?', долго думал '+f.slow:'') : ' — ещё не было');
       html += '<td class="cell '+cellClass(f)+'" title="'+tip+'">'+(mapOp==='mul' ? k*c : k*c)+'</td>';
     }
     html += '</tr>';
@@ -846,7 +850,7 @@ function renderMap(){
   const weak = weakFacts().slice(0, 15);
   $('mapWeak').innerHTML = weak.length
     ? weak.map(fx => { const q = questionFromFact(fx); return '<span>'+exprPlain(q)+'</span>'; }).join('')
-    : '<span style="background:#eaf6ef">Қиын мысалдар жоқ — керемет!</span>';
+    : '<span style="background:#eaf6ef">Трудных примеров нет — отлично!</span>';
   $('mapWeakBtn').style.display = weak.length ? '' : 'none';
 }
 $('mapTabs').onclick = e => { const b = e.target.closest('[data-t]'); if(!b) return; mapOp = b.dataset.t; renderMap(); };
@@ -868,7 +872,7 @@ function renderProfiles(){
   $('managedNote').style.display = managed ? '' : 'none';
   $('plist').innerHTML = profiles.map(p =>
     '<div class="prow'+(p.id===curId?' on':'')+'"><button class="nm" data-sel="'+p.id+'">'+escapeHtml(p.name)+'</button>'+
-    (profiles.length > 1 && !managed ? '<button class="del'+(delArm===p.id?' warn':'')+'" data-del="'+p.id+'">'+(delArm===p.id?'шынымен жою?':'жою')+'</button>' : '')+
+    (profiles.length > 1 && !managed ? '<button class="del'+(delArm===p.id?' warn':'')+'" data-del="'+p.id+'">'+(delArm===p.id?'точно удалить?':'удалить')+'</button>' : '')+
     '</div>').join('');
 }
 function escapeHtml(s){ return s.replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch])); }

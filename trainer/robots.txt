@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /api.php
+Disallow: /data/
+
+Sitemap: https://tolqyn.topkz.pro/sitemap.xml

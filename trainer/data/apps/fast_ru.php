@@ -1,9 +1,10 @@
+<?php http_response_code(404); exit; ?>
 <!DOCTYPE html>
-<html lang="kk">
+<html lang="ru">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Жылдам есеп және жылдам оқу</title>
+<title>Быстрый счёт и скорочтение</title>
 <style>
 :root{
   --bg1:#1e2a4a; --bg2:#33407a; --card:#fbfaf6; --ink:#1c2233; --muted:#6a7186;
@@ -137,30 +138,30 @@ textarea{width:100%;min-height:140px;border:2px solid var(--line);border-radius:
 <body>
 <div class="wrap">
   <header>
-    <div class="logo" id="home"><b>⚡</b>Жылдам есеп және жылдам оқу</div>
+    <div class="logo" id="home"><b>⚡</b>Быстрый счёт и скорочтение</div>
     <div class="hright">
       <span>👤</span>
-      <select id="profSel" title="Кім жаттығады"></select>
-      <button class="iconbtn" id="addPBtn" title="Бала қосу">+</button>
-      <span class="addp" id="addP"><input id="newName" placeholder="Аты" maxlength="20"><button class="iconbtn" id="addPOk">OK</button></span>
+      <select id="profSel" title="Кто занимается"></select>
+      <button class="iconbtn" id="addPBtn" title="Добавить ребёнка">+</button>
+      <span class="addp" id="addP"><input id="newName" placeholder="Имя" maxlength="20"><button class="iconbtn" id="addPOk">OK</button></span>
     </div>
   </header>
 
   <section class="screen on" id="scrHome">
-    <h1>Жаттығулар</h1>
-    <p class="sub">Күніне 5–10 минут аптасына бір рет бір сағаттан көбірек пайда береді. Жаттығуды таңдаңыз.</p>
-    <div class="groupt">🧮 Жылдам есеп</div>
+    <h1>Тренировки</h1>
+    <p class="sub">5–10 минут в день дают больше, чем час раз в неделю. Выберите упражнение.</p>
+    <div class="groupt">🧮 Быстрый счёт</div>
     <div class="tiles" id="tilesCount"></div>
-    <div class="groupt">📖 Жылдам оқу</div>
+    <div class="groupt">📖 Скорочтение</div>
     <div class="tiles" id="tilesRead"></div>
     <div class="card hist">
-      <div class="row"><b>Соңғы сабақтар</b><button class="link" id="clearHist">тазалау</button></div>
+      <div class="row"><b>Последние занятия</b><button class="link" id="clearHist">очистить</button></div>
       <div id="histBox"></div>
     </div>
   </section>
 
   <section class="screen" id="scrEx">
-    <div class="extop"><button class="back" id="backBtn">← Артқа</button><h2 id="exTitle"></h2></div>
+    <div class="extop"><button class="back" id="backBtn">← Назад</button><h2 id="exTitle"></h2></div>
     <div class="card stage" id="stage"></div>
   </section>
 </div>
@@ -198,7 +199,7 @@ const sOk = () => beep([660,880],.08), sBad = () => beep([220,170],.13), sTick =
 /* ---- профили (общие с «Тренажёром устного счёта», если открыть в том же браузере) ---- */
 let profiles = store.get('mmt.profiles', null);
 if(!profiles || !profiles.length){
-  const id = 'p'+Date.now(); profiles = [{id, name:'Оқушы'}];
+  const id = 'p'+Date.now(); profiles = [{id, name:'Ученик'}];
   store.set('mmt.profiles', profiles); store.set('mmt.cur', id);
 }
 let curId = store.get('mmt.cur', profiles[0].id);
@@ -232,8 +233,8 @@ function saveResult(ex, key, value, higher, label){
   const k = ex+'|'+key, prev = D.best[k];
   let rec = '';
   if(prev === undefined || (higher ? value > prev : value < prev)){
-    if(prev !== undefined) rec = '🏆 Жаңа рекорд! Бұрын: '+(higher ? prev : fmtTime(prev));
-    else rec = '🏁 Осы режимдегі алғашқы нәтиже жазылды';
+    if(prev !== undefined) rec = '🏆 Новый рекорд! Было: '+(higher ? prev : fmtTime(prev));
+    else rec = '🏁 Первый результат в этом режиме записан';
     D.best[k] = value;
   }
   D.history.unshift({date: Date.now(), ex, label});
@@ -326,8 +327,8 @@ function resultScreen(o){
     '<div class="score">'+o.big+'</div><div class="rec">'+(o.rec||'')+'</div>'+
     '<div class="stats">'+(o.stats||[]).map(([v,l]) => '<div class="stat"><b>'+v+'</b><span>'+l+'</span></div>').join('')+'</div>'+
     (o.extra||'')+
-    '<div class="btns" style="justify-content:center"><button class="big-btn" id="againBtn">Тағы бір рет</button>'+
-    '<button class="ghost" id="setBtn">Баптаулар</button><button class="ghost" id="homeBtn">Жаттығуларға</button></div></div>', 'result');
+    '<div class="btns" style="justify-content:center"><button class="big-btn" id="againBtn">Ещё раз</button>'+
+    '<button class="ghost" id="setBtn">Настройки</button><button class="ghost" id="homeBtn">К упражнениям</button></div></div>', 'result');
   sEnd();
   $('againBtn').onclick = o.again; $('setBtn').onclick = () => openEx(cur.id); $('homeBtn').onclick = goHome;
   keyHandler = e => { if(e.key === 'Enter'){ o.again(); } else return false; };
@@ -348,16 +349,16 @@ function genExample(ops, max){
 const EX = [];
 
 /* ---------- 1. Флеш-счёт ---------- */
-EX.push({id:'flash', group:'count', icon:'⚡', title:'Флеш-есеп', desc:'Сандар экранда бірінен соң бірі шығады — оларды ойша қосыңыз.',
+EX.push({id:'flash', group:'count', icon:'⚡', title:'Флеш-счёт', desc:'Числа появляются на экране одно за другим — сложите их в уме.',
   setup(){
     const o = getOpts({count:5, digits:1, speed:1000, mixed:0});
-    setStage('<div class="howto">Экранның ортасына қараңыз. Сандар бір-бірлеп жылт етіп көрінеді — оларды ойша қосып, соңында қосындыны енгізіңіз. Сериясында 5 тапсырма. 5-тен 5 шықса — жылдамдықты немесе сандар санын арттырыңыз.</div>'+
+    setStage('<div class="howto">Смотрите в центр экрана. Числа будут мелькать по одному — складывайте их в уме и в конце введите сумму. 5 заданий в серии. Когда получается 5 из 5 — увеличьте скорость или количество чисел.</div>'+
       '<div class="form">'+
-      chipsField('count','Неше сан',[[3,'3'],[5,'5'],[7,'7'],[10,'10'],[15,'15']],o.count)+
-      chipsField('digits','Таңба саны',[[1,'бір таңбалы'],[2,'екі таңбалы'],[3,'үш таңбалы']],o.digits)+
-      chipsField('speed','Көрсету жылдамдығы',[[2000,'2 с'],[1500,'1,5 с'],[1000,'1 с'],[700,'0,7 с'],[500,'0,5 с'],[300,'0,3 с']],o.speed)+
-      chipsField('mixed','Амалдар',[[0,'тек +'],[1,'+ және −']],o.mixed)+
-      '</div><button class="big-btn" id="go">Бастау</button>');
+      chipsField('count','Сколько чисел',[[3,'3'],[5,'5'],[7,'7'],[10,'10'],[15,'15']],o.count)+
+      chipsField('digits','Разрядность',[[1,'однозначные'],[2,'двузначные'],[3,'трёхзначные']],o.digits)+
+      chipsField('speed','Скорость показа',[[2000,'2 с'],[1500,'1,5 с'],[1000,'1 с'],[700,'0,7 с'],[500,'0,5 с'],[300,'0,3 с']],o.speed)+
+      chipsField('mixed','Действия',[[0,'только +'],[1,'+ и −']],o.mixed)+
+      '</div><button class="big-btn" id="go">Начать</button>');
     bindChips(o); $('go').onclick = () => this.run(o);
     keyHandler = e => { if(e.key==='Enter') this.run(o); else return false; };
   },
@@ -365,10 +366,10 @@ EX.push({id:'flash', group:'count', icon:'⚡', title:'Флеш-есеп', desc:
     const total = 5; let round = 0, right = 0; const log = [];
     const next = () => {
       if(round >= total){
-        const rec = saveResult('flash', o.count+'x'+o.digits+'@'+o.speed+(o.mixed?'±':''), right, true, 'Флеш-есеп: '+right+' / '+total+' ('+o.count+' сан, '+o.digits+' таңбалы, '+(o.speed/1000).toString().replace('.',',')+' с)');
-        resultScreen({title:'Серия аяқталды', big: right+' / '+total, rec,
-          stats:[[o.count,'тапсырмадағы сан'],[(o.speed/1000).toString().replace('.',',')+' с','бір санға']],
-          extra:'<div class="seq">'+log.join('<br>')+'</div>'+(right===total?'<p><b>Керемет! Жылдамырақ көріңіз.</b></p>':''),
+        const rec = saveResult('flash', o.count+'x'+o.digits+'@'+o.speed+(o.mixed?'±':''), right, true, 'Флеш-счёт: '+right+' из '+total+' ('+o.count+' чисел, '+o.digits+'-знач., '+(o.speed/1000).toString().replace('.',',')+' с)');
+        resultScreen({title:'Серия завершена', big: right+' из '+total, rec,
+          stats:[[o.count,'чисел в задании'],[(o.speed/1000).toString().replace('.',',')+' с','на число']],
+          extra:'<div class="seq">'+log.join('<br>')+'</div>'+(right===total?'<p><b>Отлично! Попробуйте скорость быстрее.</b></p>':''),
           again:() => this.run(o)});
         return;
       }
@@ -382,7 +383,7 @@ EX.push({id:'flash', group:'count', icon:'⚡', title:'Флеш-есеп', desc:
         if(i>0 && Math.abs(n) === Math.abs(nums[i-1])) n = n>0 ? (n<hi?n+1:n-1) : n;
         nums.push(n); sum += n;
       }
-      setStage('<div class="hud"><span>Тапсырма <b>'+round+'</b> / '+total+'</span><span>Дұрыс: <b>'+right+'</b></span></div><div class="huge" id="fl"></div>', 'run');
+      setStage('<div class="hud"><span>Задание <b>'+round+'</b> из '+total+'</span><span>Верно: <b>'+right+'</b></span></div><div class="huge" id="fl"></div>', 'run');
       let i = -3;
       const step = () => {
         if(!$('fl')) return;
@@ -395,12 +396,12 @@ EX.push({id:'flash', group:'count', icon:'⚡', title:'Флеш-есеп', desc:
         later(step, o.speed);
       };
       const ask = () => {
-        setStage('<div class="hud"><span>Тапсырма <b>'+round+'</b> / '+total+'</span><span>Дұрыс: <b>'+right+'</b></span></div>'+
-          '<div class="center"><div class="q">Қосынды = ?</div><div class="ansline" id="ans"></div><div class="fb" id="fb"></div>'+padHTML(true)+'</div>', 'run');
+        setStage('<div class="hud"><span>Задание <b>'+round+'</b> из '+total+'</span><span>Верно: <b>'+right+'</b></span></div>'+
+          '<div class="center"><div class="q">Сумма = ?</div><div class="ansline" id="ans"></div><div class="fb" id="fb"></div>'+padHTML(true)+'</div>', 'run');
         numInput('ans', v => {
           const ok = v === sum;
-          if(ok){ right++; sOk(); $('fb').className='fb ok'; $('fb').textContent='Дұрыс!'; }
-          else { sBad(); $('fb').className='fb bad'; $('fb').textContent='Дұрысы: '+fmt(sum); $('ans').classList.add('shake'); }
+          if(ok){ right++; sOk(); $('fb').className='fb ok'; $('fb').textContent='Верно!'; }
+          else { sBad(); $('fb').className='fb bad'; $('fb').textContent='Правильно: '+fmt(sum); $('ans').classList.add('shake'); }
           log.push((ok?'✅ ':'❌ ')+nums.map((n,j)=> j===0?fmt(n):(n<0?' − '+(-n):' + '+n)).join('')+' = '+sum);
           later(next, ok ? 700 : 2000);
         });
@@ -412,14 +413,14 @@ EX.push({id:'flash', group:'count', icon:'⚡', title:'Флеш-есеп', desc:
 });
 
 /* ---------- 2. Минута счёта ---------- */
-EX.push({id:'blitz', group:'count', icon:'⏱', title:'Бір минуттық есеп', desc:'60 секундта неше мысал шығарып үлгересіз?',
+EX.push({id:'blitz', group:'count', icon:'⏱', title:'Минута счёта', desc:'Сколько примеров успеете решить за 60 секунд?',
   setup(){
     const o = getOpts({ops:'+−', level:20, time:60});
-    setStage('<div class="howto">Мысалдарды мүмкіндігінше жылдам шығарыңыз. Қажетті цифрлар терілген бойда жауап өзі тексеріледі. Қате ойынды тоқтатпайды, бірақ тек дұрыс жауаптар саналады.</div><div class="form">'+
-      chipsField('ops','Амалдар',[['+','+'],['−','−'],['+−','+ және −'],['×÷','× және ÷'],['+−×÷','төртеуі де']],o.ops)+
-      chipsField('level','Қиындығы',[[20,'20-ға дейін'],[100,'100-ге дейін']],o.level,'× және ÷ үшін: «20-ға дейін» — көбейту кестесі, «100-ге дейін» — 12 × 12-ге дейін')+
-      chipsField('time','Уақыт',[[30,'30 с'],[60,'60 с'],[120,'2 мин']],o.time)+
-      '</div><button class="big-btn" id="go">Бастау</button>');
+    setStage('<div class="howto">Решайте примеры как можно быстрее. Ответ проверяется сам, как только набрано нужное количество цифр. Ошибка не останавливает игру, но в зачёт идут только верные ответы.</div><div class="form">'+
+      chipsField('ops','Действия',[['+','+'],['−','−'],['+−','+ и −'],['×÷','× и ÷'],['+−×÷','все четыре']],o.ops)+
+      chipsField('level','Сложность',[[20,'до 20'],[100,'до 100']],o.level,'Для × и ÷: «до 20» — таблица умножения, «до 100» — до 12 × 12')+
+      chipsField('time','Время',[[30,'30 с'],[60,'60 с'],[120,'2 мин']],o.time)+
+      '</div><button class="big-btn" id="go">Начать</button>');
     bindChips(o); $('go').onclick = () => this.run(o);
     keyHandler = e => { if(e.key==='Enter') this.run(o); else return false; };
   },
@@ -427,12 +428,12 @@ EX.push({id:'blitz', group:'count', icon:'⏱', title:'Бір минуттық �
     const ops = o.ops.split('');
     let right = 0, wrong = 0, ex = null, t0 = Date.now(), over = false;
     const mistakes = [];
-    setStage('<div class="hud"><span>Дұрыс: <b id="r">0</b> · Қате: <b id="w">0</b></span><span>Қалды: <b id="tl"></b></span></div><div class="bar"><i id="bar"></i></div>'+
+    setStage('<div class="hud"><span>Верно: <b id="r">0</b> · Ошибок: <b id="w">0</b></span><span>Осталось: <b id="tl"></b></span></div><div class="bar"><i id="bar"></i></div>'+
       '<div class="center"><div class="q" id="q"></div><div class="ansline" id="ans"></div><div class="fb" id="fb"></div>'+padHTML(false)+'</div>', 'run');
     const inp = numInput('ans', v => {
       if(over) return;
       if(v === ex.c){ right++; sOk(); $('r').textContent = right; nextQ(); }
-      else { wrong++; sBad(); mistakes.push(ex.text+' = '+ex.c+' (жауап: '+fmt(v)+')'); $('w').textContent = wrong;
+      else { wrong++; sBad(); mistakes.push(ex.text+' = '+ex.c+' (ответ: '+fmt(v)+')'); $('w').textContent = wrong;
         $('fb').className='fb bad'; $('fb').textContent = ex.text+' = '+ex.c; $('ans').classList.add('shake');
         later(() => { $('ans') && $('ans').classList.remove('shake'); nextQ(); }, 700); }
     }, () => ex ? String(ex.c).length : 0);
@@ -445,10 +446,10 @@ EX.push({id:'blitz', group:'count', icon:'⏱', title:'Бір минуттық �
       $('bar').style.width = Math.max(0, left/(o.time*10))+'%';
       if(left <= 0 && !over){
         over = true; stopAll();
-        const rec = saveResult('blitz', o.ops+'/'+o.level+'/'+o.time, right, true, 'Бір минуттық есеп ('+o.ops+', шегі '+o.level+', '+o.time+' с): '+right+' дұрыс, '+wrong+' қате');
-        resultScreen({title:'Уақыт бітті!', big: right+' <span style="font-size:22px">дұрыс</span>', rec,
-          stats:[[wrong,'қате'],[right? (o.time/right).toFixed(1).replace('.',',')+' с' : '—','бір мысалға']],
-          extra: mistakes.length ? '<div class="seq">Қателер:<br>'+mistakes.join('<br>')+'</div>' : '',
+        const rec = saveResult('blitz', o.ops+'/'+o.level+'/'+o.time, right, true, 'Минута счёта ('+o.ops+', до '+o.level+', '+o.time+' с): '+right+' верно, '+wrong+' ошибок');
+        resultScreen({title:'Время вышло!', big: right+' <span style="font-size:22px">верно</span>', rec,
+          stats:[[wrong,'ошибок'],[right? (o.time/right).toFixed(1).replace('.',',')+' с' : '—','на пример']],
+          extra: mistakes.length ? '<div class="seq">Ошибки:<br>'+mistakes.join('<br>')+'</div>' : '',
           again:() => this.run(o)});
       }
     }, 100);
@@ -456,19 +457,19 @@ EX.push({id:'blitz', group:'count', icon:'⏱', title:'Бір минуттық �
 });
 
 /* ---------- 3. Верно или неверно ---------- */
-EX.push({id:'tf', group:'count', icon:'✅', title:'Дұрыс па, қате ме', desc:'Мысалдың дұрыс шешілгенін тез бағалаңыз.',
+EX.push({id:'tf', group:'count', icon:'✅', title:'Верно или неверно', desc:'Быстро оцените, правильно ли решён пример.',
   setup(){
     const o = getOpts({ops:'+−×÷', level:20});
-    setStage('<div class="howto">Экранда жауабы бар мысал. Ойша шешіп, <b>✓ Дұрыс</b> немесе <b>✗ Қате</b> батырмасын басыңыз. Пернелер: оңға бағыттауыш — дұрыс, солға — қате. Қате үшін 1 ұпай алынады. 60 секунд.</div><div class="form">'+
-      chipsField('ops','Амалдар',[['+−','+ және −'],['×÷','× және ÷'],['+−×÷','төртеуі де']],o.ops)+
-      chipsField('level','Қиындығы',[[20,'20-ға дейін'],[100,'100-ге дейін']],o.level)+
-      '</div><button class="big-btn" id="go">Бастау</button>');
+    setStage('<div class="howto">На экране пример с ответом. Решите в уме и нажмите <b>✓ Верно</b> или <b>✗ Неверно</b>. Клавиши: стрелка вправо — верно, стрелка влево — неверно. За ошибку снимается 1 очко. 60 секунд.</div><div class="form">'+
+      chipsField('ops','Действия',[['+−','+ и −'],['×÷','× и ÷'],['+−×÷','все четыре']],o.ops)+
+      chipsField('level','Сложность',[[20,'до 20'],[100,'до 100']],o.level)+
+      '</div><button class="big-btn" id="go">Начать</button>');
     bindChips(o); $('go').onclick = () => this.run(o);
     keyHandler = e => { if(e.key==='Enter') this.run(o); else return false; };
   },
   run(o){
     const ops = o.ops.split(''); let right=0, wrong=0, ex, shown, isTrue, t0=Date.now(), over=false, locked=false;
-    setStage('<div class="hud"><span>Ұпай: <b id="sc">0</b></span><span>Қалды: <b id="tl"></b></span></div><div class="bar"><i id="bar"></i></div>'+
+    setStage('<div class="hud"><span>Очки: <b id="sc">0</b></span><span>Осталось: <b id="tl"></b></span></div><div class="bar"><i id="bar"></i></div>'+
       '<div class="center"><div class="q" id="q"></div><div class="fb" id="fb"></div><div class="tf"><button class="no" id="no">✗</button><button class="yes" id="yes">✓</button></div></div>', 'run');
     const nextQ = () => {
       ex = genExample(ops, o.level); isTrue = Math.random() < .5; shown = ex.c;
@@ -494,23 +495,23 @@ EX.push({id:'tf', group:'count', icon:'✅', title:'Дұрыс па, қате м
       $('tl').textContent = Math.max(0,Math.ceil(left/1000))+' с'; $('bar').style.width = Math.max(0,left/600)+'%';
       if(left <= 0 && !over){
         over = true; stopAll(); const score = right - wrong;
-        const rec = saveResult('tf', o.ops+'/'+o.level, score, true, 'Дұрыс/қате ('+o.ops+', шегі '+o.level+'): '+score+' ұпай');
-        resultScreen({title:'Уақыт бітті!', big: score+' <span style="font-size:22px">ұпай</span>', rec,
-          stats:[[right,'дұрыс'],[wrong,'қате']], again:() => this.run(o)});
+        const rec = saveResult('tf', o.ops+'/'+o.level, score, true, 'Верно/неверно ('+o.ops+', до '+o.level+'): '+score+' очков');
+        resultScreen({title:'Время вышло!', big: score+' <span style="font-size:22px">очков</span>', rec,
+          stats:[[right,'верных'],[wrong,'ошибок']], again:() => this.run(o)});
       }
     }, 100);
   }
 });
 
 /* ---------- 4. Цепочка ---------- */
-EX.push({id:'chain', group:'count', icon:'🔗', title:'Тізбек', desc:'Амалдар бір-бірлеп көрсетіледі — нәтижені ойда ұстаңыз.',
+EX.push({id:'chain', group:'count', icon:'🔗', title:'Цепочка', desc:'Действия показываются по одному — держите результат в уме.',
   setup(){
     const o = getOpts({len:5, speed:2000, level:1});
-    setStage('<div class="howto">Алдымен сан, содан кейін амалдар шығады: «+ 4», «× 2», «− 7»… Оларды ойша ретімен орындап, соңында нәтижені енгізіңіз. Зейін мен жұмыс жадын жаттықтырады. Сериясында 5 тапсырма.</div><div class="form">'+
-      chipsField('len','Тізбек ұзындығы',[[3,'3'],[5,'5'],[7,'7'],[10,'10']],o.len)+
-      chipsField('speed','Жылдамдық',[[3000,'3 с'],[2000,'2 с'],[1500,'1,5 с'],[1000,'1 с'],[700,'0,7 с']],o.speed)+
-      chipsField('level','Қиындығы',[[1,'+ және −, 20-ға дейін'],[2,'+ − × ÷, 50-ге дейін'],[3,'+ − × ÷, 100-ге дейін']],o.level)+
-      '</div><button class="big-btn" id="go">Бастау</button>');
+    setStage('<div class="howto">Сначала появляется число, потом действия: «+ 4», «× 2», «− 7»… Выполняйте их по порядку в уме и в конце введите результат. Тренирует внимание и рабочую память. 5 заданий в серии.</div><div class="form">'+
+      chipsField('len','Длина цепочки',[[3,'3'],[5,'5'],[7,'7'],[10,'10']],o.len)+
+      chipsField('speed','Скорость',[[3000,'3 с'],[2000,'2 с'],[1500,'1,5 с'],[1000,'1 с'],[700,'0,7 с']],o.speed)+
+      chipsField('level','Сложность',[[1,'+ и − до 20'],[2,'+ − × ÷ до 50'],[3,'+ − × ÷ до 100']],o.level)+
+      '</div><button class="big-btn" id="go">Начать</button>');
     bindChips(o); $('go').onclick = () => this.run(o);
     keyHandler = e => { if(e.key==='Enter') this.run(o); else return false; };
   },
@@ -535,12 +536,12 @@ EX.push({id:'chain', group:'count', icon:'🔗', title:'Тізбек', desc:'А�
     };
     const next = () => {
       if(round >= total){
-        const rec = saveResult('chain', o.len+'@'+o.speed+'/'+o.level, right, true, 'Тізбек: '+right+' / '+total+' (ұзындығы '+o.len+')');
-        resultScreen({title:'Серия аяқталды', big: right+' / '+total, rec, extra:'<div class="seq">'+log.join('<br>')+'</div>', again:() => this.run(o)});
+        const rec = saveResult('chain', o.len+'@'+o.speed+'/'+o.level, right, true, 'Цепочка: '+right+' из '+total+' (длина '+o.len+')');
+        resultScreen({title:'Серия завершена', big: right+' из '+total, rec, extra:'<div class="seq">'+log.join('<br>')+'</div>', again:() => this.run(o)});
         return;
       }
       round++; const ch = makeChain();
-      setStage('<div class="hud"><span>Тапсырма <b>'+round+'</b> / '+total+'</span><span>Дұрыс: <b>'+right+'</b></span></div><div class="huge" id="fl"></div>', 'run');
+      setStage('<div class="hud"><span>Задание <b>'+round+'</b> из '+total+'</span><span>Верно: <b>'+right+'</b></span></div><div class="huge" id="fl"></div>', 'run');
       let i = -3;
       const step = () => {
         if(!$('fl')) return;
@@ -550,12 +551,12 @@ EX.push({id:'chain', group:'count', icon:'🔗', title:'Тізбек', desc:'А�
         later(() => { if($('fl')) $('fl').textContent=''; }, o.speed*0.8); later(step, o.speed);
       };
       const ask = () => {
-        setStage('<div class="hud"><span>Тапсырма <b>'+round+'</b> / '+total+'</span><span>Дұрыс: <b>'+right+'</b></span></div>'+
-          '<div class="center"><div class="q">Нәтиже = ?</div><div class="ansline" id="ans"></div><div class="fb" id="fb"></div>'+padHTML(true)+'</div>', 'run');
+        setStage('<div class="hud"><span>Задание <b>'+round+'</b> из '+total+'</span><span>Верно: <b>'+right+'</b></span></div>'+
+          '<div class="center"><div class="q">Результат = ?</div><div class="ansline" id="ans"></div><div class="fb" id="fb"></div>'+padHTML(true)+'</div>', 'run');
         numInput('ans', v => {
           const ok = v === ch.v;
-          if(ok){ right++; sOk(); $('fb').className='fb ok'; $('fb').textContent='Дұрыс!'; }
-          else { sBad(); $('fb').className='fb bad'; $('fb').textContent='Дұрысы: '+ch.v; }
+          if(ok){ right++; sOk(); $('fb').className='fb ok'; $('fb').textContent='Верно!'; }
+          else { sBad(); $('fb').className='fb bad'; $('fb').textContent='Правильно: '+ch.v; }
           log.push((ok?'✅ ':'❌ ')+ch.steps.join(' → ')+' = '+ch.v);
           later(next, ok ? 700 : 2200);
         });
@@ -568,58 +569,58 @@ EX.push({id:'chain', group:'count', icon:'🔗', title:'Тізбек', desc:'А�
 
 /* ---------- 5. Приёмы быстрого счёта ---------- */
 const TRICKS = [
-  {id:'x11', name:'11-ге көбейту', rule:'Екі таңбалы санның цифрларын ажыратып, арасына олардың қосындысын жазыңыз. Қосынды 9-дан үлкен болса, бірлікті бірінші цифрға қосыңыз.',
+  {id:'x11', name:'Умножение на 11', rule:'Раздвиньте цифры двузначного числа и впишите между ними их сумму. Если сумма больше 9 — единицу добавьте к первой цифре.',
    ex:'36 × 11 → 3_(3+6)_6 = 396 · 78 × 11 → 7_(15)_8 → 858',
    gen(){ const a = rand(12,99); return {text:a+' × 11', c:a*11}; }},
-  {id:'x5', name:'5-ке көбейту', rule:'5-ке көбейту — 10-ға көбейтіп, екіге бөлумен бірдей.',
+  {id:'x5', name:'Умножение на 5', rule:'Умножить на 5 — то же, что умножить на 10 и разделить пополам.',
    ex:'46 × 5 = 460 : 2 = 230 · 37 × 5 = 370 : 2 = 185',
    gen(){ const a = rand(12,98); return {text:a+' × 5', c:a*5}; }},
-  {id:'x9', name:'9-ға көбейту', rule:'10-ға көбейтіп, санның өзін алып тастаңыз.',
+  {id:'x9', name:'Умножение на 9', rule:'Умножьте на 10 и вычтите само число.',
    ex:'27 × 9 = 270 − 27 = 243',
    gen(){ const a = rand(12,59); return {text:a+' × 9', c:a*9}; }},
-  {id:'x25', name:'25-ке көбейту', rule:'25 — бұл 100 : 4. Санды 4-ке бөліп, соңына екі нөл жазыңыз.',
+  {id:'x25', name:'Умножение на 25', rule:'25 — это 100 : 4. Разделите число на 4 и припишите два нуля.',
    ex:'48 × 25 = (48 : 4) × 100 = 1200 · 36 × 25 = 900',
    gen(){ const a = 4*rand(3,24); return {text:a+' × 25', c:a*25}; }},
-  {id:'sq5', name:'5-пен аяқталатын санның квадраты', rule:'Ондықтар санын келесі санға көбейтіп, соңына 25 жазыңыз.',
+  {id:'sq5', name:'Квадрат числа на 5', rule:'Число десятков умножьте на следующее за ним число и припишите 25.',
    ex:'35² → 3 × 4 = 12 → 1225 · 75² → 7 × 8 = 56 → 5625',
    gen(){ const d = rand(1,9); const a = d*10+5; return {text:a+'²', c:a*a}; }},
-  {id:'round', name:'Дөңгелек сан арқылы қосу', rule:'Бір қосылғышты дөңгелек санға дейін толықтырып, қосылғанды кейін алып тастаңыз.',
+  {id:'round', name:'Сложение через круглое', rule:'Дополните одно слагаемое до круглого числа, а потом вычтите добавленное.',
    ex:'47 + 38 = 47 + 40 − 2 = 85 · 156 + 99 = 156 + 100 − 1 = 255',
    gen(){ const b = rand(1,9)*10 - rand(1,3); const a = rand(15,160); return {text:a+' + '+b, c:a+b}; }},
-  {id:'sub', name:'Дөңгелек сан арқылы азайту', rule:'Дөңгелек санды алып, артығын кейін қосыңыз.',
+  {id:'sub', name:'Вычитание через круглое', rule:'Вычтите круглое число, а потом добавьте лишнее.',
    ex:'83 − 29 = 83 − 30 + 1 = 54 · 245 − 98 = 245 − 100 + 2 = 147',
    gen(){ const b = rand(2,9)*10 - rand(1,3); const a = rand(b+5, b+150); return {text:a+' − '+b, c:a-b}; }}
 ];
-EX.push({id:'tricks', group:'count', icon:'🎩', title:'Жылдам есептеу тәсілдері', desc:'Тәсілдер: ×11, ×5, ×9, ×25, 5-пен аяқталатын санның квадраты және басқалар.',
+EX.push({id:'tricks', group:'count', icon:'🎩', title:'Приёмы быстрого счёта', desc:'Хитрости: ×11, ×5, ×9, ×25, квадрат числа на 5 и другие.',
   setup(){
     const o = getOpts({trick:'x11'});
     const t = TRICKS.find(x => x.id === o.trick) || TRICKS[0];
-    setStage('<div class="form">'+chipsField('trick','Тәсіл', TRICKS.map(x => [x.id, x.name]), o.trick)+'</div>'+
-      '<div class="rule"><b>'+t.name+'</b>'+t.rule+'<div class="ex" style="margin-top:6px">Мысал: '+t.ex+'</div></div>'+
-      '<p class="muted" style="font-size:14px">Осы тәсілге 10 мысал. Уақыт өлшенеді — бірте-бірте жылдамырақ шығаруға тырысыңыз.</p>'+
-      '<button class="big-btn" id="go">Жаттығу</button>');
+    setStage('<div class="form">'+chipsField('trick','Приём', TRICKS.map(x => [x.id, x.name]), o.trick)+'</div>'+
+      '<div class="rule"><b>'+t.name+'</b>'+t.rule+'<div class="ex" style="margin-top:6px">Пример: '+t.ex+'</div></div>'+
+      '<p class="muted" style="font-size:14px">10 примеров на этот приём. Время засекается — со временем старайтесь решать быстрее.</p>'+
+      '<button class="big-btn" id="go">Тренировать</button>');
     bindChips(o, () => this.setup()); $('go').onclick = () => this.run(o);
     keyHandler = e => { if(e.key==='Enter') this.run(o); else return false; };
   },
   run(o){
     const t = TRICKS.find(x => x.id === o.trick); const total = 10; let i = 0, right = 0, ex; const t0 = Date.now(); const mist = [];
-    setStage('<div class="hud"><span>Мысал <b id="n"></b> / '+total+'</span><span>Дұрыс: <b id="r">0</b></span></div>'+
+    setStage('<div class="hud"><span>Пример <b id="n"></b> из '+total+'</span><span>Верно: <b id="r">0</b></span></div>'+
       '<div class="rule" style="font-size:14px"><b style="font-size:15px">'+t.name+'</b>'+t.rule+'</div>'+
       '<div class="center"><div class="q" id="q"></div><div class="ansline" id="ans"></div><div class="fb" id="fb"></div>'+padHTML(false)+'</div>', 'run');
     const inp = numInput('ans', v => {
       const ok = v === ex.c;
-      if(ok){ right++; sOk(); $('fb').className='fb ok'; $('fb').textContent='Дұрыс!'; $('r').textContent = right; }
-      else { sBad(); mist.push(ex.text+' = '+ex.c); $('fb').className='fb bad'; $('fb').textContent='Дұрысы: '+ex.c; }
+      if(ok){ right++; sOk(); $('fb').className='fb ok'; $('fb').textContent='Верно!'; $('r').textContent = right; }
+      else { sBad(); mist.push(ex.text+' = '+ex.c); $('fb').className='fb bad'; $('fb').textContent='Правильно: '+ex.c; }
       later(nextQ, ok ? 500 : 1800);
     }, () => ex ? String(ex.c).length : 0);
     const nextQ = () => {
       if(i >= total){
         const time = Date.now() - t0;
-        const rec = right === total ? saveResult('tricks', t.id, time, false, '«'+t.name+'» тәсілі: 10 / 10, '+fmtTime(time)) :
-          (saveResult('tricks', t.id+'-try', right, true, '«'+t.name+'» тәсілі: '+right+' / 10'), '');
-        resultScreen({title:t.name, big: right+' / '+total, rec: right===total ? rec : 'Уақыт рекорды 10 / 10 болғанда жазылады',
-          stats:[[fmtTime(time),'уақыт'],[(time/total/1000).toFixed(1).replace('.',',')+' с','бір мысалға']],
-          extra: mist.length ? '<div class="seq">Қателер: '+mist.join(' · ')+'</div>' : '', again:() => this.run(o)});
+        const rec = right === total ? saveResult('tricks', t.id, time, false, 'Приём «'+t.name+'»: 10 из 10 за '+fmtTime(time)) :
+          (saveResult('tricks', t.id+'-try', right, true, 'Приём «'+t.name+'»: '+right+' из 10'), '');
+        resultScreen({title:t.name, big: right+' из '+total, rec: right===total ? rec : 'Рекорд времени записывается при 10 из 10',
+          stats:[[fmtTime(time),'время'],[(time/total/1000).toFixed(1).replace('.',',')+' с','на пример']],
+          extra: mist.length ? '<div class="seq">Ошибки: '+mist.join(' · ')+'</div>' : '', again:() => this.run(o)});
         return;
       }
       i++; ex = t.gen(); $('n').textContent = i; $('q').textContent = ex.text+' = ?'; $('fb').textContent=''; inp.reset();
@@ -629,17 +630,17 @@ EX.push({id:'tricks', group:'count', icon:'🎩', title:'Жылдам есепт
 });
 
 /* ---------- 6. Таблицы Шульте ---------- */
-const LETTERS = 'АӘБВГҒДЕЖЗИЙКҚЛМНҢОӨПРСТУ'.split('');
-EX.push({id:'schulte', group:'read', icon:'🔢', title:'Шульте кестелері', desc:'Барлық сандарды ретімен мүмкіндігінше жылдам табыңыз. Көру аясын кеңейтеді.',
+const LETTERS = 'АБВГДЕЖЗИКЛМНОПРСТУФХЦЧШЭЮЯ'.split('');
+EX.push({id:'schulte', group:'read', icon:'🔢', title:'Таблицы Шульте', desc:'Найдите все числа по порядку как можно быстрее. Расширяет поле зрения.',
   setup(){
     const o = getOpts({size:5, kind:'num', shuffleEach:0});
     if(o.kind==='gorbov') o.size = 7;
-    setStage('<div class="howto">Кестенің <b>ортасына</b> (қызыл нүкте тұрған жерге) қарап, көзіңізді жүгіртпей, сандарды шеткі көрумен табуға тырысыңыз. Оларды ретімен басыңыз: 1, 2, 3… Экранға дейінгі қашықтық — кітап оқығандағыдай.'+
-      '<br><b>Қызыл-қара (Горбов — Шульте):</b> кезектестіріңіз: қараны өсу ретімен (1, 2, 3…), қызылды кему ретімен (24, 23, 22…): 1 қара → 24 қызыл → 2 қара → 23 қызыл…</div><div class="form">'+
-      chipsField('kind','Кесте түрі',[['num','сандар'],['let','әріптер'],['gorbov','қызыл-қара']],o.kind)+
-      chipsField('size','Өлшемі',[[3,'3×3'],[4,'4×4'],[5,'5×5'],[6,'6×6'],[7,'7×7']],o.size, o.kind==='let' ? 'Әріптер үшін — 5×5-тен аспайды' : o.kind==='gorbov' ? 'Қызыл-қара кесте — әрқашан 7×7 (25 қара және 24 қызыл)' : 'Бастаушылар мен кішкентайларға — 3×3 немесе 4×4, классика — 5×5')+
-      chipsField('shuffleEach','Қиынырақ',[[0,'қалыпты'],[1,'әр басқаннан кейін араластыру']],o.shuffleEach)+
-      '</div><button class="big-btn" id="go">Бастау</button>');
+    setStage('<div class="howto">Смотрите в <b>центр</b> таблицы (там красная точка) и старайтесь находить числа боковым зрением, не бегая глазами. Нажимайте на них по порядку: 1, 2, 3… Расстояние до экрана — как при чтении книги.'+
+      '<br><b>Красно-чёрная (Горбова — Шульте):</b> чередуйте: чёрное по возрастанию (1, 2, 3…), красное по убыванию (24, 23, 22…): 1 чёрн. → 24 красн. → 2 чёрн. → 23 красн.…</div><div class="form">'+
+      chipsField('kind','Вид таблицы',[['num','числа'],['let','буквы'],['gorbov','красно-чёрная']],o.kind)+
+      chipsField('size','Размер',[[3,'3×3'],[4,'4×4'],[5,'5×5'],[6,'6×6'],[7,'7×7']],o.size, o.kind==='let' ? 'Для букв — не больше 5×5' : o.kind==='gorbov' ? 'Красно-чёрная таблица — всегда 7×7 (25 чёрных и 24 красных)' : 'Новичкам и малышам — 3×3 или 4×4, классика — 5×5')+
+      chipsField('shuffleEach','Сложнее',[[0,'обычно'],[1,'перемешивать после каждого нажатия']],o.shuffleEach)+
+      '</div><button class="big-btn" id="go">Начать</button>');
     bindChips(o, f => { if(f==='kind'){ if(o.kind==='let' && o.size>5) o.size=5; if(o.kind==='gorbov') o.size=7; D.opts[cur.id]=o; saveD(); this.setup(); } });
     if(o.kind==='let') stage().querySelectorAll('[data-field=size] .chip').forEach(c => { if(+c.dataset.v > 5) c.disabled = true; });
     if(o.kind==='gorbov') stage().querySelectorAll('[data-field=size] .chip').forEach(c => { if(+c.dataset.v !== 7) c.disabled = true; });
@@ -659,7 +660,7 @@ EX.push({id:'schulte', group:'read', icon:'🔢', title:'Шульте кесте
     let pos = 0, errors = 0, t0 = 0;
     const sizePx = Math.min(560, window.innerWidth - 80);
     const fs = Math.round(sizePx / o.size * 0.42);
-    setStage('<div class="hud"><span class="find">Табыңыз: <b id="need"></b></span><span>Уақыт: <b id="tm">0,0 с</b> · Қате: <b id="er">0</b></span></div>'+
+    setStage('<div class="hud"><span class="find">Найдите: <b id="need"></b></span><span>Время: <b id="tm">0,0 с</b> · Ошибок: <b id="er">0</b></span></div>'+
       '<div class="sgrid" id="sg" style="width:'+sizePx+'px;grid-template-columns:repeat('+o.size+',1fr)"></div>', 'run');
     const draw = () => {
       $('sg').innerHTML = cells.map((c,i) => '<button class="scell'+(c.red?' red':'')+(c.done?' done':'')+'" data-i="'+i+'" style="font-size:'+fs+'px">'+c.t+'</button>').join('') + '<span class="dot"></span>';
@@ -681,50 +682,50 @@ EX.push({id:'schulte', group:'read', icon:'🔢', title:'Шульте кесте
     every(() => { if(t0 && $('tm')) $('tm').textContent = fmtTime(Date.now()-t0); }, 100);
     const finish = () => {
       const time = Date.now() - t0; stopAll();
-      const kindName = {num:'сандар',let:'әріптер',gorbov:'қызыл-қара'}[o.kind];
-      const rec = saveResult('schulte', o.kind+o.size+(o.shuffleEach?'s':''), time, false, 'Шульте '+o.size+'×'+o.size+' ('+kindName+(o.shuffleEach?', араластыру':'')+'): '+fmtTime(time)+', қате '+errors);
-      resultScreen({title:'Кесте аяқталды', big: fmtTime(time), rec, stats:[[errors,'қате'],[o.size+'×'+o.size, kindName]],
-        extra:'<p class="muted" style="font-size:14px">Бір нәтиже емес, уақыттың сабақтан сабаққа қалай азаятыны маңызды.</p>', again:() => this.run(o)});
+      const kindName = {num:'числа',let:'буквы',gorbov:'красно-чёрная'}[o.kind];
+      const rec = saveResult('schulte', o.kind+o.size+(o.shuffleEach?'s':''), time, false, 'Шульте '+o.size+'×'+o.size+' ('+kindName+(o.shuffleEach?', перемешивание':'')+'): '+fmtTime(time)+', ошибок '+errors);
+      resultScreen({title:'Таблица пройдена', big: fmtTime(time), rec, stats:[[errors,'ошибок'],[o.size+'×'+o.size, kindName]],
+        extra:'<p class="muted" style="font-size:14px">Важен не один результат, а то, как время уменьшается от занятия к занятию.</p>', again:() => this.run(o)});
     };
   }
 });
 
 /* ---------- тексты для чтения (написаны специально для тренажёра) ---------- */
 const TEXTS = [
-  {id:'t1', level:'1–2 сынып', title:'Кірпі мен алма',
-   text:'Күзде бақшаға үлкен қызыл алма құлап түсті. Кірпі оны бұтаның астынан көріп, қуанып кетті. Ол алмаға жүгіріп барып, оны инелеріне шаншып, үйіне алып жүрді. Жолда кірпі көжекті кездестірді. Көжек аш әрі мұңды еді. Кірпі ойланып, оған алманың жартысын берді. Көжек досына рахмет айтып, көңілді секіріп кетті. Ал кірпі ініне келіп, екінші жартысын жеп, ұйықтап қалды. Түсінде алмаға толы бақты көрді.',
-   qs:[['Алма қандай түсті еді?',['қызыл','жасыл','сары']],
-       ['Кірпі жолда кімді кездестірді?',['көжекті','тиінді','түлкінің баласын']],
-       ['Кірпі алманы не істеді?',['көжекпен бөлісті','бәрін өзі жеді','жолда жоғалтып алды']]]},
-  {id:'t2', level:'2–3 сынып', title:'Құстар қалай қыстайды',
-   text:'Суық түскенде көптеген құстар оңтүстікке ұшып кетеді. Онда жылы және жем көп. Бірақ кейбір құстар қыстауға қалады. Торғайлар, шымшықтар мен қарғалар адамдарға жақын жүреді: үйлердің маңынан жем табу оңайырақ. Суықторғайлар бізге солтүстіктен ұшып келеді, олар үшін біздің қыс жұмсақ болып көрінеді. Қыста құстарға аяздан гөрі аштық қорқынышты. Тоқ құс суыққа жақсы шыдайды: үлпілдек қауырсындарының астында жылу сақталады. Сондықтан адамдар жемсауыт жасайды. Жемсауытқа күнбағыс дәнін, тары салуға немесе тұзсыз майдың кесегін іліп қоюға болады. Нан беруге болмайды: ол тез суланып, бұзылады. Бір жемсауыт қыс бойы ондаған құсты құтқара алады.',
-   qs:[['Қыста құстар үшін ең қорқыныштысы не?',['аштық','аяз','жел']],
-       ['Суықторғайлар қайдан ұшып келеді?',['солтүстіктен','оңтүстіктен','өзеннің арғы бетіндегі орманнан']],
-       ['Неліктен құстарға нан беруге болмайды?',['ол суланып, бұзылады','ол тым қатты','құстар оны байқамайды']]]},
-  {id:'t3', level:'4–5 сынып', title:'Аспан неге көгілдір',
-   text:'Күн сәулесі бізге ақ болып көрінеді, бірақ шын мәнінде онда кемпірқосақтың барлық түстері араласқан. Мұны тексеру оңай: күн жаңбыр тамшылары арқылы түскенде, жарық бөлініп, аспанда кемпірқосақ пайда болады. Жерді қоршаған ауа микроскоппен де көрінбейтін ұсақ бөлшектерден тұрады. Күн сәулесі ауадан өткенде, бұл бөлшектер әр түсті әртүрлі шашыратады. Көк және көгілдір сәулелер бәрінен күшті шашырайды. Олар жан-жаққа тарап, бүкіл аспанды толтырады, сондықтан қайда қарасақ та, көгілдір түсті көреміз. Кешке күн төмен түседі, оның жарығы ауаның әлдеқайда қалың қабатынан өтуі керек. Көгілдір сәулелер жолда шашырап, жоғалады, ал бізге қызыл және сарғылт сәулелер жетеді. Міне, сондықтан күн батуы соншалық жарқын болады. Айда ауа жоқ, сондықтан ондағы аспан күндіз де қара.',
-   qs:[['Күн сәулесінде не араласқан?',['кемпірқосақтың барлық түстері','тек ақ пен сары','көк пен жасыл']],
-       ['Күн батуы неге қызыл?',['жарық ауаның қалың қабатынан өтіп, көгілдір сәулелер жоғалады','кешке күн суиды','бұлттар жерден боялады']],
-       ['Айда күндіз аспан қандай түсті?',['қара','көгілдір','қызғылт сары']]]},
-  {id:'t4', level:'6 сынып және жоғары', title:'Көктемгі дала',
-   text:'Далаға көктем тез келеді. Наурыздың басында жазық әлі жұқа қармен жабылып жатады, ал бірнеше аптадан кейін жас шөппен көмкеріледі. Еріген су жерге тез сіңеді, сондықтан өсімдіктер топырақ кеуіп кеткенше өсіп шығып, гүлдеп, тұқым беріп үлгеруі керек. Сол себепті дала гүлдері асығыс өмір сүреді. Алдымен қызғалдақтар ашылады. Сәуір мен мамырда тұтас беткейлер қылқаламмен боялғандай қызыл және сары түске енеді. Бүгінде бүкіл әлемде сатылатын көптеген бақ қызғалдақтары Орталық Азияның таулары мен далаларында өсетін жабайы түрлерден тараған. Қызғалдақтардан кейін құртқашаш, көкнәр және селеу гүлдейді. Селеу желмен күміс толқындай тербеледі, дала бойымен теңіз жүгіріп өтіп жатқандай көрінеді. Жаздың ортасына қарай аптап ыстық шөпті күйдіріп, дала сарғыш-қоңыр түске енеді. Бірақ тұқымдар жерде жатып, келесі көктемді күтеді. Осылайша дала жыл сайын қысқа, бірақ өте жарқын өмір сүреді.',
-   qs:[['Неліктен дала гүлдері «асығыс өмір сүреді»?',['топырақ кеуіп кеткенше үлгеруі керек','оларды жануарлар тез жеп қояды','көктемде күн өте қысқа']],
-       ['Алдымен қандай гүлдер ашылады?',['қызғалдақтар','көкнәрлер','құртқашаштар']],
-       ['Желдегі селеу немен салыстырылады?',['теңізбен','отпен','бұлттармен']]]}
+  {id:'t1', level:'1–2 класс', title:'Ёжик и яблоко',
+   text:'Осенью в саду упало большое красное яблоко. Ёжик увидел его из-под куста и обрадовался. Он подбежал к яблоку, наколол его на иголки и понёс домой. По дороге ёжик встретил зайчонка. Зайчонок был голодный и грустный. Ёжик подумал и отдал ему половину яблока. Зайчонок поблагодарил друга и весело ускакал. А ёжик пришёл в свою норку, съел вторую половину и уснул. Ему снился сад, полный яблок.',
+   qs:[['Какого цвета было яблоко?',['красное','зелёное','жёлтое']],
+       ['Кого встретил ёжик по дороге?',['зайчонка','белку','лисёнка']],
+       ['Что ёжик сделал с яблоком?',['поделился с зайчонком','съел всё сам','потерял по дороге']]]},
+  {id:'t2', level:'2–3 класс', title:'Как зимуют птицы',
+   text:'Когда приходят холода, многие птицы улетают на юг. Там тепло и много корма. Но некоторые птицы остаются зимовать дома. Воробьи, синицы и вороны держатся поближе к людям: около домов легче найти еду. Снегири прилетают к нам с севера, и для них наша зима кажется мягкой. Зимой птицам страшен не столько мороз, сколько голод. Сытая птица хорошо переносит холод: под пушистыми перьями сохраняется тепло. Поэтому люди делают кормушки. В кормушку можно насыпать семечки, пшено или повесить кусочек несолёного сала. Хлеб давать не стоит: он быстро размокает и портится. Одна кормушка за зиму может спасти десятки птиц.',
+   qs:[['Что для птиц зимой страшнее всего?',['голод','мороз','ветер']],
+       ['Откуда прилетают снегири?',['с севера','с юга','из леса за рекой']],
+       ['Почему птицам не стоит давать хлеб?',['он размокает и портится','он слишком твёрдый','птицы его не замечают']]]},
+  {id:'t3', level:'4–5 класс', title:'Почему небо голубое',
+   text:'Солнечный свет кажется нам белым, но на самом деле в нём смешаны все цвета радуги. Это легко проверить: когда солнце светит сквозь капли дождя, свет разделяется, и на небе появляется радуга. Воздух вокруг Земли состоит из крошечных частиц, которые невозможно увидеть даже в микроскоп. Когда солнечный свет проходит через воздух, эти частицы по-разному рассеивают разные цвета. Синие и голубые лучи рассеиваются сильнее всего. Они разлетаются во все стороны и заполняют всё небо, поэтому, куда бы мы ни посмотрели, мы видим голубой цвет. Вечером солнце опускается низко, и его свету приходится проходить через гораздо более толстый слой воздуха. Голубые лучи по дороге рассеиваются и теряются, а до нас доходят красные и оранжевые. Вот почему закат бывает таким ярким. На Луне воздуха нет, и небо там чёрное даже днём.',
+   qs:[['Что смешано в солнечном свете?',['все цвета радуги','только белый и жёлтый','синий и зелёный']],
+       ['Почему закат красный?',['свет проходит через толстый слой воздуха, и голубые лучи теряются','солнце вечером остывает','облака окрашиваются от земли']],
+       ['Какого цвета небо на Луне днём?',['чёрное','голубое','оранжевое']]]},
+  {id:'t4', level:'6 класс и старше', title:'Степь весной',
+   text:'Весна в степи приходит стремительно. Ещё в начале марта равнина лежит под тонким слоем снега, а через несколько недель она уже покрывается молодой травой. Талая вода быстро уходит в землю, и растениям нужно успеть прорасти, зацвести и дать семена, пока почва не пересохла. Поэтому степные цветы живут торопливо. Первыми распускаются тюльпаны. В апреле и мае целые склоны становятся красными и жёлтыми, будто их раскрасили кистью. Многие садовые тюльпаны, которые сегодня продаются по всему миру, ведут своё происхождение от диких видов, растущих в горах и степях Центральной Азии. Вслед за тюльпанами зацветают ирисы, маки и ковыль. Ковыль колышется на ветру серебристыми волнами, и кажется, что по степи пробегает море. К середине лета жара выжигает траву, и степь становится жёлто-бурой. Но семена уже лежат в земле и ждут следующей весны. Так степь каждый год проживает короткую, но очень яркую жизнь.',
+   qs:[['Почему степные цветы «живут торопливо»?',['нужно успеть, пока почва не пересохла','их быстро съедают животные','весной очень короткий день']],
+       ['Какие цветы распускаются первыми?',['тюльпаны','маки','ирисы']],
+       ['С чем сравнивается ковыль на ветру?',['с морем','с огнём','с облаками']]]}
 ];
 const wordsOf = s => s.split(/\s+/).filter(w => /[\p{L}0-9]/u.test(w));
 
 function textChooser(o, allowOwn){
-  return chipsField('text','Мәтін', TEXTS.map(t => [t.id, t.title+' <span style="font-weight:400;opacity:.7">· '+t.level+'</span>']).concat(allowOwn ? [['own','өз мәтінім']] : []), o.text)+
-    (allowOwn && o.text==='own' ? '<div class="f"><div class="lbl">Мәтінді қойыңыз</div><textarea id="own" placeholder="Кітаптан немесе оқулықтан мәтінді осында көшіріңіз">'+esc(D.ownText||'')+'</textarea></div>' : '');
+  return chipsField('text','Текст', TEXTS.map(t => [t.id, t.title+' <span style="font-weight:400;opacity:.7">· '+t.level+'</span>']).concat(allowOwn ? [['own','свой текст']] : []), o.text)+
+    (allowOwn && o.text==='own' ? '<div class="f"><div class="lbl">Вставьте текст</div><textarea id="own" placeholder="Скопируйте сюда текст из книги или учебника">'+esc(D.ownText||'')+'</textarea></div>' : '');
 }
 function questionsBlock(t, onDone){
   // показывает вопросы, возвращает % правильных через onDone
   const order = t.qs.map(([q,opts]) => ({q, right:opts[0], opts: shuffle(opts.slice())}));
   const ans = {};
-  setStage('<div class="qs"><h3>Түсінуді тексерейік</h3>'+order.map((x,i) =>
+  setStage('<div class="qs"><h3>Проверим понимание</h3>'+order.map((x,i) =>
     '<div class="qq"><b>'+(i+1)+'. '+x.q+'</b>'+x.opts.map(op => '<button class="opt" data-q="'+i+'" data-o="'+esc(op)+'">'+op+'</button>').join('')+'</div>').join('')+
-    '<button class="big-btn" id="chk">Тексеру</button></div>', 'run');
+    '<button class="big-btn" id="chk">Проверить</button></div>', 'run');
   stage().querySelectorAll('.opt').forEach(b => b.onclick = () => {
     const i = b.dataset.q; ans[i] = b.dataset.o;
     stage().querySelectorAll('.opt[data-q="'+i+'"]').forEach(x => x.classList.toggle('sel', x === b));
@@ -737,14 +738,14 @@ function questionsBlock(t, onDone){
 }
 
 /* ---------- 7. Проверка скорости чтения ---------- */
-EX.push({id:'speed', group:'read', icon:'📏', title:'Оқу жылдамдығы', desc:'Өлшеу: минутына неше сөз және мәтін қаншалықты түсінілді.',
+EX.push({id:'speed', group:'read', icon:'📏', title:'Скорость чтения', desc:'Замер: сколько слов в минуту и насколько хорошо понят текст.',
   setup(){
     const o = getOpts({text:'t1', mode:'silent'});
-    setStage('<div class="howto">«Бастау» батырмасын басыңыз — мәтін шығып, секундомер іске қосылады. Әдеттегі қарқыныңызбен, асықпай оқыңыз. Оқып болған соң «Оқыдым» батырмасын басыңыз. Содан кейін түсінуге 3 сұрақ болады. Түсінбей оқудың пайдасы жоқ.</div><div class="form">'+
+    setStage('<div class="howto">Нажмите «Начать» — появится текст и запустится секундомер. Читайте в своём обычном темпе, не торопитесь. Дочитали — нажмите «Прочитал». Потом будет 3 вопроса на понимание. Скорость без понимания ничего не стоит.</div><div class="form">'+
       textChooser(o, true)+
-      chipsField('mode','Қалай оқимыз',[['silent','іштей'],['loud','дауыстап']],o.mode)+
-      '</div><button class="big-btn" id="go">Бастау</button>'+
-      '<div class="norms"><b>Бағдар (орыс мектептерінің ескі нормалары, 2018 жылға дейін):</b> 1-сынып соңында — минутына шамамен 40 сөз, 2-сынып — 80, 3-сынып — 100, әрі қарай жыл сайын өседі. Бұл — орыс тіліндегі дауыстап оқу; қазақ тіліндегі мәтіндер үшін сандар басқаша болуы мүмкін.</div>');
+      chipsField('mode','Как читаем',[['silent','про себя'],['loud','вслух']],o.mode)+
+      '</div><button class="big-btn" id="go">Начать</button>'+
+      '<div class="norms"><b>Ориентир (старые школьные нормы, до 2018 г.):</b> к концу 1 класса — около 40 слов в минуту, 2 класса — 80, 3 класса — 100, дальше каждый год прибавка. Это чтение вслух; про себя обычно читают быстрее.</div>');
     bindChips(o, f => { if(f==='text') this.setup(); });
     $('go').onclick = () => this.run(o);
   },
@@ -752,21 +753,21 @@ EX.push({id:'speed', group:'read', icon:'📏', title:'Оқу жылдамдығ
     let t;
     if(o.text === 'own'){
       const s = ($('own') && $('own').value.trim()) || D.ownText || '';
-      if(wordsOf(s).length < 20){ alertBox('Ұзынырақ мәтін қойыңыз — кемінде 20 сөз.'); return; }
-      D.ownText = s; saveD(); t = {id:'own', title:'Өз мәтінім', text:s, qs:null};
+      if(wordsOf(s).length < 20){ alertBox('Вставьте текст подлиннее — хотя бы 20 слов.'); return; }
+      D.ownText = s; saveD(); t = {id:'own', title:'Свой текст', text:s, qs:null};
     } else t = TEXTS.find(x => x.id === o.text);
     const words = wordsOf(t.text).length;
-    setStage('<div class="hud"><span>'+t.title+' · '+words+' сөз</span><span>Оқыңыз: '+(o.mode==='loud'?'дауыстап':'іштей')+'</span></div>'+
+    setStage('<div class="hud"><span>'+t.title+' · '+words+' слов</span><span>Читайте '+(o.mode==='loud'?'вслух':'про себя')+'</span></div>'+
       '<div class="text">'+t.text.split(/\n+/).map(p => '<p>'+esc(p)+'</p>').join('')+'</div>'+
-      '<div class="center"><button class="big-btn" id="done">Оқыдым ✓</button></div>', 'run');
+      '<div class="center"><button class="big-btn" id="done">Прочитал ✓</button></div>', 'run');
     const t0 = Date.now();
     const fin = () => {
       const time = Date.now() - t0, wpm = Math.round(words / (time/60000));
       const end = (pct, ok, n) => {
-        const label = 'Оқу жылдамдығы «'+t.title+'» ('+(o.mode==='loud'?'дауыстап':'іштей')+'): '+wpm+' сөз/мин'+(pct!==null?', түсіну '+pct+'%':'');
-        const rec = (pct === null || pct >= 67) ? saveResult('speed', o.mode, wpm, true, label) : (saveResult('speed', o.mode+'-low', wpm, true, label), 'Жылдамдық рекорды 3 сұрақтың кемінде 2-еуі түсінілсе ғана саналады');
-        resultScreen({title:'Нәтиже', big: wpm+' <span style="font-size:22px">сөз минутына</span>', rec,
-          stats:[[fmtTime(time),'уақыт'],[words,'мәтіндегі сөз']].concat(pct!==null ? [[pct+'%','түсіну ('+ok+' / '+n+')']] : []),
+        const label = 'Скорость чтения «'+t.title+'» ('+(o.mode==='loud'?'вслух':'про себя')+'): '+wpm+' сл/мин'+(pct!==null?', понимание '+pct+'%':'');
+        const rec = (pct === null || pct >= 67) ? saveResult('speed', o.mode, wpm, true, label) : (saveResult('speed', o.mode+'-low', wpm, true, label), 'Рекорд скорости засчитывается, если понято хотя бы 2 вопроса из 3');
+        resultScreen({title:'Результат', big: wpm+' <span style="font-size:22px">слов в минуту</span>', rec,
+          stats:[[fmtTime(time),'время'],[words,'слов в тексте']].concat(pct!==null ? [[pct+'%','понимание ('+ok+' из '+n+')']] : []),
           again:() => this.run(o)});
       };
       if(t.qs) questionsBlock(t, end); else end(null);
@@ -777,14 +778,14 @@ EX.push({id:'speed', group:'read', icon:'📏', title:'Оқу жылдамдығ
 });
 
 /* ---------- 8. Бегущие слова (RSVP) ---------- */
-EX.push({id:'rsvp', group:'read', icon:'🎞', title:'Жүгірмелі сөздер', desc:'Сөздер бір нүктеде берілген жылдамдықпен шығады — көзге жол бойымен жүгірудің қажеті жоқ.',
+EX.push({id:'rsvp', group:'read', icon:'🎞', title:'Бегущие слова', desc:'Слова появляются в одной точке с заданной скоростью — глазам не нужно бегать по строке.',
   setup(){
     const o = getOpts({text:'t2', wpm:150, chunk:1});
-    setStage('<div class="howto">Ортадағы қызыл әріпке қараңыз. Сөздер таңдалған жылдамдықпен ауысып отырады. Ыңғайлы жылдамдықтан бастап, бірнеше сабақ сайын минутына 10–20 сөз қосыңыз. Бос орын пернесі — үзіліс.</div><div class="form">'+
+    setStage('<div class="howto">Смотрите на красную букву в центре. Слова сменяют друг друга с выбранной скоростью. Начните с комфортной скорости и каждые несколько занятий добавляйте 10–20 слов в минуту. Пробел — пауза.</div><div class="form">'+
       textChooser(o, true)+
-      chipsField('wpm','Жылдамдық (минутына сөз)',[[60,'60'],[100,'100'],[150,'150'],[200,'200'],[250,'250'],[300,'300'],[400,'400'],[500,'500']],o.wpm)+
-      chipsField('chunk','Бір реттегі сөз',[[1,'1'],[2,'2'],[3,'3']],o.chunk,'Бір реттегі 2–3 сөз — көзбен қамтуды жаттықтырады')+
-      '</div><button class="big-btn" id="go">Бастау</button>');
+      chipsField('wpm','Скорость (слов в минуту)',[[60,'60'],[100,'100'],[150,'150'],[200,'200'],[250,'250'],[300,'300'],[400,'400'],[500,'500']],o.wpm)+
+      chipsField('chunk','Слов за раз',[[1,'1'],[2,'2'],[3,'3']],o.chunk,'2–3 слова за раз — тренировка охвата взглядом')+
+      '</div><button class="big-btn" id="go">Начать</button>');
     bindChips(o, f => { if(f==='text') this.setup(); });
     $('go').onclick = () => this.run(o);
   },
@@ -792,15 +793,15 @@ EX.push({id:'rsvp', group:'read', icon:'🎞', title:'Жүгірмелі сөз�
     let t;
     if(o.text === 'own'){
       const s = ($('own') && $('own').value.trim()) || D.ownText || '';
-      if(wordsOf(s).length < 10){ alertBox('Мәтін қойыңыз — кемінде 10 сөз.'); return; }
-      D.ownText = s; saveD(); t = {id:'own', title:'Өз мәтінім', text:s, qs:null};
+      if(wordsOf(s).length < 10){ alertBox('Вставьте текст — хотя бы 10 слов.'); return; }
+      D.ownText = s; saveD(); t = {id:'own', title:'Свой текст', text:s, qs:null};
     } else t = TEXTS.find(x => x.id === o.text);
     const w = t.text.split(/\s+/).filter(Boolean);
     const chunks = []; for(let i=0;i<w.length;i+=o.chunk) chunks.push(w.slice(i,i+o.chunk).join(' '));
     let i = 0, paused = false, wpm = o.wpm;
-    setStage('<div class="hud"><span>'+t.title+'</span><span><b id="sp">'+wpm+'</b> сөз/мин · <span id="pr">0</span>%</span></div>'+
+    setStage('<div class="hud"><span>'+t.title+'</span><span><b id="sp">'+wpm+'</b> сл/мин · <span id="pr">0</span>%</span></div>'+
       '<div class="bar"><i id="bar" style="width:0"></i></div><div class="rsvp" id="rs"></div>'+
-      '<div class="btns" style="justify-content:center"><button class="ghost" id="slow">− баяуырақ</button><button class="ghost" id="pause">⏸ Үзіліс</button><button class="ghost" id="fast">+ жылдамырақ</button></div>', 'run');
+      '<div class="btns" style="justify-content:center"><button class="ghost" id="slow">− медленнее</button><button class="ghost" id="pause">⏸ Пауза</button><button class="ghost" id="fast">+ быстрее</button></div>', 'run');
     const orp = word => {
       const clean = word.replace(/[«»"(),.!?:;—–-]+/g, '');
       const L = clean.length, p = L <= 1 ? 0 : L <= 5 ? 1 : L <= 9 ? 2 : 3;
@@ -813,12 +814,12 @@ EX.push({id:'rsvp', group:'read', icon:'🎞', title:'Жүгірмелі сөз�
       if(!$('rs')) return;
       if(paused) return;
       if(i >= chunks.length){
-        const label = 'Жүгірмелі сөздер «'+t.title+'», '+wpm+' сөз/мин';
+        const label = 'Бегущие слова «'+t.title+'» на '+wpm+' сл/мин';
         const end = (pct, ok, n) => {
-          saveResult('rsvp', 'last', wpm, true, label+(pct!==null?', түсіну '+pct+'%':''));
-          resultScreen({title:'Мәтін оқылды', big: wpm+' <span style="font-size:22px">сөз минутына</span>',
-            rec: pct===null ? '' : pct >= 67 ? 'Түсіну жақсы — келесіде сәл жылдамырақ болады.' : 'Түсіну әзірге әлсіз — жылдамдықты сәл төмендеткен дұрыс.',
-            stats: pct!==null ? [[pct+'%','түсіну ('+ok+' / '+n+')']] : [], again:() => this.run(Object.assign(o,{wpm}))});
+          saveResult('rsvp', 'last', wpm, true, label+(pct!==null?', понимание '+pct+'%':''));
+          resultScreen({title:'Текст прочитан', big: wpm+' <span style="font-size:22px">слов в минуту</span>',
+            rec: pct===null ? '' : pct >= 67 ? 'Понимание хорошее — в следующий раз можно чуть быстрее.' : 'Понимание пока слабое — лучше немного снизить скорость.',
+            stats: pct!==null ? [[pct+'%','понимание ('+ok+' из '+n+')']] : [], again:() => this.run(Object.assign(o,{wpm}))});
         };
         if(t.qs) later(() => questionsBlock(t, end), 600); else end(null);
         return;
@@ -831,7 +832,7 @@ EX.push({id:'rsvp', group:'read', icon:'🎞', title:'Жүгірмелі сөз�
       if(s.length > 10) ms *= 1.2;
       later(tick, ms);
     };
-    const setPause = p => { paused = p; $('pause').textContent = p ? '▶ Жалғастыру' : '⏸ Үзіліс'; if(!p) tick(); };
+    const setPause = p => { paused = p; $('pause').textContent = p ? '▶ Продолжить' : '⏸ Пауза'; if(!p) tick(); };
     $('pause').onclick = () => setPause(!paused);
     $('slow').onclick = () => { wpm = Math.max(40, wpm-20); $('sp').textContent = wpm; };
     $('fast').onclick = () => { wpm = Math.min(900, wpm+20); $('sp').textContent = wpm; };
@@ -843,43 +844,43 @@ EX.push({id:'rsvp', group:'read', icon:'🎞', title:'Жүгірмелі сөз�
 });
 
 /* ---------- 9. Клиновидная таблица ---------- */
-EX.push({id:'wedge', group:'read', icon:'🔺', title:'Сына тәрізді кесте', desc:'Көру аясын кеңейту: тек ортаға қарап, жолдағы үш таңбаны оқимыз.',
+EX.push({id:'wedge', group:'read', icon:'🔺', title:'Клиновидная таблица', desc:'Расширение поля зрения: читаем три знака в строке, глядя только в центр.',
   setup(){
     const o = getOpts({kind:'let', pace:2000, rows:12});
-    setStage('<div class="howto"><b>Тек ортаңғы бағанға</b> (қызыл) қараңыз. Белгіленген жолды толық оқыңыз — сол, ортаңғы және оң таңбаны — көзді жан-жаққа бұрмай. Әр жол сайын таңбалар кеңірек алшақтайды. Шеттерін көре алмай қалсаңыз — бұл сіздің қазіргі шегіңіз. Уақыт өте ол кеңейеді.</div><div class="form">'+
-      chipsField('kind','Таңбалар',[['let','әріптер'],['num','цифрлар'],['syl','буындар']],o.kind)+
-      chipsField('pace','Жолдардың ауысу жылдамдығы',[[3000,'3 с'],[2000,'2 с'],[1500,'1,5 с'],[1000,'1 с']],o.pace)+
-      chipsField('rows','Жол саны',[[8,'8'],[12,'12'],[16,'16']],o.rows)+
-      '</div><button class="big-btn" id="go">Бастау</button>');
+    setStage('<div class="howto">Смотрите <b>только на центральный столбик</b> (красный). Подсвеченную строку прочитайте целиком — левый, центральный и правый знак, — не переводя взгляд в стороны. С каждой строкой знаки расходятся шире. Когда не получается увидеть края — это ваша текущая граница. Со временем она отодвигается.</div><div class="form">'+
+      chipsField('kind','Знаки',[['let','буквы'],['num','цифры'],['syl','слоги']],o.kind)+
+      chipsField('pace','Скорость смены строк',[[3000,'3 с'],[2000,'2 с'],[1500,'1,5 с'],[1000,'1 с']],o.pace)+
+      chipsField('rows','Строк',[[8,'8'],[12,'12'],[16,'16']],o.rows)+
+      '</div><button class="big-btn" id="go">Начать</button>');
     bindChips(o); $('go').onclick = () => this.run(o);
     keyHandler = e => { if(e.key==='Enter') this.run(o); else return false; };
   },
   run(o){
-    const SYL = 'ма па ра ло ну кі ты зо бе бу лі ко ре са ду мі ға не жі құ ша қо те ұл'.split(' ');
+    const SYL = 'ма па ра ло ну ки ты зо ве бу ли ко ре са ду ми го не жи щу ча хо фе цы'.split(' ');
     const item = () => o.kind==='num' ? rand(10,99) : o.kind==='syl' ? pick(SYL).toUpperCase() : pick(LETTERS);
     let html = '';
     for(let r=0;r<o.rows;r++){
       const gap = (2 + r*(40/(o.rows-1))).toFixed(1); // отступ в % ширины — помещается на любом экране
       html += '<div class="wrow" id="w'+r+'"><span style="margin-right:'+gap+'%">'+item()+'</span><span class="c">'+item()+'</span><span style="margin-left:'+gap+'%">'+item()+'</span></div>';
     }
-    setStage('<div class="hud"><span>Ортаға қараңыз</span><span id="rw"></span></div><div class="wedge">'+html+'</div>'+
-      '<div class="btns" style="justify-content:center"><button class="ghost" id="stopw">Тоқта</button></div>', 'run');
+    setStage('<div class="hud"><span>Смотрите в центр</span><span id="rw"></span></div><div class="wedge">'+html+'</div>'+
+      '<div class="btns" style="justify-content:center"><button class="ghost" id="stopw">Стоп</button></div>', 'run');
     let r = 0;
     const step = () => {
       if(!$('w0')) return;
       stage().querySelectorAll('.wrow').forEach(x => x.classList.remove('on'));
       if(r >= o.rows){ finish(); return; }
-      $('w'+r).classList.add('on'); $('w'+r).scrollIntoView({block:'center', behavior:'smooth'}); $('rw').textContent = 'Жол '+(r+1)+' / '+o.rows;
+      $('w'+r).classList.add('on'); $('w'+r).scrollIntoView({block:'center', behavior:'smooth'}); $('rw').textContent = 'Строка '+(r+1)+' из '+o.rows;
       r++; later(step, o.pace);
     };
     const finish = () => {
       stopAll();
-      setStage('<div class="center"><h2>Көзді қозғалтпай шеттерін нешінші жолға дейін көре алдыңыз?</h2><div class="chips" style="justify-content:center;margin:18px 0" id="lastRow">'+
+      setStage('<div class="center"><h2>До какой строки удавалось видеть края, не двигая глазами?</h2><div class="chips" style="justify-content:center;margin:18px 0" id="lastRow">'+
         Array.from({length:o.rows},(_,i)=>'<button class="chip" data-v="'+(i+1)+'">'+(i+1)+'</button>').join('')+'</div></div>', 'run');
       $('lastRow').onclick = e => {
         const b = e.target.closest('[data-v]'); if(!b) return; const n = +b.dataset.v;
-        const rec = saveResult('wedge', o.kind, n, true, 'Сына тәрізді кесте ('+{let:'әріптер',num:'цифрлар',syl:'буындар'}[o.kind]+'): '+n+'-жолға дейін');
-        resultScreen({title:'Көру аясы', big: n+'-жол', rec, again:() => this.run(o)});
+        const rec = saveResult('wedge', o.kind, n, true, 'Клиновидная таблица ('+{let:'буквы',num:'цифры',syl:'слоги'}[o.kind]+'): до '+n+'-й строки');
+        resultScreen({title:'Поле зрения', big: n+'-я строка', rec, again:() => this.run(o)});
       };
     };
     $('stopw').onclick = finish;
@@ -889,36 +890,36 @@ EX.push({id:'wedge', group:'read', icon:'🔺', title:'Сына тәрізді �
 
 /* ---------- 10. Слова-вспышки ---------- */
 const WORDS = [
-  'нан күн тау көл қар жол бал гүл бала ана әке ағаш тас бас аяқ құс сүт ауыл есік бие'.split(' '),
-  'кітап мектеп мысық қалам көктем дәптер терезе орман бақша жұлдыз балық құлын ғарыш сабақ қасық шелек түлкі'.split(' '),
-  'мұғалім телефон қарындаш ойыншық арыстан көбелек тасбақа жапырақ құмырсқа бәйшешек'.split(' '),
-  'кітапхана математика велосипед тоңазытқыш балмұздақ теледидар бағдаршам кемпірқосақ дастархан фотосурет калькулятор ойыншықтар'.split(' ')
+  'дом кот лес мир сок сад нос мяч сыр лук дуб лиса стол рука нога окно луна река гора утро снег хлеб волк мост'.split(' '),
+  'книга школа птица ручка весна кошка лампа ветер город сосна малина солнце машина дорога яблоко собака ворона корова бумага пальто облако радуга'.split(' '),
+  'тетрадь учитель телефон карандаш картинка человек дневник медведь капуста праздник подарок ромашка лисичка пингвин верблюд апельсин'.split(' '),
+  'велосипед библиотека математика холодильник путешествие воскресенье фотография космонавт перекрёсток электричка калькулятор мороженое телевизор календарь'.split(' ')
 ];
-EX.push({id:'flashw', group:'read', icon:'👁', title:'Жарқыл сөздер', desc:'Сөз секундтың бір бөлігінде жылт етеді — оны танып үлгеріңіз.',
+EX.push({id:'flashw', group:'read', icon:'👁', title:'Слова-вспышки', desc:'Слово мелькает на долю секунды — успейте его узнать.',
   setup(){
     const o = getOpts({kind:'words', start:0});
-    setStage('<div class="howto">Ортадағы айқышқа қараңыз. Бір сәтке '+(o.kind==='words'?'сөз':'сан')+' пайда болып, бірден жоғалады. '+
-      (o.kind==='words'?'Қандай сөз болғанын таңдаңыз.':'Көрген санды теріңіз.')+
-      ' Тапсаңыз — келесісі жылдамырақ, кейін ұзынырақ көрсетіледі. 15 жарқыл. Сөзді әріптеп емес, тұтас қабылдауды жаттықтырады.</div><div class="form">'+
-      chipsField('kind','Не көрсетеміз',[['words','сөздер'],['nums','сандар']],o.kind)+
-      chipsField('start','Неден бастау',[[0,'қысқадан'],[1,'орташадан'],[2,'ұзыннан'],[3,'өте ұзыннан']],o.start)+
-      '</div><button class="big-btn" id="go">Бастау</button>');
+    setStage('<div class="howto">Смотрите на крестик в центре. На мгновение появится '+(o.kind==='words'?'слово':'число')+' и тут же исчезнет. '+
+      (o.kind==='words'?'Выберите, какое слово было.':'Наберите число, которое увидели.')+
+      ' Угадали — следующее показывается быстрее, а потом становится длиннее. 15 вспышек. Тренирует восприятие слова целиком, а не по буквам.</div><div class="form">'+
+      chipsField('kind','Что показываем',[['words','слова'],['nums','числа']],o.kind)+
+      chipsField('start','Начать с',[[0,'коротких'],[1,'средних'],[2,'длинных'],[3,'очень длинных']],o.start)+
+      '</div><button class="big-btn" id="go">Начать</button>');
     bindChips(o, f => { if(f==='kind') this.setup(); }); $('go').onclick = () => this.run(o);
     keyHandler = e => { if(e.key==='Enter') this.run(o); else return false; };
   },
   run(o){
     const total = 15; let n = 0, right = 0, lvl = o.start, ms = 400, streak = 0, bestMs = null, bestLvl = lvl;
-    const lvlName = o.kind==='words' ? ['3–4 әріп','5–6 әріп','7–8 әріп','9+ әріп'] : ['3 цифр','4 цифр','5 цифр','6 цифр'];
+    const lvlName = o.kind==='words' ? ['3–4 буквы','5–6 букв','7–8 букв','9+ букв'] : ['3 цифры','4 цифры','5 цифр','6 цифр'];
     const next = () => {
       if(n >= total){
-        const rec = saveResult('flashw', o.kind, bestLvl*1000 + (1000 - (bestMs||1000)), true, 'Жарқыл сөздер ('+(o.kind==='words'?'сөздер':'сандар')+'): '+right+' / '+total+', жеткен деңгей «'+lvlName[bestLvl]+'», '+(bestMs||ms)+' мс');
-        resultScreen({title:'Дайын', big: right+' / '+total, rec: rec.startsWith('🏆') ? '🏆 Жаңа рекорд!' : rec,
-          stats:[[lvlName[bestLvl],'ұзындық'],[(bestMs||ms)+' мс','ең қысқа жарқыл']], again:() => this.run(o)});
+        const rec = saveResult('flashw', o.kind, bestLvl*1000 + (1000 - (bestMs||1000)), true, 'Слова-вспышки ('+(o.kind==='words'?'слова':'числа')+'): '+right+' из '+total+', дошли до «'+lvlName[bestLvl]+'» за '+(bestMs||ms)+' мс');
+        resultScreen({title:'Готово', big: right+' из '+total, rec: rec.startsWith('🏆') ? '🏆 Новый рекорд!' : rec,
+          stats:[[lvlName[bestLvl],'длина'],[(bestMs||ms)+' мс','самая короткая вспышка']], again:() => this.run(o)});
         return;
       }
       n++;
       const target = o.kind==='words' ? pick(WORDS[lvl]) : String(rand(Math.pow(10,lvl+2), Math.pow(10,lvl+3)-1));
-      setStage('<div class="hud"><span>Жарқыл <b>'+n+'</b> / '+total+'</span><span>'+lvlName[lvl]+' · '+ms+' мс</span></div>'+
+      setStage('<div class="hud"><span>Вспышка <b>'+n+'</b> из '+total+'</span><span>'+lvlName[lvl]+' · '+ms+' мс</span></div>'+
         '<div class="flashw" id="fw"><span class="fixcross">+</span></div><div id="ansBox"></div>', 'run');
       later(() => {
         if(!$('fw')) return; $('fw').textContent = target;
@@ -965,14 +966,14 @@ function renderHome(){
   const tile = e => {
     const cnt = D.history.filter(h => h.ex === e.id).length;
     return '<button class="tile" data-ex="'+e.id+'"><span class="ic">'+e.icon+'</span><b>'+e.title+'</b><span>'+e.desc+'</span>'+
-      (cnt ? '<em>сабақ: '+cnt+'</em>' : '')+'</button>';
+      (cnt ? '<em>занятий: '+cnt+'</em>' : '')+'</button>';
   };
   $('tilesCount').innerHTML = EX.filter(e => e.group==='count').map(tile).join('');
   $('tilesRead').innerHTML = EX.filter(e => e.group==='read').map(tile).join('');
   const h = D.history;
-  $('histBox').innerHTML = h.length ? '<table><tr><th>Қашан</th><th>Нәтиже</th></tr>'+h.slice(0,15).map(r =>
-    '<tr><td style="white-space:nowrap">'+new Date(r.date).toLocaleString('kk-KZ',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+'</td><td>'+esc(r.label)+'</td></tr>').join('')+'</table>'
-    : '<p class="muted">Әзірге сабақ жоқ.</p>';
+  $('histBox').innerHTML = h.length ? '<table><tr><th>Когда</th><th>Результат</th></tr>'+h.slice(0,15).map(r =>
+    '<tr><td style="white-space:nowrap">'+new Date(r.date).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+'</td><td>'+esc(r.label)+'</td></tr>').join('')+'</table>'
+    : '<p class="muted">Пока нет занятий.</p>';
 }
 document.addEventListener('click', e => { const t = e.target.closest('[data-ex]'); if(t) openEx(t.dataset.ex); });
 $('clearHist').onclick = () => { D.history = []; saveD(); renderHome(); };

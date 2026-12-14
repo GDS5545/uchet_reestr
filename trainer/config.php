@@ -12,10 +12,11 @@ return [
   // База данных: 'sqlite' (ничего настраивать не нужно) или 'mysql'
   'db' => 'sqlite',
 
-  // Файл базы SQLite. Папка data защищена от скачивания (.htaccess / web.config).
-  // Если хостинг позволяет — лучше указать путь ВНЕ папки сайта, например:
-  // 'sqlite_path' => '/home/USER/trainer-data/trainer.sqlite',
-  'sqlite_path' => __DIR__ . '/data/trainer.sqlite',
+  // Где хранить базу SQLite. 'auto' — в папке trainer-data рядом с папкой сайта
+  // (её не видно из интернета); если туда писать нельзя — в data/ под случайным именем ниже.
+  // Можно указать свой путь: '/home/USER/trainer-data/trainer.sqlite'
+  'sqlite_path' => 'auto',
+  'db_secret_name' => 'db_468ce0e50cc0cd98fd9b8ae1f254bb22',
 
   // Для MySQL (например, та же база, что у WordPress — данные в wp-config.php)
   'mysql' => [
