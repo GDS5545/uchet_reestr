@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1729">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Тренажёры</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:#16213a}
+button,input,select{font:inherit}
+nav{position:fixed;top:0;left:0;right:0;height:56px;display:flex;align-items:center;gap:8px;padding:0 10px;padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right));background:#0f1729;z-index:10;box-shadow:0 2px 10px rgba(0,0,0,.35)}
+.brand{color:#fff;font-weight:800;white-space:nowrap;cursor:pointer;display:flex;align-items:center;gap:6px;padding:6px 4px;flex:none}
+.tabs{display:flex;gap:6px;overflow-x:auto;flex:1;min-width:0;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button,.cabbtn{border:0;cursor:pointer;border-radius:10px;padding:9px 13px;background:rgba(255,255,255,.1);color:#dfe5f5;font-weight:600;white-space:nowrap;flex:none}
+.tabs button:hover,.cabbtn:hover{background:rgba(255,255,255,.2)}
+.tabs button.on,.cabbtn.on{background:#ffb84d;color:#3a2500}
+.cabbtn{position:relative;display:flex;align-items:center;gap:6px}
+.cabbtn .dot{width:9px;height:9px;border-radius:50%;background:#7b8296;display:none}
+.cabbtn .dot.ok{display:block;background:#3ccf8e}.cabbtn .dot.wait{display:block;background:#ffb84d}.cabbtn .dot.err{display:block;background:#ff6b5e}
+.cabbtn.on .dot{box-shadow:0 0 0 2px #fff}
+.short{display:none}
+.lang{flex:none;display:flex;background:rgba(255,255,255,.1);border-radius:12px;padding:3px}
+.lang button{border:0;cursor:pointer;background:none;color:#cfd6ea;font-weight:800;font-size:13px;letter-spacing:.5px;min-width:46px;height:36px;border-radius:9px}
+.lang button.on{background:#fff;color:#0f1729}
+iframe{position:fixed;top:56px;left:0;width:100%;height:calc(100% - 56px);border:0;display:none;background:#16213a}
+iframe.on{display:block}
+.page{position:fixed;top:56px;left:0;right:0;bottom:0;overflow:auto;display:none;padding:32px 16px 60px;background:radial-gradient(circle at 20% 0%,#2b3b72 0,#16213a 60%)}
+.page.on{display:block}
+.inner{max-width:900px;margin:0 auto;color:#fff}
+.inner h1{font-size:32px;margin:0 0 6px}
+.inner>p{color:#c9d1ea;margin:0 0 24px;line-height:1.5}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.tile{border:0;cursor:pointer;text-align:left;background:#fbfaf6;border-radius:18px;padding:22px;color:#1c2233;transition:.15s}
+.tile:hover{transform:translateY(-3px);box-shadow:0 12px 30px rgba(0,0,0,.35)}
+.tile .ic{font-size:40px}
+.tile b{display:block;font-size:21px;margin:8px 0 6px}
+.tile span{color:#5d667c;font-size:14.5px;line-height:1.5}
+.langbig{display:flex;gap:10px;margin:28px 0 0;flex-wrap:wrap}
+.langbig button{border:2px solid rgba(255,255,255,.25);background:none;color:#fff;border-radius:14px;padding:12px 18px;font-weight:700;cursor:pointer}
+.langbig button.on{background:#fff;color:#0f1729;border-color:#fff}
+.homecab{margin-top:22px;background:rgba(255,255,255,.08);border-radius:14px;padding:14px 16px;color:#dfe5f5;font-size:14.5px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+
+/* кабинет */
+.card{background:#fbfaf6;color:#1c2233;border-radius:18px;padding:22px;box-shadow:0 12px 40px rgba(0,0,0,.25);margin-bottom:16px}
+.card h2{margin:0 0 6px;font-size:23px}
+.card h3{margin:0 0 10px;font-size:17px}
+.muted{color:#6a7186;font-size:14px;line-height:1.5}
+.f{margin-bottom:12px}
+.f label{display:block;font-weight:700;font-size:14px;margin-bottom:6px}
+.f input,.f select{width:100%;padding:11px 12px;border:2px solid #dfe2ea;border-radius:10px;background:#fff;font-size:16px}
+.f input:focus{outline:none;border-color:#4c6ef5}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.seg button{border:0;background:#eceef4;color:#1c2233;border-radius:10px;padding:10px 14px;font-weight:700;cursor:pointer}
+.seg button.on{background:#ffb84d;color:#3a2500}
+.btn{border:0;cursor:pointer;background:#ffb84d;color:#3a2500;font-weight:800;border-radius:12px;padding:12px 20px;font-size:16px}
+.btn2{border:0;cursor:pointer;background:#eceef4;color:#1c2233;font-weight:700;border-radius:10px;padding:9px 13px;font-size:14px}
+.btn2.danger{background:#fde3e1;color:#a3271d}
+.btn:disabled,.btn2:disabled{opacity:.5;cursor:default}
+.msg{min-height:22px;font-weight:700;font-size:14.5px;margin:8px 0}
+.msg.err{color:#c8372d}.msg.ok{color:#1f8a57}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.spread{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.sync{display:flex;align-items:center;gap:8px;font-size:14px;color:#c9d1ea;margin:0 0 14px}
+.sync i{width:10px;height:10px;border-radius:50%;background:#7b8296;flex:none}
+.sync i.ok{background:#3ccf8e}.sync i.wait{background:#ffb84d}.sync i.err{background:#ff6b5e}
+.grp{margin:14px 0 6px;font-weight:800;font-size:15px;color:#4a5370;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.st{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 0;border-top:1px solid #e6e8ef}
+.st .nm{flex:1;min-width:150px}
+.st .nm b{font-size:16px}
+.st .nm small{display:block;color:#6a7186;font-size:13px;margin-top:2px}
+.badge{display:inline-block;background:#eef2ff;color:#33407a;border-radius:6px;padding:2px 7px;font-size:12.5px;font-weight:700;margin-left:6px}
+.badge.no{background:#f1f1f4;color:#8a90a2}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+table.t{width:100%;border-collapse:collapse;font-size:14px}
+table.t th,table.t td{text-align:left;padding:8px 6px;border-bottom:1px solid #e6e8ef;vertical-align:top}
+table.t th{color:#6a7186;font-weight:600}
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 16px}
+.stat{background:#eceef4;border-radius:12px;padding:10px 14px;min-width:120px}
+.stat b{display:block;font-size:22px}
+.stat span{font-size:12.5px;color:#6a7186}
+.bars{display:flex;align-items:flex-end;gap:4px;height:70px;margin:6px 0 4px}
+.bars div{flex:1;background:#ffb84d;border-radius:4px 4px 0 0;min-height:2px}
+.bars div.z{background:#e6e8ef}
+.barlbl{display:flex;justify-content:space-between;font-size:11.5px;color:#8a90a2;margin-bottom:12px}
+.pw{font-family:"Courier New",monospace;font-weight:800;font-size:16px}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
+.overlay .card{max-width:620px;width:100%;max-height:90vh;overflow:auto}
+.plans{display:grid;gap:6px}
+.plan{border:2px solid #dfe2ea;background:#fff;border-radius:12px;padding:10px 12px;text-align:left;cursor:pointer;color:#1c2233}
+.plan b{display:block;font-size:15px}.plan span{font-size:13px;color:#6a7186}
+.plan.on{border-color:#ffb84d;background:#fff6e2}
+.admsel{padding:9px;border:2px solid #dfe2ea;border-radius:10px;background:#fff;font-size:14px;max-width:100%}
+#planTbl input:not([type=checkbox]){padding:7px 8px;border:2px solid #dfe2ea;border-radius:8px;font-size:14px}
+#printArea{display:none}
+@media (max-width:640px){
+  .brand .txt,.cabbtn .txt{display:none}
+  .full{display:none}.short{display:inline}
+  .tabs button,.cabbtn{padding:9px 10px}
+  .inner h1{font-size:26px}
+  .card{padding:16px}
+}
+@media print{
+  body>*:not(#printArea){display:none !important}
+  #printArea{display:block !important;color:#000;font-family:Arial,sans-serif}
+  #printArea table{width:100%;border-collapse:collapse}
+  #printArea td,#printArea th{border:1px solid #999;padding:10px;font-size:15px;text-align:left}
+}
+</style>
+</head>
+<body>
+<nav>
+  <span class="brand" data-go="home"><span>🎓</span><span class="txt" data-t="brand"></span></span>
+  <div class="tabs">
+    <button data-go="math"><span class="full" data-t="math"></span><span class="short" data-t="mathS"></span></button>
+    <button data-go="fast"><span class="full" data-t="fast"></span><span class="short" data-t="fastS"></span></button>
+  </div>
+  <button class="cabbtn" data-go="cab"><span>👤</span><span class="txt" id="cabLabel"></span><span class="dot" id="navDot"></span></button>
+  <div class="lang" role="group" aria-label="Тіл / Язык">
+    <button data-lang="kk">ҚАЗ</button>
+    <button data-lang="ru">РУС</button>
+  </div>
+</nav>
+
+<div id="home" class="page">
+  <div class="inner">
+    <h1 data-t="h1"></h1>
+    <p data-t="p"></p>
+    <div class="tiles">
+      <button class="tile" data-go="math"><div class="ic">±</div><b data-t="math1"></b><span data-t="math2"></span></button>
+      <button class="tile" data-go="fast"><div class="ic">⚡</div><b data-t="fast1"></b><span data-t="fast2"></span></button>
+    </div>
+    <div class="homecab" id="homeCab"></div>
+    <div class="langbig"><button data-lang="kk">🇰🇿 Қазақша</button><button data-lang="ru">Русский</button></div>
+  </div>
+</div>
+
+<div id="cab" class="page"><div class="inner" id="cabInner"></div></div>
+
+<iframe id="f_math"></iframe>
+<iframe id="f_fast"></iframe>
+<div id="printArea"></div>
+<div id="overlay"></div>
+
+
+
+<script>
+/* ================= тексты ================= */
+const TXT = {
+  ru: {brand:'Тренажёры', math:'± Устный счёт', mathS:'± Счёт', fast:'⚡ Быстрый счёт и скорочтение', fastS:'⚡ Скорость',
+    h1:'Тренажёры для занятий дома', p:'Тренажёры работают и без интернета. Войдите в личный кабинет, чтобы история занятий сохранялась на сервере и была видна родителю или учителю с любого устройства.',
+    math1:'Устный счёт', math2:'Таблица умножения, сложение и вычитание, деление. Работа над ошибками, повтор трудных примеров, карта таблицы умножения.',
+    fast1:'Быстрый счёт и скорочтение', fast2:'Флеш-счёт, минута счёта, цепочки, приёмы быстрого счёта. Таблицы Шульте, скорость чтения, бегущие слова, клиновидная таблица, слова-вспышки.',
+    title:'Тренажёры: счёт и чтение',
+    cab:'Кабинет', cabTitle:'Личный кабинет', cabIntro:'Войдите, чтобы история занятий сохранялась на сервере и была доступна с любого устройства.',
+    guestNote:'Без входа тренажёры тоже работают — прогресс тогда хранится только на этом устройстве.',
+    homeGuest:'Сейчас вы занимаетесь без входа: прогресс хранится только на этом устройстве.', homeIn:'Вы вошли как {0}. История сохраняется на сервере.', openCab:'Открыть кабинет',
+    siteAddr:'Адрес сайта с тренажёром', siteHint:'Например: https://example.kz/trainer/ — там, куда загружен api.php',
+    tabLogin:'Вход', tabReg:'Регистрация', login:'Логин', password:'Пароль', name:'Ваше имя', nameStudent:'Имя и фамилия',
+    enter:'Войти', register:'Зарегистрироваться', iam:'Кто вы?',
+    role_parent:'Родитель', role_teacher:'Учитель', role_student:'Ученик', role_admin:'Администратор',
+    roleHint_parent:'Добавляете своих детей и видите их успехи.', roleHint_teacher:'Создаёте классы, выдаёте ученикам логины и видите результаты класса.', roleHint_student:'Занимаетесь сами, без родителя или учителя.',
+    loginHint:'Латинские буквы, цифры, точка, дефис; от 3 символов', passHint:'Не короче 6 символов',
+    hello:'Здравствуйте, {0}!', logout:'Выйти', chpass:'Сменить пароль', oldPass:'Старый пароль', newPass:'Новый пароль', save:'Сохранить', cancel:'Отмена', close:'Закрыть',
+    passChanged:'Пароль изменён.',
+    kids:'Дети', klass:'Классы и ученики', addKid:'Добавить ребёнка', addStudent:'Добавить ученика', grp:'Класс', grpPh:'например, 3А', noGrp:'Без класса',
+    add:'Добавить', noKids:'Пока никого нет. Добавьте ребёнка — и в тренажёрах он появится в списке «Кто занимается».',
+    noLogin:'нет логина', hist:'📊 История', giveLogin:'🔑 Выдать логин', resetPass:'🔑 Новый пароль', edit:'✏️', del:'🗑', delSure:'Удалить вместе с историей?',
+    lastAct:'последнее занятие: {0}', never:'ещё не занимался', week:'за 7 дней: {0}',
+    giveAll:'🔑 Выдать логины всем без логина', loginsTitle:'Логины для входа', loginsNote:'Пароль показывается только сейчас. Распечатайте или перепишите. Ученик входит в «Кабинет» → «Вход».',
+    print:'🖨 Распечатать', site:'Сайт',
+    syncOk:'Всё сохранено на сервере · {0}', syncWait:'Ждут отправки: {0}', syncOff:'Нет связи с сервером. Результаты сохранятся здесь и отправятся позже.', syncNow:'Синхронизировать',
+    back:'← Назад', all:'Все', total:'всего занятий', in7:'за 7 дней', streak:'дней подряд', acc:'точность в «Устном счёте»', activity:'Активность за 14 дней',
+    when:'Когда', trainer:'Тренажёр', result:'Результат', noResults:'Занятий пока нет.', csv:'⬇ Скачать таблицу (CSV)',
+    grade:'оценка', today:'сегодня', daysAgo:'{0} дн. назад',
+    importTitle:'Перенести прогресс с этого устройства', importText:'На этом устройстве есть занятия, сделанные без входа. Их можно добавить к ученику — история и рекорды попадут на сервер.',
+    from:'Откуда', to:'Кому', doImport:'Перенести', imported:'Готово, прогресс перенесён.', hide:'Не нужно',
+    needKid:'Сначала добавьте ребёнка в кабинете — тогда тренажёр будет знать, чьи это занятия.',
+    logoutWarn:'{0} результатов ещё не отправлены на сервер (нет связи). Если выйти сейчас, они пропадут.', logoutAnyway:'Всё равно выйти',
+    myHist:'Моя история',
+    contact:'Телефон, WhatsApp, Telegram или e-mail', contactHint:'Для связи по оплате и активации. Если укажете e-mail — придёт письмо об активации.', plan:'Тариф', days:'{0} дн.', forever:'бессрочно', noCheck:'сразу, без проверки', loadingPlans:'Загружаем тарифы…', noPlans:'Нет доступных тарифов — обратитесь к администратору.',
+    accPending:'⏳ Заявка отправлена. Доступ к тренажёрам откроется после проверки администратором.', accPendingPlan:'Выбранный тариф: {0}', accContact:'Контакт для связи: {0}', checkStatus:'Проверить статус',
+    accActive:'✅ Доступ открыт до {0}', accLeft:'осталось {0} дн.', accForever:'✅ Доступ открыт бессрочно', renew:'Продлить', accExpired:'⌛ Срок доступа закончился {0}. Выберите тариф для продления.', accBlocked:'⛔ Доступ закрыт администратором. Свяжитесь с ним.',
+    accReq:'Заявка «{0}» отправлена — ждите активации.', sendReq:'Отправить заявку', chooseRenew:'Выберите тариф',
+    kidNoAccess:'Доступ к тренажёрам закончился. Попросите {0} продлить кабинет.', noAccess:'Доступ к тренажёрам сейчас закрыт.', needLogin:'Чтобы заниматься, войдите или зарегистрируйтесь.', loadingApp:'Загрузка тренажёра…', appErr:'Не удалось загрузить тренажёр. {0}',
+    e_no_contact:'Укажите телефон или e-mail для связи.', e_no_plan:'Выберите тариф.', e_blocked:'Аккаунт заблокирован администратором.', e_no_access:'Доступ к тренажёрам закрыт.', e_trial_used:'Пробный период уже использован.', e_notify_failed:'Не удалось отправить: {0}', e_forbidden:'Недостаточно прав.', e_bad_date:'Неверная дата.', e_bad_teacher:'Выберите учителя из списка.', e_has_students:'У этого пользователя есть свои ученики — его нельзя перенести в чужой класс.', e_link_invalid:'Ссылка недействительна или заменена новой.', e_link_expired:'Срок действия ссылки истёк. Попросите у учителя новую.',
+    e_network:'Нет связи с сервером. Проверьте интернет и адрес сайта.', e_bad_credentials:'Неверный логин или пароль.', e_login_taken:'Такой логин уже занят.',
+    e_bad_login_format:'Логин: латинские буквы, цифры, точка, дефис, от 3 до 32 символов.', e_short_password:'Пароль должен быть не короче 6 символов.',
+    e_no_name:'Укажите имя.', e_register_closed:'Регистрация на этом сайте закрыта.', e_too_many_attempts:'Слишком много попыток. Подождите 15 минут.',
+    e_auth:'Сессия закончилась, войдите снова.', e_server_error:'Ошибка на сервере. Попробуйте позже.', e_other:'Что-то пошло не так: {0}', e_no_api:'Укажите адрес сайта, где установлен тренажёр.'},
+  kk: {brand:'Жаттықтырғыштар', math:'± Ауызша есеп', mathS:'± Есеп', fast:'⚡ Жылдам есеп және оқу', fastS:'⚡ Жылдам',
+    h1:'Үйде жаттығуға арналған жаттықтырғыштар', p:'Жаттықтырғыштар интернетсіз де жұмыс істейді. Сабақ тарихы серверде сақталып, ата-анаға немесе мұғалімге кез келген құрылғыдан көрінуі үшін жеке кабинетке кіріңіз.',
+    math1:'Ауызша есеп', math2:'Көбейту кестесі, қосу мен азайту, бөлу. Қателермен жұмыс, қиын мысалдарды қайталау, көбейту кестесінің картасы.',
+    fast1:'Жылдам есеп және жылдам оқу', fast2:'Флеш-есеп, бір минуттық есеп, тізбектер, жылдам есептеу тәсілдері. Шульте кестелері, оқу жылдамдығы, жүгірмелі сөздер, сына тәрізді кесте, жарқыл сөздер.',
+    title:'Жаттықтырғыштар: есеп және оқу',
+    cab:'Кабинет', cabTitle:'Жеке кабинет', cabIntro:'Сабақ тарихы серверде сақталып, кез келген құрылғыдан қолжетімді болуы үшін кіріңіз.',
+    guestNote:'Кірмей-ақ жаттықтырғыштар жұмыс істейді — бұл жағдайда нәтижелер тек осы құрылғыда сақталады.',
+    homeGuest:'Қазір сіз кірмей жаттығып жатырсыз: нәтижелер тек осы құрылғыда сақталады.', homeIn:'Сіз {0} ретінде кірдіңіз. Тарих серверде сақталады.', openCab:'Кабинетті ашу',
+    siteAddr:'Жаттықтырғыш орнатылған сайт мекенжайы', siteHint:'Мысалы: https://example.kz/trainer/ — api.php жүктелген орын',
+    tabLogin:'Кіру', tabReg:'Тіркелу', login:'Логин', password:'Құпиясөз', name:'Атыңыз', nameStudent:'Аты-жөні',
+    enter:'Кіру', register:'Тіркелу', iam:'Сіз кімсіз?',
+    role_parent:'Ата-ана', role_teacher:'Мұғалім', role_student:'Оқушы', role_admin:'Әкімші',
+    roleHint_parent:'Балаларыңызды қосып, олардың жетістіктерін көресіз.', roleHint_teacher:'Сыныптар құрып, оқушыларға логин бересіз және сынып нәтижелерін көресіз.', roleHint_student:'Ата-анасыз немесе мұғалімсіз өзіңіз жаттығасыз.',
+    loginHint:'Латын әріптері, цифрлар, нүкте, сызықша; кемінде 3 таңба', passHint:'Кемінде 6 таңба',
+    hello:'Сәлеметсіз бе, {0}!', logout:'Шығу', chpass:'Құпиясөзді өзгерту', oldPass:'Ескі құпиясөз', newPass:'Жаңа құпиясөз', save:'Сақтау', cancel:'Болдырмау', close:'Жабу',
+    passChanged:'Құпиясөз өзгертілді.',
+    kids:'Балалар', klass:'Сыныптар мен оқушылар', addKid:'Бала қосу', addStudent:'Оқушы қосу', grp:'Сынып', grpPh:'мысалы, 3А', noGrp:'Сыныпсыз',
+    add:'Қосу', noKids:'Әзірге ешкім жоқ. Бала қосыңыз — ол жаттықтырғыштардағы «Кім жаттығады» тізімінде пайда болады.',
+    noLogin:'логин жоқ', hist:'📊 Тарих', giveLogin:'🔑 Логин беру', resetPass:'🔑 Жаңа құпиясөз', edit:'✏️', del:'🗑', delSure:'Тарихымен бірге жою керек пе?',
+    lastAct:'соңғы сабақ: {0}', never:'әлі жаттықпаған', week:'7 күнде: {0}',
+    giveAll:'🔑 Логині жоқтардың бәріне логин беру', loginsTitle:'Кіруге арналған логиндер', loginsNote:'Құпиясөз тек қазір көрсетіледі. Басып шығарыңыз немесе көшіріп алыңыз. Оқушы «Кабинет» → «Кіру» арқылы кіреді.',
+    print:'🖨 Басып шығару', site:'Сайт',
+    syncOk:'Бәрі серверде сақталды · {0}', syncWait:'Жіберуді күтуде: {0}', syncOff:'Сервермен байланыс жоқ. Нәтижелер осында сақталып, кейін жіберіледі.', syncNow:'Синхрондау',
+    back:'← Артқа', all:'Барлығы', total:'барлық сабақ', in7:'7 күнде', streak:'күн қатарынан', acc:'«Ауызша есептегі» дәлдік', activity:'14 күндегі белсенділік',
+    when:'Қашан', trainer:'Жаттықтырғыш', result:'Нәтиже', noResults:'Әзірге сабақ жоқ.', csv:'⬇ Кестені жүктеу (CSV)',
+    grade:'баға', today:'бүгін', daysAgo:'{0} күн бұрын',
+    importTitle:'Осы құрылғыдағы нәтижелерді көшіру', importText:'Бұл құрылғыда кірмей жасалған сабақтар бар. Оларды оқушыға қосуға болады — тарих пен рекордтар серверге түседі.',
+    from:'Қайдан', to:'Кімге', doImport:'Көшіру', imported:'Дайын, нәтижелер көшірілді.', hide:'Қажет емес',
+    needKid:'Алдымен кабинетте бала қосыңыз — сонда жаттықтырғыш сабақтардың кімдікі екенін біледі.',
+    logoutWarn:'{0} нәтиже серверге әлі жіберілмеді (байланыс жоқ). Қазір шықсаңыз, олар жоғалады.', logoutAnyway:'Бәрібір шығу',
+    myHist:'Менің тарихым',
+    contact:'Телефон, WhatsApp, Telegram немесе e-mail', contactHint:'Төлем және белсендіру бойынша байланыс үшін. E-mail көрсетсеңіз — белсендіру туралы хат келеді.', plan:'Тариф', days:'{0} күн', forever:'мерзімсіз', noCheck:'бірден, тексерусіз', loadingPlans:'Тарифтер жүктелуде…', noPlans:'Қолжетімді тариф жоқ — әкімшіге хабарласыңыз.',
+    accPending:'⏳ Өтінім жіберілді. Жаттықтырғыштарға қолжетімділік әкімші тексергеннен кейін ашылады.', accPendingPlan:'Таңдалған тариф: {0}', accContact:'Байланыс: {0}', checkStatus:'Мәртебені тексеру',
+    accActive:'✅ Қолжетімділік {0} дейін ашық', accLeft:'{0} күн қалды', accForever:'✅ Қолжетімділік мерзімсіз ашық', renew:'Ұзарту', accExpired:'⌛ Қолжетімділік мерзімі {0} аяқталды. Ұзарту үшін тариф таңдаңыз.', accBlocked:'⛔ Қолжетімділікті әкімші жапты. Оған хабарласыңыз.',
+    accReq:'«{0}» өтінімі жіберілді — белсендіруді күтіңіз.', sendReq:'Өтінім жіберу', chooseRenew:'Тариф таңдаңыз',
+    kidNoAccess:'Жаттықтырғыштарға қолжетімділік аяқталды. {0} кабинетті ұзартуын сұраңыз.', noAccess:'Жаттықтырғыштарға қолжетімділік қазір жабық.', needLogin:'Жаттығу үшін кіріңіз немесе тіркеліңіз.', loadingApp:'Жаттықтырғыш жүктелуде…', appErr:'Жаттықтырғышты жүктеу мүмкін болмады. {0}',
+    e_no_contact:'Байланыс үшін телефон немесе e-mail көрсетіңіз.', e_no_plan:'Тариф таңдаңыз.', e_blocked:'Аккаунтты әкімші бұғаттаған.', e_no_access:'Жаттықтырғыштарға қолжетімділік жабық.', e_trial_used:'Сынақ кезеңі бұрын пайдаланылған.', e_notify_failed:'Жіберу мүмкін болмады: {0}', e_forbidden:'Құқық жеткіліксіз.', e_bad_date:'Күні дұрыс емес.', e_bad_teacher:'Тізімнен мұғалімді таңдаңыз.', e_has_students:'Бұл пайдаланушының өз оқушылары бар.', e_link_invalid:'Сілтеме жарамсыз немесе жаңасымен ауыстырылған.', e_link_expired:'Сілтеменің мерзімі аяқталды. Мұғалімнен жаңасын сұраңыз.',
+    e_network:'Сервермен байланыс жоқ. Интернетті және сайт мекенжайын тексеріңіз.', e_bad_credentials:'Логин немесе құпиясөз қате.', e_login_taken:'Бұл логин бос емес.',
+    e_bad_login_format:'Логин: латын әріптері, цифрлар, нүкте, сызықша, 3-тен 32 таңбаға дейін.', e_short_password:'Құпиясөз кемінде 6 таңба болуы керек.',
+    e_no_name:'Атын көрсетіңіз.', e_register_closed:'Бұл сайтта тіркелу жабық.', e_too_many_attempts:'Әрекет тым көп. 15 минут күтіңіз.',
+    e_auth:'Сессия аяқталды, қайта кіріңіз.', e_server_error:'Сервер қатесі. Кейінірек көріңіз.', e_other:'Бірдеңе дұрыс болмады: {0}', e_no_api:'Жаттықтырғыш орнатылған сайт мекенжайын көрсетіңіз.'}
+};
+const ls = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v === null ? d : v; }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem(k, v); }catch(e){} },
+  del(k){ try{ localStorage.removeItem(k); }catch(e){} },
+  json(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
+  setj(k, v){ ls.set(k, JSON.stringify(v)); },
+  keys(){ try{ return Object.keys(localStorage); }catch(e){ return []; } }
+};
+let lang = ls.get('hub.lang', (navigator.language||'').toLowerCase().startsWith('kk') ? 'kk' : 'ru');
+const t = (k, ...a) => String((TXT[lang][k] ?? TXT.ru[k] ?? k)).replace(/\{(\d)\}/g, (_, i) => a[i]);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const $ = id => document.getElementById(id);
+const unpack = id => document.getElementById(id).textContent.replace(/<\\\/script/g, '<'+'/script');
+let where = ls.get('hub.last', 'home');
+
+/* ================= сервер ================= */
+let auth = ls.json('hub.auth', null);   // {api, token, user, students}
+const isWeb = /^https?:$/.test(location.protocol);
+function apiUrl(){
+  let u = (auth && auth.api) || ls.get('hub.api', '') || (isWeb ? new URL('api.php', location.href).href : '');
+  return u;
+}
+function normApi(u){
+  u = u.trim(); if(!u) return '';
+  if(!/^https?:\/\//i.test(u)) u = 'https://' + u;
+  if(!/\.php(\?|$)/i.test(u)) u = u.replace(/\/?$/, '/') + 'api.php';
+  return u;
+}
+async function api(a, body, url){
+  url = url || apiUrl();
+  if(!url) throw {code:'no_api'};
+  let r;
+  try{
+    r = await fetch(url + (url.includes('?') ? '&' : '?') + 'a=' + a, {method:'POST', headers:{'Content-Type':'text/plain;charset=UTF-8'},
+      body: JSON.stringify(Object.assign({}, body || {}, auth && auth.token ? {token: auth.token} : {}))});
+  }catch(e){ throw {code:'network'}; }
+  let j; try{ j = await r.json(); }catch(e){ throw {code:'server_error'}; }
+  if(!j.ok){
+    if(j.error === 'auth' && auth){ dropSession(true); }
+    if(j.error === 'no_access' && auth){ refreshMe(); }
+    throw {code: j.error || 'server_error', detail: j.detail};
+  }
+  return j;
+}
+const errText = e => { const k = 'e_' + (e && e.code || 'other'); return TXT.ru[k] ? t(k, e && e.detail || '') : t('e_other', e && e.code); };
+
+/* ================= профили в тренажёрах ================= */
+const sid2pid = id => 's' + id;
+function applyManaged(){
+  if(auth){
+    if(ls.get('hub.guest', null) === null) ls.setj('hub.guest', {profiles: ls.json('mmt.profiles', []), cur: ls.json('mmt.cur', null)});
+    const profs = (auth.students || []).map(s => ({id: sid2pid(s.id), name: s.name}));
+    ls.setj('mmt.profiles', profs);
+    const cur = ls.json('mmt.cur', null);
+    if(profs.length && !profs.find(p => p.id === cur)) ls.setj('mmt.cur', profs[0].id);
+    ls.set('hub.managed', '1');
+  } else {
+    const g = ls.json('hub.guest', null);
+    if(g){ ls.setj('mmt.profiles', g.profiles || []); if(g.cur) ls.setj('mmt.cur', g.cur); ls.del('hub.guest'); }
+    ls.del('hub.managed');
+  }
+}
+function saveAuth(){ if(auth) ls.setj('hub.auth', auth); else ls.del('hub.auth'); }
+
+/* ================= синхронизация ================= */
+const APPS = {math: 'mmt.data.', fast: 'fr.data.'};
+const HMAX = {math: 100, fast: 150};
+const hash = s => { let h = 5381; for(let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return String(h); };
+const stateOf = o => { const c = Object.assign({}, o); delete c.history; return c; };
+const metaKey = (app, sid) => 'hub.sync.' + app + '.' + sid;
+let syncState = {status: 'idle', at: 0, busy: false};
+
+function localInfo(app, sid){
+  const key = APPS[app] + sid2pid(sid);
+  const local = ls.json(key, null);
+  const meta = ls.json(metaKey(app, sid), {});
+  let stateStr = null, dirty = !!meta.dirty;
+  if(local){
+    stateStr = JSON.stringify(stateOf(local));
+    if(hash(stateStr) !== meta.hash) dirty = true;
+  }
+  const unsent = (local && local.history || []).filter(e => e && e.date > (meta.lastSent || 0));
+  return {key, local, meta, stateStr, dirty, unsent};
+}
+function pendingCount(){
+  if(!auth) return 0;
+  let n = 0;
+  for(const s of auth.students || []) for(const app in APPS){ const i = localInfo(app, s.id); n += i.unsent.length + (i.dirty ? 1 : 0); }
+  return n;
+}
+async function syncOne(app, sid, force){
+  const i = localInfo(app, sid);
+  if(!force && !i.dirty && !i.unsent.length) return false;
+  const meta = i.meta;
+  if(i.dirty && i.stateStr){ meta.hash = hash(i.stateStr); meta.updated = Date.now(); }
+  const res = await api('sync', {student_id: sid, app, state: i.dirty ? i.stateStr : null, state_updated: meta.updated || 0,
+    results: i.unsent.map(e => ({uid: String(e.date), data: e}))});
+  meta.dirty = false;
+  if(i.unsent.length) meta.lastSent = Math.max(meta.lastSent || 0, ...i.unsent.map(e => e.date));
+  // слияние с тем, что пришло с сервера (читаем свежую версию — тренажёр мог сохранить что-то за это время)
+  let fresh = ls.json(i.key, null), changed = false;
+  if(res.state){
+    try{ const srv = JSON.parse(res.state); fresh = Object.assign({}, srv, {history: (fresh && fresh.history) || []}); meta.updated = res.state_updated; changed = true; }catch(e){}
+  }
+  const hist = (fresh && fresh.history) || [];
+  const have = new Set(hist.map(e => e.date));
+  const add = (res.results || []).filter(e => e && e.date && !have.has(e.date));
+  if(add.length){ fresh = fresh || {}; fresh.history = hist.concat(add).sort((a, b) => b.date - a.date).slice(0, HMAX[app]); changed = true; }
+  if(changed && fresh){
+    ls.setj(i.key, fresh);
+    meta.hash = hash(JSON.stringify(stateOf(fresh)));
+  }
+  ls.setj(metaKey(app, sid), meta);
+  return changed;
+}
+async function syncAll(force){
+  if(!auth || syncState.busy) return;
+  syncState.busy = true;
+  let changed = false;
+  try{
+    for(const s of auth.students || []) for(const app in APPS) if(await syncOne(app, s.id, force)) changed = true;
+    syncState.status = pendingCount() ? 'wait' : 'ok'; syncState.at = Date.now();
+  }catch(e){
+    syncState.status = e.code === 'network' ? 'off' : 'err';
+  }
+  syncState.busy = false;
+  if(changed) refreshFrames();
+  renderSyncUI();
+}
+function refreshFrames(){
+  // обновить открытый тренажёр, только если он на главном экране (не посреди теста)
+  try{ const w = $('f_math').contentWindow; if($('f_math').classList.contains('on') && w.document.getElementById('scrStart').classList.contains('on')){ w.loadProfile(); w.renderStart(); } }catch(e){}
+  try{ const w = $('f_fast').contentWindow; if($('f_fast').classList.contains('on') && w.document.getElementById('scrHome').classList.contains('on')){ w.loadData(); w.goHome(); } }catch(e){}
+}
+function syncLineHTML(){
+  if(!auth) return '';
+  const n = pendingCount();
+  let cls = 'ok', txt;
+  if(syncState.status === 'off' || syncState.status === 'err'){ cls = 'err'; txt = t('syncOff') + (n ? ' ' + t('syncWait', n) : ''); }
+  else if(n){ cls = 'wait'; txt = t('syncWait', n); }
+  else txt = t('syncOk', syncState.at ? new Date(syncState.at).toLocaleTimeString(lang === 'kk' ? 'kk-KZ' : 'ru-RU', {hour:'2-digit', minute:'2-digit'}) : '—');
+  return '<div class="sync"><i class="'+cls+'"></i><span>'+esc(txt)+'</span>'+(cls !== 'ok' ? ' <button class="btn2" id="syncNow">'+t('syncNow')+'</button>' : '')+'</div>';
+}
+function renderSyncUI(){
+  const d = $('navDot');
+  if(!auth){ d.className = 'dot'; }
+  else { const n = pendingCount(); d.className = 'dot ' + ((syncState.status === 'off' || syncState.status === 'err') ? 'err' : n ? 'wait' : 'ok'); }
+  const box = document.querySelector('#cab .syncbox'); if(box) box.innerHTML = syncLineHTML();
+  renderHomeCab();
+}
+document.addEventListener('click', e => { if(e.target.id === 'syncNow') syncAll(true); });
+setInterval(() => syncAll(false), 20000);
+setInterval(() => syncAll(true), 180000);
+window.addEventListener('online', () => syncAll(true));
+window.addEventListener('focus', () => syncAll(false));
+
+/* ================= навигация ================= */
+function applyLang(){
+  document.documentElement.lang = lang;
+  document.title = t('title');
+  document.querySelectorAll('[data-t]').forEach(el => el.textContent = t(el.dataset.t));
+  document.querySelectorAll('[data-lang]').forEach(b => b.classList.toggle('on', b.dataset.lang === lang));
+  $('cabLabel').textContent = auth ? auth.user.name : t('cab');
+  renderHomeCab();
+}
+function renderHomeCab(){
+  $('homeCab').innerHTML = '<span>' + esc(auth ? t('homeIn', auth.user.name) : t('homeGuest')) + '</span><button class="btn2" data-go="cab">👤 ' + t('openCab') + '</button>';
+  $('cabLabel').textContent = auth ? auth.user.name : t('cab');
+}
+let hubCfg = ls.json('hub.cfg', null);   // настройки сайта: гостевой режим, регистрация, версия тренажёров
+function hasAccess(){
+  if(auth){ const a = auth.access || {}; return !!a.active && (!a.until || a.until > Date.now()) && (!auth.expires || auth.expires > Date.now()); }
+  return document.getElementById('src_math_ru') ? true : !(hubCfg && hubCfg.guest_mode === false);
+}
+async function getAppSrc(k){
+  if(document.getElementById('src_' + k)) return unpack('src_' + k);
+  const cache = ls.json('hub.app.' + k, null), ver = hubCfg && hubCfg.app_ver;
+  if(cache && cache.src && (!ver || cache.ver === ver)) return cache.src;
+  try{
+    const j = await api('app', {name: k});
+    try{ ls.setj('hub.app.' + k, {ver: j.ver, src: j.src}); }catch(e){}
+    return j.src;
+  }catch(e){ if(cache && cache.src) return cache.src; throw e; }
+}
+function go(w){
+  if((w === 'math' || w === 'fast') && !hasAccess()){
+    w = 'cab';
+    cabView = {v:'main', notice: !auth ? t('needLogin') : (auth.access && !auth.access.own && auth.access.owner_name ? t('kidNoAccess', auth.access.owner_name) : t('noAccess'))};
+    if(!auth) authTab = 'login';
+  }
+  if((w === 'math' || w === 'fast') && auth && !(auth.students || []).length){ w = 'cab'; cabView = {v:'main', notice: t('needKid')}; }
+  if(w === 'cab' && !cabView.notice) cabView = {v:'main'};
+  where = w;
+  document.querySelectorAll('.tabs [data-go], .cabbtn').forEach(b => b.classList.toggle('on', b.dataset.go === w));
+  $('home').classList.toggle('on', w === 'home');
+  $('cab').classList.toggle('on', w === 'cab');
+  if(w === 'cab') renderCab();
+  ['math','fast'].forEach(k => {
+    const f = $('f_'+k);
+    if(k === w){
+      const name = k + '_' + lang;
+      f.classList.add('on');
+      f.srcdoc = '<body style="background:#16213a;color:#c9d1ea;font-family:system-ui,sans-serif;display:grid;place-items:center;height:90vh">' + esc(t('loadingApp')) + '</body>';
+      getAppSrc(name).then(src => {
+        if(where !== k) return;
+        f.onload = () => { try{ f.contentWindow.focus(); }catch(e){} };
+        f.srcdoc = src;
+      }).catch(err => {
+        if(where !== k) return;
+        f.srcdoc = '<body style="background:#16213a;color:#ffb4ab;font-family:system-ui,sans-serif;display:grid;place-items:center;height:90vh;text-align:center;padding:20px">' + esc(t('appErr', errText(err))) + '</body>';
+      });
+    } else if(f.classList.contains('on') || f.hasAttribute('srcdoc')){ f.classList.remove('on'); f.removeAttribute('srcdoc'); }
+  });
+  ls.set('hub.last', w === 'cab' ? 'home' : w);
+  syncAll(false);
+}
+function setLang(l){ if(l === lang) return; lang = l; ls.set('hub.lang', l); applyLang(); go(where); }
+document.addEventListener('click', e => {
+  const g = e.target.closest('[data-go]'); if(g){ go(g.dataset.go); return; }
+  const l = e.target.closest('[data-lang]'); if(l) setLang(l.dataset.lang);
+});
+
+/* ================= кабинет ================= */
+let cabView = {v: 'main'};
+let regRole = 'parent', authTab = 'login', overview = {};
+const roleName = r => t('role_' + r);
+const isAdult = () => auth && ['parent','teacher','admin'].includes(auth.user.role);
+const isAdmin = () => auth && auth.user.role === 'admin';
+
+function renderCab(){
+  const box = $('cabInner');
+  if(!auth){ box.innerHTML = loginHTML(); bindLogin(); return; }
+  if(cabView.v === 'hist'){ renderHistory(cabView.sid); return; }
+  box.innerHTML = dashHTML(); bindDash();
+  cabView.notice = '';   // уведомление показываем один раз
+  if(isAdult() && !isAdmin()) loadOverview();
+}
+
+/* ---- вход / регистрация ---- */
+function loginHTML(){
+  const roles = ['parent','teacher','student'];
+  const note = cabView.notice; cabView.notice = '';
+  return (note ? '<div class="card" style="max-width:520px;margin:0 auto 16px;background:#fff6e2"><b>'+esc(note)+'</b></div>' : '')+
+    '<div class="card" style="max-width:520px;margin:0 auto">'+
+    '<h2>'+t('cabTitle')+'</h2><p class="muted">'+t('cabIntro')+'</p>'+
+    (!isWeb ? '<div class="f"><label>'+t('siteAddr')+'</label><input id="apiIn" inputmode="url" autocomplete="url" placeholder="https://example.kz/trainer/" value="'+esc(ls.get('hub.api','').replace(/api\.php$/,''))+'"><div class="muted" style="font-size:12.5px;margin-top:4px">'+t('siteHint')+'</div></div>' : '')+
+    '<div class="seg"><button data-tab="login" class="'+(authTab==='login'?'on':'')+'">'+t('tabLogin')+'</button><button data-tab="reg" class="'+(authTab==='reg'?'on':'')+'">'+t('tabReg')+'</button></div>'+
+    (authTab === 'login' ?
+      '<form id="fLogin"><div class="f"><label>'+t('login')+'</label><input id="lLogin" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false"></div>'+
+      '<div class="f"><label>'+t('password')+'</label><input id="lPass" type="password" autocomplete="current-password"></div>'+
+      '<div class="msg" id="aMsg"></div><button class="btn" style="width:100%">'+t('enter')+'</button></form>'
+    :
+      '<form id="fReg"><div class="f"><label>'+t('iam')+'</label><div class="seg" style="margin:0">'+roles.map(r => '<button type="button" data-role="'+r+'" class="'+(regRole===r?'on':'')+'">'+roleName(r)+'</button>').join('')+'</div>'+
+      '<div class="muted" style="margin-top:6px">'+t('roleHint_'+regRole)+'</div></div>'+
+      '<div class="f"><label>'+(regRole==='student'?t('nameStudent'):t('name'))+'</label><input id="rName" autocomplete="name"></div>'+
+      '<div class="f"><label>'+t('login')+'</label><input id="rLogin" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false"><div class="muted" style="font-size:12.5px;margin-top:4px">'+t('loginHint')+'</div></div>'+
+      '<div class="f"><label>'+t('password')+'</label><input id="rPass" type="password" autocomplete="new-password"><div class="muted" style="font-size:12.5px;margin-top:4px">'+t('passHint')+'</div></div>'+
+      '<div class="f"><label>'+t('contact')+'</label><input id="rContact" autocomplete="email"><div class="muted" style="font-size:12.5px;margin-top:4px">'+t('contactHint')+'</div></div>'+
+      '<div class="f"><label>'+t('plan')+'</label><div id="rPlans">'+plansHTML(regPlans[regRole], 'regPlan')+'</div></div>'+
+      '<div class="msg" id="aMsg"></div><button class="btn" style="width:100%">'+t('register')+'</button></form>')+
+    '<p class="muted" style="margin:16px 0 0">'+t('guestNote')+'</p></div>';
+}
+function bindLogin(){
+  document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { authTab = b.dataset.tab; renderCab(); });
+  document.querySelectorAll('[data-role]').forEach(b => b.onclick = () => { regRole = b.dataset.role; const keep = {n: $('rName').value, l: $('rLogin').value, c: $('rContact').value}; renderCab(); $('rName').value = keep.n; $('rLogin').value = keep.l; $('rContact').value = keep.c; });
+  bindPlanPick();
+  if(authTab === 'reg' && regPlans[regRole] === undefined) loadRegPlans();
+  const getApi = () => {
+    if(isWeb) return apiUrl();
+    const u = normApi($('apiIn').value); if(u) ls.set('hub.api', u); return u;
+  };
+  const done = (j, url) => {
+    auth = {api: url, token: j.token, user: j.user, students: j.students, access: j.access};
+    saveAuth(); applyManaged(); applyLang(); cabView = {v:'main'};
+    syncAll(true).then(() => { if(where === 'cab') renderCab(); });
+    renderCab();
+  };
+  const msg = (s, ok) => { $('aMsg').className = 'msg ' + (ok ? 'ok' : 'err'); $('aMsg').textContent = s; };
+  if($('fLogin')) $('fLogin').onsubmit = async e => {
+    e.preventDefault(); const url = getApi(); if(!url) return msg(t('e_no_api'));
+    const btn = e.target.querySelector('.btn'); btn.disabled = true;
+    try{ done(await api('login', {login: $('lLogin').value.trim(), password: $('lPass').value}, url), url); }
+    catch(err){ msg(errText(err)); btn.disabled = false; }
+  };
+  if($('fReg')) $('fReg').onsubmit = async e => {
+    e.preventDefault(); const url = getApi(); if(!url) return msg(t('e_no_api'));
+    const btn = e.target.querySelector('.btn'); btn.disabled = true;
+    try{ done(await api('register', {role: regRole, name: $('rName').value.trim(), login: $('rLogin').value.trim().toLowerCase(), password: $('rPass').value,
+      contact: $('rContact').value.trim(), plan_id: pickedPlan.regPlan || 0}, url), url); }
+    catch(err){ msg(errText(err)); btn.disabled = false; }
+  };
+}
+
+/* ---- главная кабинета ---- */
+function fmtDate(ts, withTime){
+  if(!ts) return '';
+  const d = new Date(ts), now = new Date();
+  const days = Math.floor((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
+  const tm = d.toLocaleTimeString(lang === 'kk' ? 'kk-KZ' : 'ru-RU', {hour:'2-digit', minute:'2-digit'});
+  if(!withTime) return days === 0 ? t('today') : t('daysAgo', days);
+  const z = n => String(n).padStart(2, '0');
+  return z(d.getDate()) + '.' + z(d.getMonth()+1) + '.' + String(d.getFullYear()).slice(2) + ' ' + z(d.getHours()) + ':' + z(d.getMinutes());
+}
+function guestImportHTML(){
+  if(!isAdult() && !(auth && auth.user.role === 'student')) return '';
+  if(ls.get('hub.importHidden', '') === '1') return '';
+  const g = ls.json('hub.guest', null); if(!g || !g.profiles || !g.profiles.length) return '';
+  const done = ls.json('hub.imported', []);
+  const withData = g.profiles.filter(p => !done.includes(p.id) && ['mmt.data.','fr.data.'].some(k => ((ls.json(k + p.id, {}) || {}).history || []).length));
+  if(!withData.length || !(auth.students || []).length) return '';
+  return '<div class="card"><h3>'+t('importTitle')+'</h3><p class="muted">'+t('importText')+'</p>'+
+    '<div class="row"><div class="f" style="flex:1;min-width:140px"><label>'+t('from')+'</label><select id="impFrom">'+withData.map(p => '<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join('')+'</select></div>'+
+    '<div class="f" style="flex:1;min-width:140px"><label>'+t('to')+'</label><select id="impTo">'+auth.students.map(s => '<option value="'+s.id+'">'+esc(s.name)+'</option>').join('')+'</select></div></div>'+
+    '<div class="row"><button class="btn" id="impGo">'+t('doImport')+'</button><button class="btn2" id="impHide">'+t('hide')+'</button></div><div class="msg" id="impMsg"></div></div>';
+}
+function doImport(pid, sid){
+  for(const app in APPS){
+    const src = ls.json(APPS[app] + pid, null); if(!src) continue;
+    const key = APPS[app] + sid2pid(sid), dst = ls.json(key, null);
+    let merged;
+    if(!dst) merged = src;
+    else {
+      merged = Object.assign({}, src, dst);
+      const have = new Set((dst.history || []).map(e => e.date));
+      merged.history = (dst.history || []).concat((src.history || []).filter(e => !have.has(e.date))).sort((a,b) => b.date - a.date).slice(0, HMAX[app]);
+      if(src.facts || dst.facts) merged.facts = Object.assign({}, src.facts || {}, dst.facts || {});
+      if(src.best || dst.best) merged.best = Object.assign({}, src.best || {}, dst.best || {});
+    }
+    ls.setj(key, merged);
+    const m = ls.json(metaKey(app, sid), {}); m.dirty = true; ls.setj(metaKey(app, sid), m);
+  }
+  const done = ls.json('hub.imported', []); done.push(pid); ls.setj('hub.imported', done);
+}
+function dashHTML(){
+  const u = auth.user, adult = isAdult();
+  let h = '<div class="spread" style="margin-bottom:6px"><div><h1 style="margin:0">'+esc(t('hello', u.name))+'</h1>'+
+    '<div style="color:#c9d1ea;font-size:14px;margin:4px 0 12px">'+roleName(u.role)+' · '+t('login')+': <b>'+esc(u.login)+'</b></div></div>'+
+    '<div class="row"><button class="btn2" id="chPass">'+t('chpass')+'</button><button class="btn2" id="logoutBtn">'+t('logout')+'</button></div></div>'+
+    '<div class="syncbox">'+syncLineHTML()+'</div>';
+  if(cabView.notice) h += '<div class="card" style="background:#fff6e2"><b>'+esc(cabView.notice)+'</b></div>';
+  h += '<div id="extra"></div>';
+  h += accessCardHTML();
+  h += guestImportHTML();
+  if(isAdmin()){
+    h += '<div id="adminBox"></div>';
+  } else if(adult){
+    h += kidsCardHTML();
+  } else {
+    h += '<div id="myHist"></div>';
+  }
+  return h;
+}
+function kidsCardHTML(){
+    const u = auth.user, teacher = u.role === 'teacher' || u.role === 'admin';
+    let h = '';
+    const grps = [...new Set(auth.students.map(s => s.grp).filter(Boolean))];
+    h += '<div class="card"><h2>'+(teacher ? t('klass') : t('kids'))+'</h2>'+
+      '<form id="fAdd" class="row" style="align-items:flex-end;margin:12px 0 4px"><div class="f" style="flex:2;min-width:180px;margin:0"><label>'+(teacher?t('addStudent'):t('addKid'))+'</label><input id="aName" placeholder="'+t('nameStudent')+'"></div>'+
+      (teacher ? '<div class="f" style="flex:1;min-width:110px;margin:0"><label>'+t('grp')+'</label><input id="aGrp" list="grpList" placeholder="'+t('grpPh')+'" value="'+esc(ls.get('hub.lastGrp',''))+'"><datalist id="grpList">'+grps.map(g => '<option value="'+esc(g)+'">').join('')+'</datalist></div>' : '')+
+      '<button class="btn">'+t('add')+'</button></form><div class="msg" id="addMsg"></div>';
+    if(!auth.students.length) h += '<p class="muted">'+t('noKids')+'</p>';
+    const groups = {};
+    auth.students.forEach(s => { const g = teacher ? (s.grp || '') : ''; (groups[g] = groups[g] || []).push(s); });
+    Object.keys(groups).sort((a,b) => (a===''?1:0)-(b===''?1:0) || a.localeCompare(b, 'ru', {numeric:true})).forEach(g => {
+      if(teacher) h += '<div class="grp"><span>'+esc(g || t('noGrp'))+' · '+groups[g].length+'</span>'+
+        '<span>'+(groups[g].some(s => !s.login) ? '<button class="btn2" data-giveall="'+esc(g)+'">'+t('giveAll')+'</button> ' : '')+'<button class="btn2" data-linkgrp="'+esc(g)+'">🔗 Доступ на день / ссылки</button></span></div>';
+      groups[g].forEach(s => h += studentRow(s, teacher));
+    });
+    h += '</div>';
+    return h;
+}
+function studentRow(s, teacher){
+  if(cabView.edit === s.id){
+    return '<div class="st"><div class="f" style="flex:2;min-width:160px;margin:0"><input id="eName" value="'+esc(s.name)+'"></div>'+
+      (teacher ? '<div class="f" style="flex:1;min-width:90px;margin:0"><input id="eGrp" value="'+esc(s.grp)+'" placeholder="'+t('grp')+'"></div>' : '')+
+      '<div class="acts"><button class="btn2" data-esave="'+s.id+'">'+t('save')+'</button><button class="btn2" data-ecancel="1">'+t('cancel')+'</button></div></div>';
+  }
+  const ov = overview[s.id];
+  const sub = ov ? (ov.last ? t('lastAct', fmtDate(ov.last)) + ' · ' + t('week', ov.week) : t('never')) : '';
+  return '<div class="st"><div class="nm"><b>'+esc(s.name)+'</b>'+(s.login ? '<span class="badge">'+esc(s.login)+'</span>' : '<span class="badge no">'+t('noLogin')+'</span>')+(s.until ? '<span class="badge no">до '+fmtDay(s.until)+'</span>' : '')+
+    '<small>'+esc(sub)+'</small></div><div class="acts">'+
+    '<button class="btn2" data-hist="'+s.id+'">'+t('hist')+'</button>'+
+    '<button class="btn2" data-login="'+s.id+'">'+(s.login ? t('resetPass') : t('giveLogin'))+'</button>'+
+    (teacher ? '<button class="btn2" data-link="'+s.id+'" title="Ссылка для входа без пароля">🔗 Ссылка</button>' : '')+
+    '<button class="btn2" data-edit="'+s.id+'" title="✏️">'+t('edit')+'</button>'+
+    '<button class="btn2 danger" data-del="'+s.id+'">'+(cabView.delArm === s.id ? t('delSure') : t('del'))+'</button></div></div>';
+}
+async function refreshMe(){ try{ const j = await api('me', {}); auth.user = j.user; auth.students = j.students; auth.access = j.access; auth.plans = j.plans; saveAuth(); applyManaged(); }catch(e){} }
+async function loadOverview(){ try{ const j = await api('overview', {}); overview = j.overview || {}; if(where === 'cab' && cabView.v === 'main' && !cabView.edit && !isAdmin()) { $('cabInner').innerHTML = dashHTML(); bindDash(); } }catch(e){} }
+function bindDash(){
+  const box = $('cabInner');
+  $('logoutBtn').onclick = () => tryLogout(false);
+  $('chPass').onclick = showPassForm;
+  if($('impGo')) $('impGo').onclick = () => { doImport($('impFrom').value, +$('impTo').value); $('impMsg').className = 'msg ok'; $('impMsg').textContent = t('imported'); syncAll(true).then(() => renderCab()); };
+  if($('impHide')) $('impHide').onclick = () => { ls.set('hub.importHidden', '1'); renderCab(); };
+  bindFAdd();
+
+  box.onclick = async e => {
+    const b = e.target.closest('button'); if(!b) return;
+    const d = b.dataset;
+    try{
+      if(d.hist){ cabView = {v:'hist', sid: +d.hist}; renderCab(); }
+      else if(d.edit){ cabView = {v:'main', edit: +d.edit}; renderCab(); }
+      else if(d.ecancel){ cabView = {v:'main'}; renderCab(); }
+      else if(d.esave){
+        const j = await api('student_save', {id: +d.esave, name: $('eName').value.trim(), grp: $('eGrp') ? $('eGrp').value.trim() : ''});
+        auth.students = j.students; saveAuth(); applyManaged(); cabView = {v:'main'}; renderCab();
+      }
+      else if(d.del){
+        const id = +d.del;
+        if(cabView.delArm !== id){ cabView.delArm = id; renderCab(); return; }
+        const j = await api('student_delete', {id}); auth.students = j.students; saveAuth();
+        for(const app in APPS){ ls.del(APPS[app] + sid2pid(id)); ls.del(metaKey(app, id)); }
+        applyManaged(); cabView = {v:'main'}; renderCab();
+      }
+      else if(d.login){
+        const j = await api('student_login', {id: +d.login}); auth.students = j.students; saveAuth(); renderCab(); showLogins(j.logins);
+      }
+      else if(d.link){ showLinkForm([+d.link]); }
+      else if(d.linkgrp !== undefined){ showLinkForm(auth.students.filter(s => (s.grp || '') === d.linkgrp && !s.self).map(s => s.id)); }
+      else if(d.giveall !== undefined){
+        const ids = auth.students.filter(s => (s.grp || '') === d.giveall && !s.login).map(s => s.id);
+        if(!ids.length) return;
+        const j = await api('student_login', {ids}); auth.students = j.students; saveAuth(); renderCab(); showLogins(j.logins);
+      }
+    }catch(err){ alertCard(errText(err)); }
+  };
+  bindAccessCard();
+  if(isAdmin()) renderAdmin();
+  else if(!isAdult()) renderHistory(auth.students[0] && auth.students[0].id, $('myHist'));
+}
+function bindFAdd(){
+  if($('fAdd')) $('fAdd').onsubmit = async e => {
+    e.preventDefault();
+    const name = $('aName').value.trim(); const grp = $('aGrp') ? $('aGrp').value.trim() : '';
+    if(!name){ $('addMsg').className = 'msg err'; $('addMsg').textContent = t('e_no_name'); return; }
+    if($('aGrp')) ls.set('hub.lastGrp', grp);
+    try{ const j = await api('student_save', {name, grp}); auth.students = j.students; saveAuth(); applyManaged(); cabView = {v:'main'}; if(isAdmin()){ adm.tab = 'kids'; } renderCab(); setTimeout(() => $('aName') && $('aName').focus(), 0); }
+    catch(err){ $('addMsg').className = 'msg err'; $('addMsg').textContent = errText(err); }
+  };
+}
+function alertCard(text){ $('extra') ? ($('extra').innerHTML = '<div class="card" style="background:#fde3e1"><b>'+esc(text)+'</b></div>') : null; }
+function showLogins(list){
+  const site = isWeb ? location.href.replace(/[#?].*$/, '').replace(/index\.html$/, '') : apiUrl().replace(/api\.php$/, '');
+  const rows = list.map(l => '<tr><td>'+esc(l.name)+(l.grp ? ' <span class="muted">('+esc(l.grp)+')</span>' : '')+'</td><td class="pw">'+esc(l.login)+'</td><td class="pw">'+esc(l.password)+'</td></tr>').join('');
+  $('overlay').innerHTML = '<div class="overlay"><div class="card"><h2>'+t('loginsTitle')+'</h2><p class="muted">'+t('loginsNote')+'</p>'+
+    '<p class="muted">'+t('site')+': <b>'+esc(site)+'</b></p>'+
+    '<table class="t"><tr><th>'+t('nameStudent')+'</th><th>'+t('login')+'</th><th>'+t('password')+'</th></tr>'+rows+'</table>'+
+    '<div class="row" style="margin-top:16px"><button class="btn" id="prBtn">'+t('print')+'</button><button class="btn2" id="ovClose">'+t('close')+'</button></div></div></div>';
+  $('ovClose').onclick = () => $('overlay').innerHTML = '';
+  $('prBtn').onclick = () => {
+    $('printArea').innerHTML = '<h2>'+t('loginsTitle')+'</h2><p>'+t('site')+': '+esc(site)+'</p><table><tr><th>'+t('nameStudent')+'</th><th>'+t('login')+'</th><th>'+t('password')+'</th></tr>'+rows+'</table>';
+    window.print();
+  };
+}
+function todayStr(){ const d = new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function siteBase(){ return isWeb ? location.href.replace(/[#?].*$/, '').replace(/index\.html$/, '') : apiUrl().replace(/api\.php$/, ''); }
+function showLinkForm(ids){
+  if(!ids.length) return;
+  const names = ids.map(id => (auth.students.find(s => s.id === id) || {}).name).filter(Boolean);
+  $('overlay').innerHTML = '<div class="overlay"><div class="card" style="max-width:560px"><h2>Доступ на один день</h2>'+
+    '<p class="muted">Учеников: <b>'+ids.length+'</b>'+(names.length <= 5 ? ' ('+esc(names.join(', '))+')' : '')+'. Ссылка открывает тренажёры без пароля и перестаёт работать в конце выбранного дня. Новая ссылка заменяет прежнюю.</p>'+
+    '<div class="f"><label>Доступ действует до конца дня</label><input id="lkDate" type="date" min="'+todayStr()+'" value="'+todayStr()+'"></div>'+
+    '<div class="msg" id="lkMsg"></div><div class="row"><button class="btn" id="lkMake">Создать ссылки</button>'+
+    '<button class="btn2" id="lkUntil" title="Ученик входит по обычному логину, но только до этой даты">Только ограничить датой</button>'+
+    '<button class="btn2" id="lkClear" title="Снять личное ограничение">Снять ограничение</button><button class="btn2" id="ovClose">'+t('close')+'</button></div></div></div>';
+  $('ovClose').onclick = () => $('overlay').innerHTML = '';
+  const msg = (x, ok) => { $('lkMsg').className = 'msg ' + (ok ? 'ok' : 'err'); $('lkMsg').textContent = x; };
+  $('lkMake').onclick = async () => {
+    try{ const j = await api('link_create', {ids, date: $('lkDate').value}); auth.students = j.students; saveAuth(); showLinks(j.links); renderCab(); }
+    catch(err){ msg(errText(err)); }
+  };
+  $('lkUntil').onclick = async () => {
+    try{ const j = await api('student_until', {ids, date: $('lkDate').value}); auth.students = j.students; saveAuth(); msg('Готово: доступ ограничен датой '+$('lkDate').value+'.', true); renderCab(); }
+    catch(err){ msg(errText(err)); }
+  };
+  $('lkClear').onclick = async () => {
+    try{ const j = await api('student_until', {ids, date: ''}); auth.students = j.students; saveAuth(); msg('Ограничение снято.', true); renderCab(); }
+    catch(err){ msg(errText(err)); }
+  };
+}
+function showLinks(list){
+  const base = siteBase();
+  const url = l => base + '?l=' + l.link;
+  const rows = list.map(l => '<tr><td>'+esc(l.name)+(l.grp ? ' <span class="muted">('+esc(l.grp)+')</span>' : '')+'</td><td style="word-break:break-all;font-size:12.5px">'+esc(url(l))+'</td></tr>').join('');
+  const exp = list.length ? fmtDay(list[0].expires) : '';
+  $('overlay').innerHTML = '<div class="overlay"><div class="card"><h2>Ссылки для входа</h2><p class="muted">Каждая ссылка — для одного ученика. Работают до конца дня <b>'+esc(exp)+'</b>, потом перестают открываться. Не публикуйте их в открытых чатах.</p>'+
+    '<table class="t"><tr><th>Ученик</th><th>Ссылка</th></tr>'+rows+'</table>'+
+    '<div class="msg" id="lkMsg"></div><div class="row" style="margin-top:16px"><button class="btn" id="lkCopy">Скопировать всё</button><button class="btn2" id="prBtn">'+t('print')+'</button><button class="btn2" id="ovClose">'+t('close')+'</button></div></div></div>';
+  $('ovClose').onclick = () => $('overlay').innerHTML = '';
+  $('lkCopy').onclick = async () => {
+    const txt = list.map(l => l.name+': '+url(l)).join('\n');
+    try{ await navigator.clipboard.writeText(txt); $('lkMsg').className = 'msg ok'; $('lkMsg').textContent = 'Скопировано.'; }
+    catch(e){ $('lkMsg').className = 'msg err'; $('lkMsg').textContent = 'Не удалось скопировать — выделите текст вручную.'; }
+  };
+  $('prBtn').onclick = () => { $('printArea').innerHTML = '<h2>Ссылки для входа (до '+esc(exp)+')</h2><table><tr><th>Ученик</th><th>Ссылка</th></tr>'+rows+'</table>'; window.print(); };
+}
+function showPassForm(){
+  $('overlay').innerHTML = '<div class="overlay"><div class="card" style="max-width:420px"><h2>'+t('chpass')+'</h2>'+
+    '<form id="fPass"><div class="f"><label>'+t('oldPass')+'</label><input id="pOld" type="password" autocomplete="current-password"></div>'+
+    '<div class="f"><label>'+t('newPass')+'</label><input id="pNew" type="password" autocomplete="new-password"><div class="muted" style="font-size:12.5px;margin-top:4px">'+t('passHint')+'</div></div>'+
+    '<div class="msg" id="pMsg"></div><div class="row"><button class="btn">'+t('save')+'</button><button type="button" class="btn2" id="ovClose">'+t('cancel')+'</button></div></form></div></div>';
+  $('ovClose').onclick = () => $('overlay').innerHTML = '';
+  $('fPass').onsubmit = async e => {
+    e.preventDefault();
+    try{ await api('password', {old: $('pOld').value, new: $('pNew').value}); $('pMsg').className = 'msg ok'; $('pMsg').textContent = t('passChanged'); setTimeout(() => $('overlay').innerHTML = '', 1200); }
+    catch(err){ $('pMsg').className = 'msg err'; $('pMsg').textContent = errText(err); }
+  };
+}
+function dropSession(expired){
+  // убрать данные учеников с этого устройства (они на сервере)
+  for(const k of ls.keys()) if(/^(mmt\.data\.s\d+|fr\.data\.s\d+|hub\.sync\.)/.test(k)) ls.del(k);
+  auth = null; saveAuth(); applyManaged(); applyLang(); renderSyncUI();
+  cabView = {v:'main', notice: expired ? t('e_auth') : ''};
+  if(where === 'cab') renderCab(); else go(where);
+}
+async function tryLogout(force){
+  await syncAll(false);
+  const n = pendingCount();
+  if(n && !force){
+    $('extra').innerHTML = '<div class="card" style="background:#fff6e2"><b>'+esc(t('logoutWarn', n))+'</b><div class="row" style="margin-top:12px"><button class="btn2 danger" id="lgForce">'+t('logoutAnyway')+'</button><button class="btn2" id="lgCancel">'+t('cancel')+'</button></div></div>';
+    $('lgForce').onclick = () => tryLogout(true); $('lgCancel').onclick = () => $('extra').innerHTML = '';
+    return;
+  }
+  try{ await api('logout', {}); }catch(e){}
+  dropSession(false);
+}
+
+/* ---- история ученика ---- */
+let histFilter = 'all';
+function entryText(app, e){
+  if(app === 'fast') return e.label || '';
+  const pct = e.total ? Math.round(e.correct / e.total * 100) : 0;
+  const s = Math.round((e.time || 0) / 1000);
+  return (e.desc || '') + ': ' + e.correct + ' / ' + e.total + ' (' + pct + '%), ' + t('grade') + ' ' + e.grade + ', ' + (s < 60 ? s + ' с' : Math.floor(s/60) + ' мин ' + (s%60) + ' с');
+}
+async function renderHistory(sid, into){
+  const box = into || $('cabInner');
+  const s = (auth.students || []).find(x => x.id === sid);
+  if(!s){ box.innerHTML = ''; return; }
+  const head = into ? '<div class="card"><h2>'+t('myHist')+'</h2>' :
+    '<button class="btn2" id="hBack" style="margin-bottom:14px">'+t('back')+'</button><div class="card"><h2>'+esc(s.name)+(s.grp ? ' <span class="muted">· '+esc(s.grp)+'</span>' : '')+'</h2>';
+  box.innerHTML = head + '<p class="muted">…</p></div>';
+  if($('hBack')) $('hBack').onclick = () => { cabView = {v:'main'}; renderCab(); };
+  await syncAll(false);
+  let list;
+  try{ list = (await api('results', {student_id: sid})).results; }
+  catch(err){
+    // нет связи — показываем то, что есть на этом устройстве
+    list = [];
+    for(const app in APPS) ((ls.json(APPS[app] + sid2pid(sid), {}) || {}).history || []).forEach(d => list.push({app, data: d}));
+  }
+  list = list.filter(r => r.data && r.data.date).sort((a,b) => b.data.date - a.data.date);
+  const seen = new Set(); list = list.filter(r => { const k = r.app + r.data.date; if(seen.has(k)) return false; seen.add(k); return true; });
+  const shown = histFilter === 'all' ? list : list.filter(r => r.app === histFilter);
+  // сводка
+  const day = ts => { const d = new Date(ts); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); };
+  const today = day(Date.now());
+  const days = new Set(list.map(r => day(r.data.date)));
+  let streak = 0; for(let d = days.has(today) ? today : today - 864e5; days.has(d); d -= 864e5) streak++;
+  const week = list.filter(r => r.data.date >= Date.now() - 7 * 864e5).length;
+  const m = list.filter(r => r.app === 'math').slice(0, 10);
+  const acc = m.length ? Math.round(m.reduce((a, r) => a + (r.data.total ? r.data.correct / r.data.total : 0), 0) / m.length * 100) + '%' : '—';
+  const bars = []; for(let i = 13; i >= 0; i--){ const d = today - i * 864e5; bars.push(list.filter(r => day(r.data.date) === d).length); }
+  const mx = Math.max(1, ...bars);
+  const appName = a => a === 'math' ? TXT[lang].math1 : TXT[lang].fast1;
+  let h = head +
+    '<div class="stats"><div class="stat"><b>'+list.length+'</b><span>'+t('total')+'</span></div><div class="stat"><b>'+week+'</b><span>'+t('in7')+'</span></div>'+
+    '<div class="stat"><b>'+streak+'</b><span>'+t('streak')+'</span></div><div class="stat"><b>'+acc+'</b><span>'+t('acc')+'</span></div></div>'+
+    '<div class="muted" style="font-weight:700">'+t('activity')+'</div><div class="bars">'+bars.map(n => '<div class="'+(n?'':'z')+'" style="height:'+(n ? Math.max(8, n/mx*100) : 3)+'%" title="'+n+'"></div>').join('')+'</div>'+
+    '<div class="barlbl"><span>'+(d => String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0'))(new Date(today - 13*864e5))+'</span><span>'+t('today')+'</span></div>'+
+    '<div class="seg">'+[['all',t('all')],['math',appName('math')],['fast',appName('fast')]].map(([k,l]) => '<button data-hf="'+k+'" class="'+(histFilter===k?'on':'')+'">'+esc(l)+'</button>').join('')+'</div>';
+  h += shown.length ? '<div style="overflow-x:auto"><table class="t"><tr><th>'+t('when')+'</th><th>'+t('trainer')+'</th><th>'+t('result')+'</th></tr>'+
+    shown.slice(0, 300).map(r => '<tr><td style="white-space:nowrap">'+fmtDate(r.data.date, true)+'</td><td>'+(r.app==='math'?'±':'⚡')+'</td><td>'+esc(entryText(r.app, r.data))+'</td></tr>').join('')+'</table></div>' +
+    '<div class="row" style="margin-top:14px"><button class="btn2" id="csvBtn">'+t('csv')+'</button></div>'
+    : '<p class="muted">'+t('noResults')+'</p>';
+  h += '</div>';
+  box.innerHTML = h;
+  if($('hBack')) $('hBack').onclick = () => { cabView = {v:'main'}; renderCab(); };
+  box.querySelectorAll('[data-hf]').forEach(b => b.onclick = () => { histFilter = b.dataset.hf; renderHistory(sid, into); });
+  if($('csvBtn')) $('csvBtn').onclick = () => {
+    const rows = [[t('when'), t('trainer'), t('result')]].concat(list.map(r => [fmtDate(r.data.date, true), appName(r.app), entryText(r.app, r.data)]));
+    const csv = '﻿' + rows.map(r => r.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(';')).join('\r\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv;charset=utf-8'}));
+    a.download = (s.name || 'student') + '.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  };
+}
+
+
+/* ================= тарифы и статус доступа ================= */
+let regPlans = {}, pickedPlan = {};
+function fmtDay(ms){ const d = new Date(ms), z = n => String(n).padStart(2, '0'); return z(d.getDate()) + '.' + z(d.getMonth()+1) + '.' + d.getFullYear(); }
+function plansHTML(list, key){
+  if(list === undefined) return '<div class="muted">'+t('loadingPlans')+'</div>';
+  if(!list.length) return '<div class="muted">'+t('noPlans')+'</div>';
+  if(!list.find(p => p.id === pickedPlan[key])) pickedPlan[key] = list[0].id;
+  return '<div class="plans">' + list.map(p => '<button type="button" class="plan'+(pickedPlan[key] === p.id ? ' on' : '')+'" data-pick="'+key+'" data-pid="'+p.id+'"><b>'+esc(p.name)+'</b>'+
+    '<span>'+(p.days ? t('days', p.days) : t('forever'))+(p.price ? ' · '+esc(p.price) : '')+(p.auto ? ' · '+t('noCheck') : '')+'</span></button>').join('') + '</div>';
+}
+function bindPlanPick(){
+  document.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => {
+    pickedPlan[b.dataset.pick] = +b.dataset.pid;
+    document.querySelectorAll('[data-pick="'+b.dataset.pick+'"]').forEach(x => x.classList.toggle('on', x === b));
+  });
+  if($('apiIn')) $('apiIn').onchange = () => { regPlans = {}; if(authTab === 'reg') loadRegPlans(); };
+}
+async function loadRegPlans(){
+  const role = regRole;
+  const url = isWeb ? apiUrl() : normApi(($('apiIn') || {}).value || ls.get('hub.api', ''));
+  if(!url){ if($('rPlans')) $('rPlans').innerHTML = '<div class="muted">'+t('e_no_api')+'</div>'; return; }
+  try{ const j = await api('ping', {role}, url); regPlans[role] = j.plans || []; }
+  catch(e){ if($('rPlans')) $('rPlans').innerHTML = '<div class="msg err">'+esc(errText(e))+'</div>'; return; }
+  if($('rPlans') && regRole === role){ $('rPlans').innerHTML = plansHTML(regPlans[role], 'regPlan'); bindPlanPick(); }
+}
+function accessCardHTML(){
+  if(!auth || isAdmin()) return '';
+  const a = auth.access || {};
+  if(!a.own) return a.active ? '' : '<div class="card" style="background:#fde3e1"><b>'+esc(t('kidNoAccess', a.owner_name || ''))+'</b></div>';
+  const chooser = title => '<div style="margin-top:12px"><div class="muted" style="font-weight:700;margin-bottom:6px">'+title+'</div>'+plansHTML(auth.plans || [], 'renew')+
+    ((auth.plans || []).length ? '<div class="row" style="margin-top:10px"><button class="btn" id="reqBtn">'+t('sendReq')+'</button></div>' : '')+'<div class="msg" id="reqMsg"></div></div>';
+  const check = '<div class="row" style="margin-top:10px"><button class="btn2" id="chkStatus">'+t('checkStatus')+'</button></div>';
+  let h, bg = '#fbfaf6';
+  if(a.status === 'pending'){
+    bg = '#fff6e2';
+    h = '<b>'+t('accPending')+'</b>' + (a.request ? '<div class="muted" style="margin-top:6px">'+esc(t('accPendingPlan', a.request.name + (a.request.price ? ' ('+a.request.price+')' : '')))+'</div>' : '') +
+        (auth.user.contact ? '<div class="muted">'+esc(t('accContact', auth.user.contact))+'</div>' : '') + check;
+  } else if(a.status === 'blocked'){ bg = '#fde3e1'; h = '<b>'+t('accBlocked')+'</b>'; }
+  else if(!a.active){
+    bg = '#fde3e1';
+    h = '<b>'+esc(t('accExpired', a.until ? fmtDay(a.until) : ''))+'</b>' + (a.request ? '<div class="muted" style="margin-top:6px">'+esc(t('accReq', a.request.name))+'</div>' + check : chooser(t('chooseRenew')));
+  } else {
+    const left = a.until ? Math.max(0, Math.ceil((a.until - Date.now()) / 864e5)) : null;
+    if(left !== null && left <= 7) bg = '#fff6e2';
+    h = '<div class="spread"><b>'+esc(a.until ? t('accActive', fmtDay(a.until)) + ' · ' + t('accLeft', left) : t('accForever'))+'</b>'+
+        (a.until && !a.request && !cabView.renew ? '<button class="btn2" id="renewBtn">'+t('renew')+'</button>' : '')+'</div>'+
+        (a.request ? '<div class="muted" style="margin-top:6px">'+esc(t('accReq', a.request.name))+'</div>' : '') +
+        (cabView.renew ? chooser(t('chooseRenew')) : '');
+  }
+  return '<div class="card" style="background:'+bg+'">'+h+'</div>';
+}
+function bindAccessCard(){
+  bindPlanPick();
+  if($('chkStatus')) $('chkStatus').onclick = async () => { await refreshMe(); renderCab(); };
+  if($('renewBtn')) $('renewBtn').onclick = () => { cabView.renew = true; renderCab(); };
+  if($('reqBtn')) $('reqBtn').onclick = async () => {
+    $('reqBtn').disabled = true;
+    try{ const j = await api('request_plan', {plan_id: pickedPlan.renew}); auth.access = j.access; auth.plans = j.plans; auth.user = j.user; saveAuth(); cabView = {v:'main'}; renderCab(); }
+    catch(err){ $('reqMsg').className = 'msg err'; $('reqMsg').textContent = errText(err); $('reqBtn').disabled = false; }
+  };
+}
+
+/* ================= админ-панель (на русском) ================= */
+let adm = {tab: 'req', users: null, plans: null, settings: null, filter: 'all', q: '', open: null, delArm: null, msg: '', chats: null};
+const ST = {pending:'⏳ ожидает', active:'✅ активен', expired:'⌛ истёк', blocked:'⛔ заблокирован'};
+const RL = {parent:'Родитель', teacher:'Учитель', student:'Ученик'};
+const reqUsers = () => (adm.users || []).filter(u => u.status === 'pending' || u.request);
+const planOpts = sel => (adm.plans || []).filter(p => p.active).map(p => '<option value="'+p.id+'"'+(p.id === sel ? ' selected' : '')+'>'+esc(p.name)+' — '+(p.days ? p.days+' дн.' : 'бессрочно')+(p.price ? ' · '+esc(p.price) : '')+'</option>').join('');
+const teacherOpts = skip => '<option value="me">Я (администратор)</option>'+(adm.users || []).filter(x => x.role === 'teacher' && x.id !== skip).map(x => '<option value="'+x.id+'">'+esc(x.name)+' · '+esc(x.login)+'</option>').join('');
+async function admLoad(force){
+  if(force || !adm.users){ const j = await api('admin_users', {}); adm.users = j.users; adm.notifyError = j.notify_error; }
+  if(force || !adm.plans) adm.plans = (await api('admin_plans', {})).plans;
+}
+function userCard(u, compact){
+  const until = u.until ? (u.status === 'expired' ? ' ' : ' до ') + fmtDay(u.until) : (u.status === 'active' ? ' бессрочно' : '');
+  let h = '<div class="st" style="align-items:flex-start"><div class="nm"><b>'+esc(u.name)+'</b><span class="badge">'+esc(u.login)+'</span><span class="badge no">'+RL[u.role]+'</span>'+
+    '<small>'+esc(ST[u.status] || u.status)+esc(until)+(u.plan ? ' · '+esc(u.plan) : '')+(u.kids ? ' · детей/учеников: '+u.kids : '')+'</small>'+
+    '<small>📞 '+esc(u.contact || '—')+' · рег. '+fmtDay(u.created)+'</small>'+
+    (u.request ? '<small style="color:#b26a00;font-weight:700">Заявка: '+esc(u.request.name)+(u.request.price ? ' ('+esc(u.request.price)+')' : '')+'</small>' : '')+'</div>';
+  if(compact){
+    h += '<div class="acts" style="flex-direction:column;align-items:stretch;min-width:230px"><select class="admsel" id="pl_'+u.id+'">'+planOpts(u.request ? u.request.id : null)+'</select>'+
+      '<div class="row"><button class="btn2" style="background:#ffb84d" data-ua="activate" data-uid="'+u.id+'">Активировать</button><button class="btn2 danger" data-ua="block" data-uid="'+u.id+'">Отклонить</button></div></div></div>';
+    return h;
+  }
+  h += '<div class="acts"><button class="btn2" data-uopen="'+u.id+'">'+(adm.open === u.id ? 'Свернуть' : 'Управлять')+'</button></div></div>';
+  if(adm.open === u.id){
+    h += '<div class="card" style="background:#f3f4f8;margin:0 0 10px">'+
+      '<div class="row" style="align-items:flex-end"><div class="f" style="flex:2;min-width:200px;margin:0"><label>Активировать / продлить по тарифу</label><select class="admsel" id="pl_'+u.id+'">'+planOpts(u.request ? u.request.id : null)+'</select></div>'+
+      '<div class="f" style="width:110px;margin:0"><label>или дней</label><input id="dy_'+u.id+'" type="number" min="0" value="0"></div><button class="btn2" style="background:#ffb84d" data-ua="activate" data-uid="'+u.id+'">Применить</button></div>'+
+      '<p class="muted" style="margin:6px 0 12px">Срок прибавляется к оставшемуся, если доступ ещё действует. 0 дней — по тарифу.</p>'+
+      '<div class="row" style="align-items:flex-end"><div class="f" style="min-width:180px;margin:0"><label>Точная дата окончания</label><input id="dt_'+u.id+'" type="date" value="'+(u.until ? new Date(u.until).toISOString().slice(0,10) : '')+'"></div>'+
+      '<button class="btn2" data-ua="set_until" data-uid="'+u.id+'">Установить</button><span class="muted">пусто — бессрочно</span></div>'+
+      '<div style="margin-top:14px;border-top:1px solid #dfe3ee;padding-top:12px"><b>Перенести в класс учителя</b>'+
+      '<p class="muted" style="margin:4px 0 8px">Пользователь станет учеником выбранного учителя и будет пользоваться доступом учителя. Можно ограничить его своей датой.</p>'+
+      '<div class="row" style="align-items:flex-end"><div class="f" style="flex:2;min-width:170px;margin:0"><label>Учитель</label><select class="admsel" id="tc_'+u.id+'">'+teacherOpts(u.id)+'</select></div>'+
+      '<div class="f" style="flex:1;min-width:100px;margin:0"><label>Класс</label><input id="gr_'+u.id+'" placeholder="5А"></div>'+
+      '<div class="f" style="min-width:150px;margin:0"><label>Доступ до (пусто — по учителю)</label><input id="ad_'+u.id+'" type="date"></div>'+
+      '<button class="btn2" style="background:#ffb84d" data-ua="attach" data-uid="'+u.id+'">Перенести</button></div></div>'+
+      '<div class="row" style="margin-top:14px">'+(u.status === 'blocked' ? '<button class="btn2" data-ua="unblock" data-uid="'+u.id+'">Разблокировать</button>' : '<button class="btn2" data-ua="block" data-uid="'+u.id+'">Заблокировать</button>')+
+      '<button class="btn2" data-ua="reset_password" data-uid="'+u.id+'">Сбросить пароль</button>'+
+      '<button class="btn2 danger" data-ua="delete" data-uid="'+u.id+'">'+(adm.delArm === u.id ? 'Точно удалить со всеми учениками и историей?' : 'Удалить')+'</button></div></div>';
+  }
+  return h;
+}
+async function renderAdmin(){
+  const box = $('adminBox'); if(!box) return;
+  try{ await admLoad(false); if(['notify','settings'].includes(adm.tab) && !adm.settings){ const j = await api('admin_settings', {}); adm.settings = j.settings; adm.site = j.site; adm.notifyError = j.notify_error; } }
+  catch(err){ box.innerHTML = '<div class="card" style="background:#fde3e1"><b>'+esc(errText(err))+'</b></div>'; return; }
+  const nreq = reqUsers().length;
+  const tabs = [['req','Заявки'+(nreq ? ' ('+nreq+')' : '')],['users','Пользователи'],['plans','Тарифы'],['notify','Уведомления'],['settings','Настройки'],['kids','Мои ученики']];
+  let h = '<div class="seg">'+tabs.map(([k,l]) => '<button data-at="'+k+'" class="'+(adm.tab === k ? 'on' : '')+'">'+l+'</button>').join('')+'</div>';
+  if(adm.msg) h += '<div class="card" style="background:#e6f6ee"><b>'+esc(adm.msg)+'</b></div>';
+  if(adm.notifyError && ['req','notify'].includes(adm.tab)) h += '<div class="card" style="background:#fde3e1"><b>Последняя ошибка уведомлений:</b> '+esc(adm.notifyError)+' <button class="btn2" data-aclr="1">Скрыть</button></div>';
+  if(adm.tab === 'req'){
+    const list = reqUsers();
+    h += '<div class="card"><h2>Заявки на активацию</h2><p class="muted">Новые регистрации и заявки на продление. О каждой приходит уведомление в Telegram и/или на почту, если они настроены.</p>'+
+      (list.length ? list.map(u => userCard(u, true)).join('') : '<p class="muted">Новых заявок нет.</p>')+'</div>';
+  } else if(adm.tab === 'users'){
+    const f = adm.filter, qq = adm.q.toLowerCase();
+    const list = (adm.users || []).filter(u => (f === 'all' || u.status === f) && (!qq || (u.name+' '+u.login+' '+u.contact).toLowerCase().includes(qq)));
+    h += '<div class="card"><h2>Пользователи · '+(adm.users || []).length+'</h2><div class="f"><input id="admQ" placeholder="Поиск: имя, логин, телефон, почта" value="'+esc(adm.q)+'"></div>'+
+      '<div class="seg">'+[['all','Все'],['active','Активные'],['expired','Истёк срок'],['pending','Ожидают'],['blocked','Заблокированы']].map(([k,l]) => '<button data-af="'+k+'" class="'+(f === k ? 'on' : '')+'">'+l+'</button>').join('')+'</div>'+
+      (list.length ? list.map(u => userCard(u, false)).join('') : '<p class="muted">Никого не найдено.</p>')+
+      '<p class="muted" style="margin-top:12px">Ученики, которым логин выдал родитель или учитель, здесь не показываются: у них срок доступа родителя или учителя.</p></div>';
+  } else if(adm.tab === 'plans'){
+    h += '<div class="card"><h2>Тарифы</h2><p class="muted">Эти тарифы видят родители, учителя и ученики при регистрации и продлении. «Без проверки» — доступ открывается сразу (подходит для пробного периода, выдаётся один раз). Остальные тарифы ждут вашей активации. 0 дней — бессрочно.</p>'+
+      '<div style="overflow-x:auto"><table class="t" id="planTbl"><tr><th>Название</th><th>Дней</th><th>Цена (текст)</th><th>Для кого</th><th>Без проверки</th><th>Вкл.</th><th></th></tr>'+
+      (adm.plans || []).map((p, i) => planRow(p, i)).join('')+'</table></div>'+
+      '<div class="row" style="margin-top:12px"><button class="btn2" id="addPlan">+ Добавить тариф</button><button class="btn" id="savePlans">Сохранить тарифы</button></div><div class="msg" id="planMsg"></div></div>';
+  } else if(adm.tab === 'notify'){
+    const S = adm.settings;
+    h += '<div class="card"><h2>Telegram</h2><ol class="muted" style="padding-left:18px;margin-top:0"><li>В Telegram откройте <b>@BotFather</b> → /newbot → придумайте имя → скопируйте токен.</li><li>Напишите своему боту любое сообщение (или добавьте бота в группу и напишите там).</li><li>Вставьте токен ниже, нажмите «Сохранить», затем «Найти chat id».</li></ol>'+
+      '<div class="f"><label>Токен бота</label><input id="s_tg_token" value="'+esc(S.tg_token)+'" placeholder="123456:ABC..." autocomplete="off"></div>'+
+      '<div class="f"><label>Chat id (можно несколько через запятую)</label><input id="s_tg_chats" value="'+esc(S.tg_chats)+'"></div>'+
+      (adm.chats ? '<div class="muted" style="margin-bottom:10px">Найденные чаты (нажмите, чтобы добавить): '+(Object.keys(adm.chats).length ? Object.entries(adm.chats).map(([id, nm]) => '<button class="btn2" data-chat="'+esc(id)+'">'+esc(nm || id)+' · '+esc(id)+'</button>').join(' ') : 'пусто — напишите боту сообщение и нажмите ещё раз')+'</div>' : '')+
+      '<div class="row"><button class="btn" data-asave="notify">Сохранить</button><button class="btn2" data-atest="tg_chats">Найти chat id</button><button class="btn2" data-atest="tg">Отправить проверку</button></div></div>'+
+      '<div class="card"><h2>Почта</h2><p class="muted">Куда присылать уведомления о заявках. Если пользователь указал при регистрации e-mail, ему тоже придёт письмо об активации. SMTP — данные почтового ящика, с которого отправлять (обычно есть в панели хостинга или у почтового сервиса). Если SMTP не заполнить, будет использована встроенная почта хостинга (часто попадает в спам).</p>'+
+      '<div class="f"><label>Почта администратора для уведомлений</label><input id="s_admin_email" value="'+esc(S.admin_email)+'" type="email"></div>'+
+      '<div class="row"><div class="f" style="flex:2;min-width:180px"><label>SMTP-сервер</label><input id="s_smtp_host" value="'+esc(S.smtp_host)+'" placeholder="smtp.mail.ru"></div>'+
+      '<div class="f" style="width:100px"><label>Порт</label><input id="s_smtp_port" value="'+esc(S.smtp_port || '465')+'"></div>'+
+      '<div class="f" style="width:130px"><label>Шифрование</label><select id="s_smtp_secure">'+[['ssl','SSL (465)'],['tls','STARTTLS (587)'],['none','нет']].map(([v,l]) => '<option value="'+v+'"'+((S.smtp_secure || 'ssl') === v ? ' selected' : '')+'>'+l+'</option>').join('')+'</select></div></div>'+
+      '<div class="row"><div class="f" style="flex:1;min-width:180px"><label>Логин SMTP (обычно адрес почты)</label><input id="s_smtp_user" value="'+esc(S.smtp_user)+'" autocomplete="off"></div>'+
+      '<div class="f" style="flex:1;min-width:180px"><label>Пароль SMTP (пароль приложения)</label><input id="s_smtp_pass" type="password" value="'+esc(S.smtp_pass)+'" autocomplete="new-password"></div></div>'+
+      '<div class="row"><div class="f" style="flex:1;min-width:180px"><label>Адрес отправителя</label><input id="s_smtp_from" value="'+esc(S.smtp_from)+'" placeholder="если пусто — логин SMTP"></div>'+
+      '<div class="f" style="flex:1;min-width:180px"><label>Имя отправителя</label><input id="s_smtp_name" value="'+esc(S.smtp_name)+'" placeholder="Тренажёры"></div></div>'+
+      '<div class="row"><button class="btn" data-asave="notify">Сохранить</button><button class="btn2" data-atest="mail">Отправить проверочное письмо</button></div></div>';
+  } else if(adm.tab === 'settings'){
+    const S = adm.settings;
+    const tg = (k, title, hint) => '<label class="st" style="cursor:pointer"><input type="checkbox" id="s_'+k+'"'+(S[k] === '1' ? ' checked' : '')+' style="width:22px;height:22px"><span class="nm"><b>'+title+'</b><small>'+hint+'</small></span></label>';
+    h += '<div class="card"><h2>Настройки сайта</h2>'+
+      tg('allow_register', 'Регистрация открыта', 'Если выключить, зарегистрироваться нельзя — входят только уже созданные аккаунты.')+
+      tg('guest_mode', 'Разрешить занятия без входа', 'Если выключить, тренажёры откроются только тем, у кого активирован кабинет. Без входа сайт покажет только регистрацию.')+
+      '<div class="row" style="margin-top:12px"><button class="btn" data-asave="settings">Сохранить</button></div>'+
+      '<p class="muted" style="margin-top:16px">Адрес сайта для ссылок в уведомлениях: <b>'+esc(adm.site || '')+'</b>. Если он неверный, укажите правильный в config.php (site_url).</p></div>';
+  } else if(adm.tab === 'kids'){
+    h += kidsCardHTML();
+  }
+  box.innerHTML = h;
+  if(adm.tab === 'kids') bindFAdd();
+  if($('admQ')) $('admQ').oninput = e => { adm.q = e.target.value; const pos = e.target.selectionStart; renderAdmin().then(() => { const i = $('admQ'); if(i){ i.focus(); i.setSelectionRange(pos, pos); } }); };
+  box.onclick = admClick;
+}
+function planRow(p, i){
+  const r = p.roles || [];
+  return '<tr data-prow="'+i+'"><td><input class="pn" value="'+esc(p.name)+'" style="min-width:150px"></td><td><input class="pd" type="number" min="0" value="'+(p.days || 0)+'" style="width:80px"></td>'+
+    '<td><input class="pp" value="'+esc(p.price || '')+'" placeholder="5 000 ₸" style="width:110px"></td>'+
+    '<td style="white-space:nowrap">'+['parent','teacher','student'].map(x => '<label style="display:block"><input type="checkbox" class="pr" value="'+x+'"'+(r.includes(x) ? ' checked' : '')+'> '+RL[x]+'</label>').join('')+'</td>'+
+    '<td><input type="checkbox" class="pa"'+(p.auto ? ' checked' : '')+'></td><td><input type="checkbox" class="pc"'+(p.active !== false ? ' checked' : '')+'></td>'+
+    '<td><button class="btn2 danger" data-pdel="'+i+'">✕</button></td><input type="hidden" class="pid" value="'+(p.id || '')+'"></tr>';
+}
+function readPlans(){
+  return [...document.querySelectorAll('#planTbl [data-prow]')].map(tr => ({
+    id: +tr.querySelector('.pid').value || 0, name: tr.querySelector('.pn').value.trim(), days: +tr.querySelector('.pd').value || 0,
+    price: tr.querySelector('.pp').value.trim(), roles: [...tr.querySelectorAll('.pr:checked')].map(x => x.value),
+    auto: tr.querySelector('.pa').checked, active: tr.querySelector('.pc').checked}));
+}
+async function admClick(e){
+  const b = e.target.closest('button'); if(!b) return;
+  const d = b.dataset;
+  try{
+    if(d.at){ adm.tab = d.at; adm.msg = ''; adm.open = null; adm.delArm = null; if(['req','users'].includes(d.at)) await admLoad(true); return renderAdmin(); }
+    if(d.af){ adm.filter = d.af; return renderAdmin(); }
+    if(d.uopen){ adm.open = adm.open === +d.uopen ? null : +d.uopen; adm.delArm = null; return renderAdmin(); }
+    if(d.aclr){ await api('admin_settings', {clear_error: 1, set: {}}); adm.notifyError = ''; return renderAdmin(); }
+    if(d.ua){
+      const id = +d.uid, u = adm.users.find(x => x.id === id), body = {id, do: d.ua};
+      if(d.ua === 'activate'){ body.plan_id = +($('pl_'+id) || {}).value || 0; body.days = $('dy_'+id) ? +$('dy_'+id).value || 0 : 0; }
+      if(d.ua === 'set_until') body.date = $('dt_'+id).value;
+      if(d.ua === 'attach'){ body.teacher_id = $('tc_'+id).value; body.grp = $('gr_'+id).value.trim(); body.date = $('ad_'+id).value; }
+      if(d.ua === 'delete' && adm.delArm !== id){ adm.delArm = id; return renderAdmin(); }
+      const j = await api('admin_user', body);
+      adm.msg = d.ua === 'reset_password' ? 'Новый пароль для '+u.login+': '+j.password+' — передайте его пользователю.' :
+        ({activate:'Доступ активирован: ', set_until:'Дата окончания изменена: ', attach:'Перенесён в класс (теперь в списке «Мои ученики» выбранного учителя): ', block:'Заблокирован: ', unblock:'Разблокирован (статус «ожидает»): ', delete:'Удалён: '}[d.ua] || '') + u.name;
+      adm.delArm = null; await admLoad(true); return renderAdmin();
+    }
+    if(b.id === 'addPlan'){ adm.plans = readPlans().concat([{name:'', days:30, price:'', roles:['parent','teacher','student'], auto:false, active:true}]); return renderAdmin(); }
+    if(d.pdel !== undefined){ const ps = readPlans(); ps.splice(+d.pdel, 1); adm.plans = ps; return renderAdmin(); }
+    if(b.id === 'savePlans'){ const j = await api('admin_plans', {plans: readPlans().filter(p => p.name)}); adm.plans = j.plans; adm.msg = 'Тарифы сохранены.'; return renderAdmin(); }
+    if(d.asave){
+      const keys = d.asave === 'notify' ? ['tg_token','tg_chats','admin_email','smtp_host','smtp_port','smtp_secure','smtp_user','smtp_pass','smtp_from','smtp_name'] : ['allow_register','guest_mode'];
+      const set = {};
+      keys.forEach(k => { const el = $('s_'+k); if(!el) return; if(el.type === 'checkbox') set[k] = el.checked ? '1' : '0'; else if(!(k === 'smtp_pass' && el.value === '••••••')) set[k] = el.value.trim(); });
+      const j = await api('admin_settings', {set}); adm.settings = j.settings; adm.msg = 'Сохранено.';
+      if(d.asave === 'settings'){ hubCfg = Object.assign({}, hubCfg, {guest_mode: set.guest_mode === '1', allow_register: set.allow_register === '1'}); ls.setj('hub.cfg', hubCfg); }
+      return renderAdmin();
+    }
+    if(d.atest){
+      if(d.atest === 'tg_chats'){ const j = await api('admin_test', {what: 'tg_chats'}); adm.chats = j.chats; adm.msg = ''; return renderAdmin(); }
+      await api('admin_test', {what: d.atest}); adm.msg = d.atest === 'tg' ? 'Проверочное сообщение отправлено в Telegram.' : 'Проверочное письмо отправлено.'; return renderAdmin();
+    }
+    if(d.chat){ const i = $('s_tg_chats'); const set = new Set(i.value.split(',').map(x => x.trim()).filter(Boolean)); set.add(d.chat); i.value = [...set].join(', '); return; }
+  }catch(err){ adm.msg = ''; const box = $('adminBox'); if(box) box.insertAdjacentHTML('afterbegin', '<div class="card" style="background:#fde3e1"><b>'+esc(errText(err))+'</b></div>'); }
+}
+
+/* ================= запуск ================= */
+if('serviceWorker' in navigator && isWeb) navigator.serviceWorker.register('sw.js').catch(() => {});
+applyManaged(); applyLang(); renderSyncUI();
+// вход по одноразовой ссылке учителя: index.html?l=...
+let linkBoot = null;
+(() => {
+  const m = isWeb && location.search.match(/[?&]l=([a-f0-9]{48})/); if(!m) return;
+  try{ history.replaceState(null, '', location.pathname + location.hash); }catch(e){}
+  linkBoot = (async () => {
+    try{
+      const url = apiUrl(); if(!url) throw {code:'no_api'};
+      if(auth && auth.token){ try{ await api('logout', {}); }catch(e){} for(const k of ls.keys()) if(/^(mmt\.data\.s\d+|fr\.data\.s\d+|hub\.sync\.)/.test(k)) ls.del(k); auth = null; }
+      const j = await api('link_login', {link: m[1]}, url);
+      auth = {api: url, token: j.token, user: j.user, students: j.students, access: j.access, expires: j.expires};
+      saveAuth(); applyManaged(); applyLang(); renderSyncUI();
+      cabView = {v:'main'}; where = (j.students && j.students.length) ? 'home' : 'cab';
+      await syncAll(true);
+    }catch(err){ cabView = {v:'main', notice: errText(err)}; where = 'cab'; }
+  })();
+})();
+async function loadCfg(){
+  if(!apiUrl()) return;
+  try{ const j = await api('ping', {}); hubCfg = {guest_mode: j.guest_mode, allow_register: j.allow_register, app_ver: j.app_ver}; ls.setj('hub.cfg', hubCfg); }catch(e){}
+}
+loadCfg();
+(linkBoot || Promise.resolve()).then(() => {
+  if(auth && !linkBoot){ refreshMe().then(() => { syncAll(true); if(where === 'cab') renderCab(); }); }
+  go(where);
+});
+</script>
+</body>
+</html>
