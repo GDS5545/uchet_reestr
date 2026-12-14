@@ -118,6 +118,8 @@ ensureColumn('users', 'contact', "VARCHAR(190) NOT NULL DEFAULT ''");
 ensureColumn('users', 'trial_used', 'INT NOT NULL DEFAULT 0');
 ensureColumn('students', 'until', 'BIGINT NULL');   // личный срок доступа ученика (не позже срока владельца)
 ensureColumn('tokens', 'expires', 'BIGINT NULL');   // срок жизни входа (для ссылок «на один день»)
+ensureColumn('students', 'plink', 'VARCHAR(64) NULL');   // постоянная личная ссылка ученика (работает в дни занятий класса)
+$db->exec("CREATE TABLE IF NOT EXISTS {$P}class_rules (id $AI, owner_id INT NOT NULL, grp $STR NOT NULL DEFAULT '', kind VARCHAR(8) NOT NULL, val VARCHAR(40) NOT NULL DEFAULT '', until VARCHAR(10) NOT NULL DEFAULT '')$tail");
 $db->exec("CREATE TABLE IF NOT EXISTS {$P}links (token VARCHAR(64) PRIMARY KEY, owner_id INT NOT NULL, student_id INT NOT NULL, expires BIGINT NOT NULL, created BIGINT NOT NULL)$tail");
 ensureColumn('users', 'tg_chat', 'VARCHAR(64) NULL');
 ensureColumn('users', 'tg_lang', "VARCHAR(4) NOT NULL DEFAULT 'ru'");
@@ -1944,6 +1946,45 @@ function applyTpl(array $admin, array $t, array $tpl): void {
   userActivatedMail($tid, (int)$until);
 }
 
+/* ---------- дни занятий класса и постоянные ссылки учеников ---------- */
+// правила: day — открыть дату; off — закрыть дату; wd — дни недели (1=пн … 7=вс) до даты until
+function classOpenOn(int $owner, string $grp, string $date): bool {
+  global $P;
+  $rules = q("SELECT kind, val, until FROM {$P}class_rules WHERE owner_id = ? AND grp = ?", [$owner, $grp])->fetchAll();
+  foreach ($rules as $r) if ($r['kind'] === 'off' && $r['val'] === $date) return false;
+  $wd = (int)date('N', strtotime($date . ' 12:00:00'));
+  foreach ($rules as $r) {
+    if ($r['kind'] === 'day' && $r['val'] === $date) return true;
+    if ($r['kind'] === 'wd' && in_array((string)$wd, explode(',', $r['val']), true) && ($r['until'] === '' || $date <= $r['until'])) return true;
+  }
+  return false;
+}
+function classNextOpen(int $owner, string $grp): ?string {
+  for ($i = 1; $i <= 60; $i++) { $d = date('Y-m-d', strtotime("+$i days")); if (classOpenOn($owner, $grp, $d)) return $d; }
+  return null;
+}
+function classInfo(array $u, string $grp): array {
+  global $P;
+  q("DELETE FROM {$P}class_rules WHERE kind IN ('day','off') AND val < ?", [date('Y-m-d', strtotime('-60 days'))]);
+  $rules = q("SELECT kind, val, until FROM {$P}class_rules WHERE owner_id = ? AND grp = ? ORDER BY val", [$u['id'], $grp])->fetchAll();
+  $days = []; $off = []; $wd = []; $until = '';
+  foreach ($rules as $r) {
+    if ($r['kind'] === 'day' && $r['val'] >= date('Y-m-d')) $days[] = $r['val'];
+    if ($r['kind'] === 'off' && $r['val'] >= date('Y-m-d')) $off[] = $r['val'];
+    if ($r['kind'] === 'wd') { $wd = array_map('intval', array_filter(explode(',', $r['val']))); $until = $r['until']; }
+  }
+  $links = [];
+  foreach (q("SELECT * FROM {$P}students WHERE owner_id = ? AND grp = ? ORDER BY name", [$u['id'], $grp])->fetchAll() as $s) {
+    if (!$s['user_id']) { ensureStudentUser($s); $s = q("SELECT * FROM {$P}students WHERE id = ?", [$s['id']])->fetch(); }
+    if (empty($s['plink'])) { $s['plink'] = bin2hex(random_bytes(24)); q("UPDATE {$P}students SET plink = ? WHERE id = ?", [$s['plink'], $s['id']]); }
+    $links[] = ['id' => (int)$s['id'], 'name' => $s['name'], 'link' => $s['plink']];
+  }
+  $today = date('Y-m-d');
+  return ['grp' => $grp, 'today' => $today, 'open_today' => classOpenOn((int)$u['id'], $grp, $today), 'days' => $days, 'off' => $off, 'wd' => $wd, 'until' => $until,
+          'next' => classNextOpen((int)$u['id'], $grp), 'links' => $links];
+}
+function validDay(string $d): string { if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $d) || strtotime($d) === false) fail('bad_date'); return $d; }
+
 /* ================= действия API ================= */
 switch ($action) {
 
@@ -2527,15 +2568,45 @@ case 'link_login': {
   throttle();
   $t = (string)($in['link'] ?? '');
   $l = preg_match('/^[a-f0-9]{48}$/', $t) ? q("SELECT * FROM {$P}links WHERE token = ?", [$t])->fetch() : false;
-  if (!$l) { q("INSERT INTO {$P}fails (ip, ts) VALUES (?,?)", [ip(), now()]); fail('link_invalid', 404); }
-  if ((int)$l['expires'] <= now()) fail('link_expired', 410);
-  $s = q("SELECT * FROM {$P}students WHERE id = ?", [(int)$l['student_id']])->fetch();
+  $exp = 0;
+  if ($l) {                                   // разовая ссылка на день
+    if ((int)$l['expires'] <= now()) fail('link_expired', 410);
+    $s = q("SELECT * FROM {$P}students WHERE id = ?", [(int)$l['student_id']])->fetch();
+    $exp = (int)$l['expires'];
+  } else {                                    // постоянная личная ссылка: работает только в дни занятий класса
+    $s = preg_match('/^[a-f0-9]{48}$/', $t) ? q("SELECT * FROM {$P}students WHERE plink = ?", [$t])->fetch() : false;
+    if (!$s) { q("INSERT INTO {$P}fails (ip, ts) VALUES (?,?)", [ip(), now()]); fail('link_invalid', 404); }
+    if (!classOpenOn((int)$s['owner_id'], (string)$s['grp'], date('Y-m-d'))) {
+      $nx = classNextOpen((int)$s['owner_id'], (string)$s['grp']);
+      fail('link_closed', 403, ['detail' => $nx ? 'Следующее занятие: ' . date('d.m.Y', strtotime($nx)) . '.' : 'Попросите учителя открыть доступ.']);
+    }
+    $exp = strtotime('today 23:59:59') * 1000;
+  }
   $user = $s && $s['user_id'] ? userRow((int)$s['user_id']) : null;
   if (!$user || $user['role'] !== 'student' || $user['status'] === 'blocked') fail('link_invalid', 404);
   $user['id'] = (int)$user['id'];
-  $tok = bin2hex(random_bytes(32));   // вход живёт ровно до конца срока ссылки
-  q("INSERT INTO {$P}tokens (token, user_id, created, used, expires) VALUES (?,?,?,?,?)", [$tok, $user['id'], now(), now(), (int)$l['expires']]);
-  out(session($user, $tok) + ['expires' => (int)$l['expires']]);
+  $tok = bin2hex(random_bytes(32));   // вход живёт до конца дня занятия (или срока разовой ссылки)
+  q("INSERT INTO {$P}tokens (token, user_id, created, used, expires) VALUES (?,?,?,?,?)", [$tok, $user['id'], now(), now(), $exp]);
+  out(session($user, $tok) + ['expires' => $exp]);
+}
+
+// управление классом: дни занятий и постоянные ссылки
+case 'class_info': case 'class_open': case 'class_sched': case 'class_links_reset': {
+  $u = me(); if (!isAdult($u)) fail('forbidden', 403);
+  $grp = str($in['grp'] ?? '', 40);
+  if ($action === 'class_open') {
+    $d = validDay((string)($in['date'] ?? date('Y-m-d')));
+    q("DELETE FROM {$P}class_rules WHERE owner_id = ? AND grp = ? AND kind IN ('day','off') AND val = ?", [$u['id'], $grp, $d]);
+    if (empty($in['remove'])) q("INSERT INTO {$P}class_rules (owner_id, grp, kind, val, until) VALUES (?,?,?,?,'')", [$u['id'], $grp, !empty($in['open']) ? 'day' : 'off', $d]);
+  } elseif ($action === 'class_sched') {
+    q("DELETE FROM {$P}class_rules WHERE owner_id = ? AND grp = ? AND kind = 'wd'", [$u['id'], $grp]);
+    $wd = array_values(array_unique(array_filter(array_map('intval', (array)($in['wd'] ?? [])), fn($x) => $x >= 1 && $x <= 7)));
+    $until = (string)($in['until'] ?? ''); if ($until !== '') validDay($until);
+    if ($wd) q("INSERT INTO {$P}class_rules (owner_id, grp, kind, val, until) VALUES (?,?,?,?,?)", [$u['id'], $grp, 'wd', implode(',', $wd), $until]);
+  } elseif ($action === 'class_links_reset') {
+    q("UPDATE {$P}students SET plink = NULL WHERE owner_id = ? AND grp = ?", [$u['id'], $grp]);
+  }
+  out(['class' => classInfo($u, $grp)]);
 }
 
 case 'admin_tpls': {
