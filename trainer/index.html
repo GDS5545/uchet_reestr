@@ -1919,7 +1919,7 @@ function bindTgCard(){
 }
 
 /* ================= админ-панель (на русском) ================= */
-let adm = {tab: 'req', users: null, plans: null, settings: null, filter: 'all', q: '', open: null, delArm: null, msg: '', chats: null};
+let adm = {tab: 'req', users: null, plans: null, settings: null, filter: 'all', q: '', open: null, delArm: null, msg: '', chats: null, sel: new Set(), role: 'all', lastTab: {}};
 const ST = {pending:'⏳ ожидает', active:'✅ активен', expired:'⌛ истёк', blocked:'⛔ заблокирован'};
 const RL = {parent:'Родитель', teacher:'Учитель', student:'Ученик'};
 const reqUsers = () => (adm.users || []).filter(u => u.status === 'pending' || u.request);
@@ -1929,9 +1929,67 @@ async function admLoad(force){
   if(force || !adm.users){ const j = await api('admin_users', {}); adm.users = j.users; adm.notifyError = j.notify_error; }
   if(force || !adm.plans){ const j = await api('admin_plans', {}); adm.plans = j.plans; adm.subUsers = j.sub_users || {}; subsSet(j.subs); }
 }
+/* ---- группы меню админки, фильтры и массовые действия ---- */
+const ADM_G = [['today','📥 Сегодня',['req','soon']], ['people','👥 Люди и доступы',['users','kids','progress','promo']], ['pay','💳 Оплата',['plans','notify']],
+  ['site','🎨 Сайт',['nav','pages','tl','voice']], ['sys','⚙️ Система',['settings','stats','errors']]];
+const admGroupOf = tab => (ADM_G.find(g => g[2].includes(tab)) || ADM_G[0])[0];
+const admRemember = tab => { adm.lastTab[admGroupOf(tab)] = tab; };
+const ADM_WEEK = 3 * 86400000;   // «скоро истекает» — в ближайшие 3 дня
+const isSoon = u => u.status === 'active' && u.until && u.until > Date.now() && u.until - Date.now() < ADM_WEEK;
+const soonUsers = () => (adm.users || []).filter(u => isSoon(u) || (u.status === 'expired' && u.until && Date.now() - u.until < ADM_WEEK));
+function admTabLabels(nreq, nsoon){
+  return {req:'Заявки'+(nreq ? ' ('+nreq+')' : ''), soon:'⏳ Скоро истекает'+(nsoon ? ' ('+nsoon+')' : ''), users:'Пользователи', kids:'Мои ученики', progress:'Прогресс', promo:'🎟 Промокоды',
+    plans:'Тарифы', notify:'Уведомления', nav:'🎨 Меню', pages:'📄 Страницы', tl:'🧩 Задания малышам', voice:'🎙 Озвучка', settings:'Настройки', stats:'📈 Статистика', errors:'⚠️ Ошибки'};
+}
+function admFiltered(){
+  const f = adm.filter, r = adm.role, qq = (adm.q || '').toLowerCase();
+  return (adm.users || []).filter(u => (f === 'all' || (f === 'soon' ? isSoon(u) : u.status === f)) && (r === 'all' || u.role === r) &&
+    (!qq || (u.name+' '+u.login+' '+(u.contact || '')).toLowerCase().includes(qq)));
+}
+function bulkBarHTML(list){
+  const n = adm.sel.size;
+  return '<div id="bulkBar" class="card" style="background:#fff6e2;position:sticky;top:0;z-index:5;'+(n ? '' : 'display:none')+'">'+
+    '<div class="spread"><b>Выбрано: <span id="bulkCnt">'+n+'</span></b><span class="row"><button class="btn2" data-bk="all">Выбрать всех в списке ('+list.length+')</button><button class="btn2" data-bk="none">Снять выбор</button></span></div>'+
+    '<div class="row" style="align-items:flex-end;margin-top:8px"><div class="f" style="flex:2;min-width:180px;margin:0"><label>Продлить по тарифу</label><select class="admsel" id="bk_plan">'+planOpts(null)+'</select></div>'+
+    '<div class="f" style="width:100px;margin:0"><label>или дней</label><input id="bk_days" type="number" min="0" value="0"></div><button class="btn2" style="background:#ffb84d" data-bk="activate">Продлить</button></div>'+
+    '<div class="row" style="align-items:flex-end;margin-top:8px"><div class="f" style="min-width:170px;margin:0"><label>Доступ до даты (пусто — бессрочно)</label><input id="bk_date" type="date"></div><button class="btn2" data-bk="set_until">Установить дату</button></div>'+
+    '<div class="row" style="align-items:flex-end;margin-top:8px"><div class="f" style="flex:2;min-width:170px;margin:0"><label>Перенести в класс учителя</label><select class="admsel" id="bk_tc">'+teacherOpts(0)+'</select></div>'+
+    '<div class="f" style="width:100px;margin:0"><label>Класс</label><input id="bk_gr" placeholder="5А"></div><div class="f" style="min-width:150px;margin:0"><label>Доступ до (необяз.)</label><input id="bk_ad" type="date"></div><button class="btn2" data-bk="attach">В класс</button></div>'+
+    '<div class="row" style="margin-top:8px"><button class="btn2" data-bk="block">Заблокировать</button><button class="btn2" data-bk="unblock">Разблокировать</button></div><div class="muted" id="bulkMsg" style="margin-top:6px"></div></div>';
+}
+function admBulkCount(){ const n = adm.sel.size, c = $('bulkCnt'), bar = $('bulkBar'); if(c) c.textContent = n; if(bar) bar.style.display = n ? '' : 'none'; }
+async function admBulk(kind){
+  if(kind === 'all'){ admFiltered().forEach(u => adm.sel.add(u.id)); return renderAdmin(); }
+  if(kind === 'none'){ adm.sel.clear(); return renderAdmin(); }
+  const ids = [...adm.sel]; if(!ids.length) return;
+  const msg = $('bulkMsg'), body = {do: kind};
+  if(kind === 'activate'){
+    body.plan_id = +$('bk_plan').value || 0; body.days = +$('bk_days').value || 0;
+    if(!body.plan_id && !body.days){ msg.textContent = 'Выберите тариф или впишите число дней.'; return; }
+  }
+  if(kind === 'set_until') body.date = $('bk_date').value;
+  if(kind === 'attach'){ body.teacher_id = $('bk_tc').value; body.grp = $('bk_gr').value.trim(); body.date = $('bk_ad').value; }
+  if(kind === 'block' && !confirm('Заблокировать выбранных: '+ids.length+'?')) return;
+  const names = {}; (adm.users || []).forEach(u => names[u.id] = u.name);
+  let ok = 0; const bad = [];
+  for(let i = 0; i < ids.length; i++){
+    msg.textContent = 'Выполняю: '+(i+1)+' из '+ids.length+'…';
+    try{ await api('admin_user', Object.assign({id: ids[i]}, body)); ok++; }
+    catch(err){ bad.push((names[ids[i]] || ids[i])+' — '+errText(err)); }
+  }
+  adm.sel.clear();
+  adm.msg = 'Готово: '+ok+' из '+ids.length+(bad.length ? '. Не удалось: '+bad.join('; ') : '');
+  await admLoad(true); renderAdmin();
+}
+function soonRow(u){
+  const left = u.until ? (u.until > Date.now() ? 'до '+fmtDay(u.until)+' (осталось '+Math.max(1, Math.ceil((u.until - Date.now()) / 86400000))+' дн.)' : 'истёк '+fmtDay(u.until)) : '';
+  return '<div class="st" style="align-items:center"><div class="nm"><b>'+esc(u.name)+'</b><span class="badge">'+esc(u.login)+'</span><span class="badge no">'+RL[u.role]+'</span>'+
+    '<small>'+esc(left)+(u.plan ? ' · '+esc(u.plan) : '')+' · 📞 '+esc(u.contact || '—')+'</small></div>'+
+    '<div class="acts">'+[7,30,90].map(n => '<button class="btn2" data-ua="activate" data-days="'+n+'" data-uid="'+u.id+'">+'+n+' дн.</button>').join('')+'<button class="btn2" data-uopen-from="'+u.id+'">Управлять</button></div></div>';
+}
 function userCard(u, compact){
   const until = u.until ? (u.status === 'expired' ? ' ' : ' до ') + fmtDay(u.until) : (u.status === 'active' ? ' бессрочно' : '');
-  let h = '<div class="st" style="align-items:flex-start"><div class="nm"><b>'+esc(u.name)+'</b><span class="badge">'+esc(u.login)+'</span><span class="badge no">'+RL[u.role]+'</span>'+
+  let h = '<div class="st" style="align-items:flex-start">'+(compact ? '' : '<input type="checkbox" data-asel="'+u.id+'"'+(adm.sel.has(u.id) ? ' checked' : '')+' style="width:20px;height:20px;margin:6px 8px 0 0;flex:none" title="Выбрать для массовых действий">')+'<div class="nm"><b>'+esc(u.name)+'</b><span class="badge">'+esc(u.login)+'</span><span class="badge no">'+RL[u.role]+'</span>'+
     '<small>'+esc(ST[u.status] || u.status)+esc(until)+(u.plan ? ' · '+esc(u.plan) : '')+(subsMulti() ? ' · '+esc(subName(u.sub, 'ru')) : '')+(u.kids ? ' · детей/учеников: '+u.kids : '')+'</small>'+
     '<small>📞 '+esc(u.contact || '—')+' · рег. '+fmtDay(u.created)+(u.games_open ? ' · 🎮 игры открыты' : '')+'</small>'+
     (u.request ? '<small style="color:#b26a00;font-weight:700">Заявка: '+esc(u.request.name)+(u.request.price ? ' ('+esc(u.request.price)+')' : '')+'</small>' : '')+
@@ -1957,10 +2015,10 @@ function userCard(u, compact){
       '<div class="f" style="flex:1;min-width:100px;margin:0"><label>Класс</label><input id="gr_'+u.id+'" placeholder="5А"></div>'+
       '<div class="f" style="min-width:150px;margin:0"><label>Доступ до (пусто — по учителю)</label><input id="ad_'+u.id+'" type="date"></div>'+
       '<button class="btn2" style="background:#ffb84d" data-ua="attach" data-uid="'+u.id+'">Перенести</button></div></div>'+
-      '<div class="row" style="margin-top:14px">'+(u.status === 'blocked' ? '<button class="btn2" data-ua="unblock" data-uid="'+u.id+'">Разблокировать</button>' : '<button class="btn2" data-ua="block" data-uid="'+u.id+'">Заблокировать</button>')+
+      '<details style="margin-top:14px"'+(adm.delArm === u.id ? ' open' : '')+'><summary style="cursor:pointer;font-weight:700">Ещё: блокировка, пароль, игры, удаление</summary><div class="row" style="margin-top:10px">'+(u.status === 'blocked' ? '<button class="btn2" data-ua="unblock" data-uid="'+u.id+'">Разблокировать</button>' : '<button class="btn2" data-ua="block" data-uid="'+u.id+'">Заблокировать</button>')+
       '<button class="btn2" data-ua="reset_password" data-uid="'+u.id+'">Сбросить пароль</button>'+
       (u.games_open ? '<button class="btn2" data-ua="games_close" data-uid="'+u.id+'">🎮 Игры: открыты всегда → закрыть по уровню</button>' : '<button class="btn2" data-ua="games_open" data-uid="'+u.id+'">🎮 Открыть игры без уровня</button>')+
-      '<button class="btn2 danger" data-ua="delete" data-uid="'+u.id+'">'+(adm.delArm === u.id ? 'Точно удалить со всеми учениками и историей?' : 'Удалить')+'</button></div></div>';
+      '<button class="btn2 danger" data-ua="delete" data-uid="'+u.id+'">'+(adm.delArm === u.id ? 'Точно удалить со всеми учениками и историей?' : 'Удалить')+'</button></div></details></div>';
   }
   return h;
 }
@@ -1969,8 +2027,10 @@ async function renderAdmin(){
   try{ await admLoad(false); if(adm.tab === 'progress' && !adm.progress){ const j = await api('admin_progress', {}); adm.progress = j.students; adm.ptot = j.totals; } if(['notify','settings'].includes(adm.tab) && !adm.settings){ const j = await api('admin_settings', {}); adm.settings = j.settings; adm.site = j.site; adm.notifyError = j.notify_error; Object.assign(adm, {bot: j.bot, hookOn: j.hook_on, cronUrl: j.cron_url, reportInfo: j.report_info, linked: j.linked, fcgi: j.fcgi, dailyInfo: j.daily_info, backupInfo: j.backup_info}); } }
   catch(err){ box.innerHTML = '<div class="card" style="background:#fde3e1"><b>'+esc(errText(err))+'</b></div>'; return; }
   const nreq = reqUsers().length;
-  const tabs = [['req','Заявки'+(nreq ? ' ('+nreq+')' : '')],['progress','Прогресс'],['users','Пользователи'],['plans','Тарифы'],['promo','🎟 Промокоды'],['notify','Уведомления'],['settings','Настройки'],['nav','🎨 Меню'],['pages','📄 Страницы'],['stats','📈 Статистика'],['errors','⚠️ Ошибки'],['tl','🧩 Задания малышам'],['voice','🎙 Озвучка'],['kids','Мои ученики']];
-  let h = '<div class="seg">'+tabs.map(([k,l]) => '<button data-at="'+k+'" class="'+(adm.tab === k ? 'on' : '')+'">'+l+'</button>').join('')+'</div>';
+  const nsoon = soonUsers().length, TL = admTabLabels(nreq, nsoon), cg = admGroupOf(adm.tab), curG = ADM_G.find(g => g[0] === cg);
+  let h = '<div class="f" style="margin:0 0 10px"><input id="admQ" placeholder="🔍 Найти человека: имя, логин, телефон, почта" value="'+esc(adm.q)+'"></div>'+
+    '<div class="seg">'+ADM_G.map(g => '<button data-ag="'+g[0]+'" class="'+(g[0] === cg ? 'on' : '')+'">'+g[1]+(g[0] === 'today' && (nreq + nsoon) ? ' ('+(nreq + nsoon)+')' : '')+'</button>').join('')+'</div>'+
+    '<div class="seg">'+curG[2].map(k => '<button data-at="'+k+'" class="'+(adm.tab === k ? 'on' : '')+'">'+TL[k]+'</button>').join('')+'</div>';
   if(adm.msg) h += '<div class="card" style="background:#e6f6ee"><b>'+esc(adm.msg)+'</b></div>';
   if(adm.notifyError && ['req','notify'].includes(adm.tab)) h += '<div class="card" style="background:#fde3e1"><b>Последняя ошибка уведомлений:</b> '+esc(adm.notifyError)+' <button class="btn2" data-aclr="1">Скрыть</button></div>';
   if(adm.tab === 'progress'){
@@ -1979,11 +2039,16 @@ async function renderAdmin(){
     const list = reqUsers();
     h += '<div class="card"><h2>Заявки на активацию</h2><p class="muted">Новые регистрации и заявки на продление. О каждой приходит уведомление в Telegram и/или на почту, если они настроены.</p>'+
       (list.length ? list.map(u => userCard(u, true)).join('') : '<p class="muted">Новых заявок нет.</p>')+'</div>';
+  } else if(adm.tab === 'soon'){
+    const list = soonUsers().sort((a, b) => a.until - b.until);
+    h += '<div class="card"><h2>Скоро истекает · '+list.length+'</h2><p class="muted">Доступ заканчивается в ближайшие 3 дня или закончился за последние 3 дня. Продлить можно одним нажатием.</p>'+
+      (list.length ? list.map(soonRow).join('') : '<p class="muted">Таких нет.</p>')+'</div>';
   } else if(adm.tab === 'users'){
-    const f = adm.filter, qq = adm.q.toLowerCase();
-    const list = (adm.users || []).filter(u => (f === 'all' || u.status === f) && (!qq || (u.name+' '+u.login+' '+u.contact).toLowerCase().includes(qq)));
-    h += '<div class="card"><h2>Пользователи · '+(adm.users || []).length+'</h2><div class="f"><input id="admQ" placeholder="Поиск: имя, логин, телефон, почта" value="'+esc(adm.q)+'"></div>'+
-      '<div class="seg">'+[['all','Все'],['active','Активные'],['expired','Истёк срок'],['pending','Ожидают'],['blocked','Заблокированы']].map(([k,l]) => '<button data-af="'+k+'" class="'+(f === k ? 'on' : '')+'">'+l+'</button>').join('')+'</div>'+
+    const list = admFiltered(), total = (adm.users || []).length;
+    h += '<div class="card"><h2>Пользователи · '+list.length+(list.length !== total ? ' из '+total : '')+'</h2>'+
+      '<div class="seg">'+[['all','Все'],['active','Активные'],['soon','⏳ Скоро истекает'],['expired','Истёк срок'],['pending','Ожидают'],['blocked','Заблокированы']].map(([k,l]) => '<button data-af="'+k+'" class="'+(adm.filter === k ? 'on' : '')+'">'+l+'</button>').join('')+'</div>'+
+      '<div class="seg">'+[['all','Любая роль'],['parent','Родители'],['teacher','Учителя'],['student','Ученики']].map(([k,l]) => '<button data-ar="'+k+'" class="'+(adm.role === k ? 'on' : '')+'">'+l+'</button>').join('')+'</div>'+
+      '<p class="muted" style="margin:4px 0 8px">Отметьте галочками нескольких человек — появятся массовые действия (продлить, дата, в класс, блокировка).</p>'+bulkBarHTML(list)+
       (list.length ? list.map(u => userCard(u, false)).join('') : '<p class="muted">Никого не найдено.</p>')+
       '<p class="muted" style="margin-top:12px">Ученики, которым логин выдал родитель или учитель, здесь не показываются: у них срок доступа родителя или учителя.</p></div>';
   } else if(adm.tab === 'plans'){
@@ -2046,7 +2111,7 @@ async function renderAdmin(){
   else if(VC.stream){ VC.stream.getTracks().forEach(x => x.stop()); VC.stream = null; }
   if(adm.tab === 'kids') bindFAdd();
   if($('progQ')) $('progQ').oninput = e => { adm.pq = e.target.value; const pos = e.target.selectionStart; renderAdmin().then(() => { const i = $('progQ'); if(i){ i.focus(); i.setSelectionRange(pos, pos); } }); };
-  if($('admQ')) $('admQ').oninput = e => { adm.q = e.target.value; const pos = e.target.selectionStart; renderAdmin().then(() => { const i = $('admQ'); if(i){ i.focus(); i.setSelectionRange(pos, pos); } }); };
+  if($('admQ')) $('admQ').oninput = e => { adm.q = e.target.value; if(adm.q.trim() && adm.tab !== 'users'){ adm.tab = 'users'; adm.open = null; admRemember('users'); } const pos = e.target.selectionStart; renderAdmin().then(() => { const i = $('admQ'); if(i){ i.focus(); i.setSelectionRange(pos, pos); } }); };
   box.onclick = admClick;
 }
 function reportsAdminHTML(){
@@ -2109,11 +2174,17 @@ function readPlans(){
     auto: tr.querySelector('.pa').checked, active: tr.querySelector('.pc').checked, sub: tr.querySelector('.psub') ? tr.querySelector('.psub').value : 'full'}));
 }
 async function admClick(e){
+  const cb = e.target.closest && e.target.closest('input[data-asel]');
+  if(cb){ const id = +cb.dataset.asel; if(cb.checked) adm.sel.add(id); else adm.sel.delete(id); admBulkCount(); return; }
   const b = e.target.closest('button'); if(!b) return;
   const d = b.dataset;
   try{
     if(await adminV2Click(b)) return;
-    if(d.at){ adm.tab = d.at; adm.msg = ''; adm.open = null; adm.delArm = null; if(['req','users'].includes(d.at)) await admLoad(true); if(d.at === 'progress') adm.progress = null; return renderAdmin(); }
+    if(d.bk) return admBulk(d.bk);
+    if(d.ar){ adm.role = d.ar; return renderAdmin(); }
+    if(d.uopenFrom){ adm.q = ''; adm.filter = 'all'; adm.role = 'all'; adm.tab = 'users'; admRemember('users'); adm.open = +d.uopenFrom; await admLoad(true); return renderAdmin(); }
+    if(d.ag){ const g = ADM_G.find(x => x[0] === d.ag); d.at = adm.lastTab[d.ag] || g[2][0]; }
+    if(d.at){ admRemember(d.at); adm.tab = d.at; adm.msg = ''; adm.open = null; adm.delArm = null; if(['req','users','soon'].includes(d.at)) await admLoad(true); if(d.at === 'progress') adm.progress = null; return renderAdmin(); }
     if(d.pf){ adm.pf = d.pf; return renderAdmin(); }
     if(d.phist){ cabView = {v:'hist', sid: +d.phist}; return renderCab(); }
     if(d.goapp){ return go(d.goapp); }
@@ -2122,7 +2193,8 @@ async function admClick(e){
     if(d.aclr){ await api('admin_settings', {clear_error: 1, set: {}}); adm.notifyError = ''; return renderAdmin(); }
     if(d.ua){
       const id = +d.uid, u = adm.users.find(x => x.id === id), body = {id, do: d.ua};
-      if(d.ua === 'activate'){ body.plan_id = +($('pl_'+id) || {}).value || 0; body.days = $('dy_'+id) ? +$('dy_'+id).value || 0 : 0; }
+      if(d.ua === 'activate' && d.days){ body.days = +d.days; }
+      else if(d.ua === 'activate'){ body.plan_id = +($('pl_'+id) || {}).value || 0; body.days = $('dy_'+id) ? +$('dy_'+id).value || 0 : 0; }
       if(d.ua === 'set_until') body.date = $('dt_'+id).value;
       if(d.ua === 'attach'){ body.teacher_id = $('tc_'+id).value; body.grp = $('gr_'+id).value.trim(); body.date = $('ad_'+id).value; }
       if(d.ua === 'set_sub') body.sub = $('sb_'+id).value;
