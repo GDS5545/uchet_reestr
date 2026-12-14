@@ -73,7 +73,12 @@ function ensureColumn(string $table, string $col, string $def): void {
   global $db, $isMy, $P;
   $cols = $isMy ? array_column(q("SHOW COLUMNS FROM {$P}$table")->fetchAll(), 'Field')
                 : array_column(q("PRAGMA table_info({$P}$table)")->fetchAll(), 'name');
-  if (!in_array($col, $cols, true)) $db->exec("ALTER TABLE {$P}$table ADD COLUMN $col $def");
+  if (in_array($col, $cols, true)) return;
+  try { $db->exec("ALTER TABLE {$P}$table ADD COLUMN $col $def"); }
+  catch (Throwable $e) {   // параллельные запросы при первом запуске после обновления: колонку мог добавить соседний
+    $cols = $isMy ? array_column(q("SHOW COLUMNS FROM {$P}$table")->fetchAll(), 'Field') : array_column(q("PRAGMA table_info({$P}$table)")->fetchAll(), 'name');
+    if (!in_array($col, $cols, true)) throw $e;
+  }
 }
 ensureColumn('users', 'status', "VARCHAR(16) NOT NULL DEFAULT 'pending'");
 ensureColumn('users', 'until', 'BIGINT NULL');
