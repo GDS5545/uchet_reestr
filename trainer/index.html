@@ -1069,7 +1069,7 @@ const TXT = {
     accActive:'✅ Доступ открыт до {0}', accLeft:'осталось {0} дн.', accForever:'✅ Доступ открыт бессрочно', renew:'Продлить', accExpired:'⌛ Срок доступа закончился {0}. Выберите тариф для продления.', accBlocked:'⛔ Доступ закрыт администратором. Свяжитесь с ним.',
     accReq:'Заявка «{0}» отправлена — ждите активации.', sendReq:'Отправить заявку', chooseRenew:'Выберите тариф',
     kidNoAccess:'Доступ к тренажёрам закончился. Попросите {0} продлить кабинет.', noAccess:'Доступ к тренажёрам сейчас закрыт.', needLogin:'Чтобы заниматься, войдите или зарегистрируйтесь.', loadingApp:'Загрузка тренажёра…', appErr:'Не удалось загрузить тренажёр. {0}',
-    e_no_contact:'Укажите телефон или e-mail для связи.', e_no_plan:'Выберите тариф.', e_blocked:'Аккаунт заблокирован администратором.', e_no_access:'Доступ к тренажёрам закрыт.', e_trial_used:'Пробный период уже использован.', e_notify_failed:'Не удалось отправить: {0}', e_forbidden:'Недостаточно прав.', e_bad_date:'Неверная дата.', e_bad_teacher:'Выберите учителя из списка.', e_has_students:'У этого пользователя есть свои ученики — его нельзя перенести в чужой класс.', e_link_invalid:'Ссылка недействительна или заменена новой.', e_link_expired:'Срок действия ссылки истёк. Попросите у учителя новую.', e_db_driver:'На хостинге не включён драйвер SQLite (pdo_sqlite). Включите его в панели хостинга или переключитесь на MySQL в config.php.', e_db_write:'Сервер не может записать базу: нет прав на запись в папку. Проверьте права папки data (755 или 775).',
+    e_no_contact:'Укажите телефон или e-mail для связи.', e_no_plan:'Выберите тариф.', e_blocked:'Аккаунт заблокирован администратором.', e_no_access:'Доступ к тренажёрам закрыт.', e_trial_used:'Пробный период уже использован.', e_notify_failed:'Не удалось отправить: {0}', e_forbidden:'Недостаточно прав.', e_bad_date:'Неверная дата.', e_bad_teacher:'Выберите учителя из списка.', e_bad_tpl:'Шаблон заполнен неверно (укажите тариф или число дней).', e_has_students:'У этого пользователя есть свои ученики — его нельзя перенести в чужой класс.', e_link_invalid:'Ссылка недействительна или заменена новой.', e_link_expired:'Срок действия ссылки истёк. Попросите у учителя новую.', e_db_driver:'На хостинге не включён драйвер SQLite (pdo_sqlite). Включите его в панели хостинга или переключитесь на MySQL в config.php.', e_db_write:'Сервер не может записать базу: нет прав на запись в папку. Проверьте права папки data (755 или 775).',
     consent:'Я принимаю условия {O}публичной оферты{/O} и даю согласие на сбор и обработку моих персональных данных и данных моего ребёнка (учеников) согласно {P}политике конфиденциальности{/P}.', e_no_consent:'Отметьте согласие с офертой и политикой конфиденциальности.', tgAbroad:'Отчёты доставляет Telegram, его серверы находятся за рубежом.',
     tgTitle:'📨 Отчёты в Telegram', tgText:'Раз в неделю бот пришлёт отчёт по каждому ребёнку: сколько дней занимались, точность, скорость чтения и какие примеры повторить.',
     tgConnect:'Подключить Telegram', tgOpen:'Открыть Telegram и нажать «Start»', tgCheck:'Я нажал «Start» — проверить', tgWait:'В Telegram откроется бот — нажмите в нём кнопку «Start» (или «Запустить»), затем вернитесь сюда.',
@@ -1919,7 +1919,7 @@ function bindTgCard(){
 }
 
 /* ================= админ-панель (на русском) ================= */
-let adm = {tab: 'req', users: null, plans: null, settings: null, filter: 'all', q: '', open: null, delArm: null, msg: '', chats: null, sel: new Set(), role: 'all', lastTab: {}};
+let adm = {tab: 'req', users: null, plans: null, settings: null, filter: 'all', q: '', open: null, delArm: null, msg: '', chats: null, sel: new Set(), role: 'all', lastTab: {}, tpls: null};
 const ST = {pending:'⏳ ожидает', active:'✅ активен', expired:'⌛ истёк', blocked:'⛔ заблокирован'};
 const RL = {parent:'Родитель', teacher:'Учитель', student:'Ученик'};
 const reqUsers = () => (adm.users || []).filter(u => u.status === 'pending' || u.request);
@@ -1927,10 +1927,11 @@ const planOpts = sel => (adm.plans || []).filter(p => p.active).map(p => '<optio
 const teacherOpts = skip => '<option value="me">Я (администратор)</option>'+(adm.users || []).filter(x => x.role === 'teacher' && x.id !== skip).map(x => '<option value="'+x.id+'">'+esc(x.name)+' · '+esc(x.login)+'</option>').join('');
 async function admLoad(force){
   if(force || !adm.users){ const j = await api('admin_users', {}); adm.users = j.users; adm.notifyError = j.notify_error; }
+  if(force || !adm.tpls){ try{ adm.tpls = (await api('admin_tpls', {})).tpls; }catch(e){ adm.tpls = adm.tpls || []; } }
   if(force || !adm.plans){ const j = await api('admin_plans', {}); adm.plans = j.plans; adm.subUsers = j.sub_users || {}; subsSet(j.subs); }
 }
 /* ---- группы меню админки, фильтры и массовые действия ---- */
-const ADM_G = [['today','📥 Сегодня',['req','soon']], ['people','👥 Люди и доступы',['users','kids','progress','promo']], ['pay','💳 Оплата',['plans','notify']],
+const ADM_G = [['today','📥 Сегодня',['req','soon']], ['people','👥 Люди и доступы',['users','kids','progress','promo','tpl']], ['pay','💳 Оплата',['plans','notify']],
   ['site','🎨 Сайт',['nav','pages','tl','voice']], ['sys','⚙️ Система',['settings','stats','errors']]];
 const admGroupOf = tab => (ADM_G.find(g => g[2].includes(tab)) || ADM_G[0])[0];
 const admRemember = tab => { adm.lastTab[admGroupOf(tab)] = tab; };
@@ -1938,7 +1939,7 @@ const ADM_WEEK = 3 * 86400000;   // «скоро истекает» — в бл�
 const isSoon = u => u.status === 'active' && u.until && u.until > Date.now() && u.until - Date.now() < ADM_WEEK;
 const soonUsers = () => (adm.users || []).filter(u => isSoon(u) || (u.status === 'expired' && u.until && Date.now() - u.until < ADM_WEEK));
 function admTabLabels(nreq, nsoon){
-  return {req:'Заявки'+(nreq ? ' ('+nreq+')' : ''), soon:'⏳ Скоро истекает'+(nsoon ? ' ('+nsoon+')' : ''), users:'Пользователи', kids:'Мои ученики', progress:'Прогресс', promo:'🎟 Промокоды',
+  return {req:'Заявки'+(nreq ? ' ('+nreq+')' : ''), soon:'⏳ Скоро истекает'+(nsoon ? ' ('+nsoon+')' : ''), users:'Пользователи', kids:'Мои ученики', progress:'Прогресс', promo:'🎟 Промокоды', tpl:'🏷 Шаблоны доступа',
     plans:'Тарифы', notify:'Уведомления', nav:'🎨 Меню', pages:'📄 Страницы', tl:'🧩 Задания малышам', voice:'🎙 Озвучка', settings:'Настройки', stats:'📈 Статистика', errors:'⚠️ Ошибки'};
 }
 function admFiltered(){
@@ -1946,10 +1947,58 @@ function admFiltered(){
   return (adm.users || []).filter(u => (f === 'all' || (f === 'soon' ? isSoon(u) : u.status === f)) && (r === 'all' || u.role === r) &&
     (!qq || (u.name+' '+u.login+' '+(u.contact || '')).toLowerCase().includes(qq)));
 }
+/* ---- шаблоны доступа ---- */
+const fmtIso = d => d ? fmtDay(new Date(d + 'T12:00:00').getTime()) : '';
+function tplDesc(t){
+  const plan = t.plan_id ? (adm.plans || []).find(p => p.id === t.plan_id) : null;
+  let a;
+  if(t.mode === 'until_day') a = +t.offset ? 'до конца '+(+t.offset + 1)+'-го дня (считая сегодня)' : 'только сегодня, до 23:59';
+  else if(t.mode === 'until_date') a = 'до '+fmtIso(t.date);
+  else a = 'продлить'+(plan ? ' по тарифу «'+plan.name+'»' : '')+(+t.days ? ' на '+t.days+' дн.' : (plan ? '' : ''));
+  if(t.sub && subsMulti()) a += ' · '+subName(t.sub, 'ru');
+  if(t.teacher_id){ const tu = t.teacher_id === 'me' ? null : (adm.users || []).find(x => String(x.id) === String(t.teacher_id)); a += ' · в класс'+(t.grp ? ' '+t.grp : '')+' '+(tu ? 'учителя '+tu.name : 'к вам'); }
+  return a;
+}
+const tplOpts = sel => (adm.tpls || []).map(t => '<option value="'+esc(t.id)+'"'+(t.id === sel ? ' selected' : '')+'>'+esc(t.name)+' — '+esc(tplDesc(t))+'</option>').join('');
+function tplApplyRow(id){
+  if(!(adm.tpls || []).length) return '';
+  return '<div class="row" style="align-items:flex-end;margin-bottom:12px"><div class="f" style="flex:2;min-width:220px;margin:0"><label>🏷 Применить шаблон доступа</label><select class="admsel" id="tp_'+id+'">'+tplOpts('')+'</select></div>'+
+    '<button class="btn2" style="background:#ffb84d" data-ua="apply_tpl" data-uid="'+id+'">Применить</button></div>';
+}
+function tplRowHTML(t, i){
+  const mode = t.mode || 'extend', cls = t.teacher_id !== '' && t.teacher_id != null;
+  const modes = [['extend','Продлить на срок'],['until_day','До конца дня (через N дней)'],['until_date','До даты']];
+  let f = '<div class="f" style="flex:2;min-width:200px;margin:0"><label>Название</label><input class="tn" value="'+esc(t.name || '')+'" placeholder="Например: Пробный день"></div>'+
+    '<div class="f" style="flex:1;min-width:200px;margin:0"><label>Срок</label><select class="admsel tm" data-tre="1">'+modes.map(([v,l]) => '<option value="'+v+'"'+(v === mode ? ' selected' : '')+'>'+l+'</option>').join('')+'</select></div>';
+  if(mode === 'extend' && !cls) f += '<div class="f" style="flex:1;min-width:180px;margin:0"><label>Тариф (необязательно)</label><select class="admsel tp"><option value="0">— без тарифа —</option>'+(adm.plans || []).filter(p => p.active).map(p => '<option value="'+p.id+'"'+(p.id === +t.plan_id ? ' selected' : '')+'>'+esc(p.name)+'</option>').join('')+'</select></div>'+
+    '<div class="f" style="width:100px;margin:0"><label>Дней</label><input class="td" type="number" min="0" value="'+(+t.days || 0)+'" title="0 — по тарифу"></div>';
+  if(mode === 'until_day') f += '<div class="f" style="width:150px;margin:0"><label>Через N дней (0 — сегодня)</label><input class="to" type="number" min="0" max="365" value="'+(+t.offset || 0)+'"></div>';
+  if(mode === 'until_date') f += '<div class="f" style="width:160px;margin:0"><label>Дата окончания</label><input class="tdt" type="date" value="'+esc(t.date || '')+'"></div>';
+  if(subsMulti()) f += '<div class="f" style="min-width:200px;margin:0"><label>Подписка</label><select class="admsel" data-ts="1"><option value="">— не менять —</option>'+subsList().map(x => '<option value="'+x.id+'"'+(t.sub === x.id ? ' selected' : '')+'>'+esc(x.e+' '+x.ru)+'</option>').join('')+'</select></div>';
+  f += '<div class="f" style="flex:1;min-width:200px;margin:0"><label>Перенести в класс (необязательно)</label><select class="admsel tt" data-tre="1"><option value="">— никуда, только доступ —</option><option value="me"'+(t.teacher_id === 'me' ? ' selected' : '')+'>К вам (администратор)</option>'+
+    (adm.users || []).filter(x => x.role === 'teacher').map(x => '<option value="'+x.id+'"'+(String(t.teacher_id) === String(x.id) ? ' selected' : '')+'>'+esc(x.name)+' · '+esc(x.login)+'</option>').join('')+'</select></div>';
+  if(cls) f += '<div class="f" style="width:110px;margin:0"><label>Класс</label><input class="tg" value="'+esc(t.grp || '')+'" placeholder="5А"></div>';
+  return '<div class="card" style="background:#f3f4f8;margin:0 0 10px" data-trow="'+i+'"><input type="hidden" class="tid" value="'+esc(t.id || '')+'"><div class="row" style="align-items:flex-end">'+f+
+    '<button class="btn2 danger" data-tdel="'+i+'">✕</button></div>'+(cls ? '<p class="muted" style="margin:8px 0 0">При переносе в класс срок учителя действует как обычно; здесь можно только ограничить ученика датой.'+(mode === 'extend' ? ' Режим «Продлить» для класса ничего не ограничивает.' : '')+'</p>' : '')+
+    '<p class="muted" style="margin:8px 0 0">Получится: <b>'+esc(tplDesc(t))+'</b></p></div>';
+}
+function tplTabHTML(){
+  return '<div class="card"><h2>Шаблоны доступа</h2><p class="muted">Готовые наборы условий: выберите шаблон у человека («Управлять» → «Применить шаблон») или у нескольких сразу (галочки → массовые действия) — вместо ручного выбора тарифа, даты и класса. Один шаблон может ещё и перенести человека в класс учителя.</p>'+
+    '<div id="tplList">'+((adm.tpls || []).length ? adm.tpls.map(tplRowHTML).join('') : '<p class="muted">Шаблонов нет. Нажмите «＋ Новый шаблон».</p>')+'</div>'+
+    '<div class="row" style="margin-top:12px"><button class="btn2" data-tadd="1">＋ Новый шаблон</button><button class="btn" data-tsave="1">Сохранить шаблоны</button></div></div>';
+}
+function readTpls(){
+  return [...document.querySelectorAll('#tplList [data-trow]')].map(r => {
+    const v = (c, d) => { const e = r.querySelector(c); return e ? e.value : d; };
+    return {id: v('.tid', ''), name: v('.tn', '').trim(), mode: v('.tm', 'extend'), plan_id: +v('.tp', 0) || 0, days: +v('.td', 0) || 0, offset: +v('.to', 0) || 0,
+      date: v('.tdt', ''), sub: v('[data-ts]', ''), teacher_id: v('.tt', ''), grp: v('.tg', '').trim()};
+  });
+}
 function bulkBarHTML(list){
   const n = adm.sel.size;
   return '<div id="bulkBar" class="card" style="background:#fff6e2;position:sticky;top:0;z-index:5;'+(n ? '' : 'display:none')+'">'+
     '<div class="spread"><b>Выбрано: <span id="bulkCnt">'+n+'</span></b><span class="row"><button class="btn2" data-bk="all">Выбрать всех в списке ('+list.length+')</button><button class="btn2" data-bk="none">Снять выбор</button></span></div>'+
+    ((adm.tpls || []).length ? '<div class="row" style="align-items:flex-end;margin-top:8px"><div class="f" style="flex:2;min-width:220px;margin:0"><label>🏷 Применить шаблон доступа</label><select class="admsel" id="bk_tpl">'+tplOpts('')+'</select></div><button class="btn2" style="background:#ffb84d" data-bk="apply_tpl">Применить шаблон</button></div>' : '')+
     '<div class="row" style="align-items:flex-end;margin-top:8px"><div class="f" style="flex:2;min-width:180px;margin:0"><label>Продлить по тарифу</label><select class="admsel" id="bk_plan">'+planOpts(null)+'</select></div>'+
     '<div class="f" style="width:100px;margin:0"><label>или дней</label><input id="bk_days" type="number" min="0" value="0"></div><button class="btn2" style="background:#ffb84d" data-bk="activate">Продлить</button></div>'+
     '<div class="row" style="align-items:flex-end;margin-top:8px"><div class="f" style="min-width:170px;margin:0"><label>Доступ до даты (пусто — бессрочно)</label><input id="bk_date" type="date"></div><button class="btn2" data-bk="set_until">Установить дату</button></div>'+
@@ -1968,6 +2017,7 @@ async function admBulk(kind){
     if(!body.plan_id && !body.days){ msg.textContent = 'Выберите тариф или впишите число дней.'; return; }
   }
   if(kind === 'set_until') body.date = $('bk_date').value;
+  if(kind === 'apply_tpl'){ body.tpl_id = $('bk_tpl').value; const t = (adm.tpls || []).find(x => x.id === body.tpl_id); if(!t) return; if(ids.length > 1 && !confirm('Применить шаблон «'+t.name+'» к выбранным: '+ids.length+'?')) return; }
   if(kind === 'attach'){ body.teacher_id = $('bk_tc').value; body.grp = $('bk_gr').value.trim(); body.date = $('bk_ad').value; }
   if(kind === 'block' && !confirm('Заблокировать выбранных: '+ids.length+'?')) return;
   const names = {}; (adm.users || []).forEach(u => names[u.id] = u.name);
@@ -2003,7 +2053,7 @@ function userCard(u, compact){
   }
   h += '<div class="acts"><button class="btn2" data-uopen="'+u.id+'">'+(adm.open === u.id ? 'Свернуть' : 'Управлять')+'</button></div></div>';
   if(adm.open === u.id){
-    h += '<div class="card" style="background:#f3f4f8;margin:0 0 10px">'+
+    h += '<div class="card" style="background:#f3f4f8;margin:0 0 10px">'+tplApplyRow(u.id)+
       '<div class="row" style="align-items:flex-end"><div class="f" style="flex:2;min-width:200px;margin:0"><label>Активировать / продлить по тарифу</label><select class="admsel" id="pl_'+u.id+'">'+planOpts(u.request ? u.request.id : null)+'</select></div>'+
       '<div class="f" style="width:110px;margin:0"><label>или дней</label><input id="dy_'+u.id+'" type="number" min="0" value="0"></div><button class="btn2" style="background:#ffb84d" data-ua="activate" data-uid="'+u.id+'">Применить</button></div>'+
       '<p class="muted" style="margin:6px 0 12px">Срок прибавляется к оставшемуся, если доступ ещё действует'+(subsMulti() ? ' и подписка та же (другая подписка — с сегодняшнего дня)' : '')+'. 0 дней — по тарифу.</p>'+subUserRow(u)+
@@ -2039,6 +2089,8 @@ async function renderAdmin(){
     const list = reqUsers();
     h += '<div class="card"><h2>Заявки на активацию</h2><p class="muted">Новые регистрации и заявки на продление. О каждой приходит уведомление в Telegram и/или на почту, если они настроены.</p>'+
       (list.length ? list.map(u => userCard(u, true)).join('') : '<p class="muted">Новых заявок нет.</p>')+'</div>';
+  } else if(adm.tab === 'tpl'){
+    h += tplTabHTML();
   } else if(adm.tab === 'soon'){
     const list = soonUsers().sort((a, b) => a.until - b.until);
     h += '<div class="card"><h2>Скоро истекает · '+list.length+'</h2><p class="muted">Доступ заканчивается в ближайшие 3 дня или закончился за последние 3 дня. Продлить можно одним нажатием.</p>'+
@@ -2113,6 +2165,7 @@ async function renderAdmin(){
   if($('progQ')) $('progQ').oninput = e => { adm.pq = e.target.value; const pos = e.target.selectionStart; renderAdmin().then(() => { const i = $('progQ'); if(i){ i.focus(); i.setSelectionRange(pos, pos); } }); };
   if($('admQ')) $('admQ').oninput = e => { adm.q = e.target.value; if(adm.q.trim() && adm.tab !== 'users'){ adm.tab = 'users'; adm.open = null; admRemember('users'); } const pos = e.target.selectionStart; renderAdmin().then(() => { const i = $('admQ'); if(i){ i.focus(); i.setSelectionRange(pos, pos); } }); };
   box.onclick = admClick;
+  box.onchange = e => { if(e.target.dataset && e.target.dataset.tre && adm.tab === 'tpl'){ adm.tpls = readTpls(); renderAdmin(); } };
 }
 function reportsAdminHTML(){
   const S = adm.settings, days = ['Воскресенье','Понедельник','Вторник','Среда','Четверг','Пятница','Суббота'];
@@ -2181,6 +2234,9 @@ async function admClick(e){
   try{
     if(await adminV2Click(b)) return;
     if(d.bk) return admBulk(d.bk);
+    if(d.tadd){ adm.tpls = readTpls().concat([{id: '', name: '', mode: 'extend', plan_id: 0, days: 30, offset: 0, date: '', sub: '', teacher_id: '', grp: ''}]); return renderAdmin(); }
+    if(d.tdel !== undefined){ const l = readTpls(); l.splice(+d.tdel, 1); adm.tpls = l; return renderAdmin(); }
+    if(d.tsave){ const j = await api('admin_tpls', {tpls: readTpls().filter(x => x.name)}); adm.tpls = j.tpls; adm.msg = 'Шаблоны сохранены.'; return renderAdmin(); }
     if(d.ar){ adm.role = d.ar; return renderAdmin(); }
     if(d.uopenFrom){ adm.q = ''; adm.filter = 'all'; adm.role = 'all'; adm.tab = 'users'; admRemember('users'); adm.open = +d.uopenFrom; await admLoad(true); return renderAdmin(); }
     if(d.ag){ const g = ADM_G.find(x => x[0] === d.ag); d.at = adm.lastTab[d.ag] || g[2][0]; }
@@ -2196,12 +2252,13 @@ async function admClick(e){
       if(d.ua === 'activate' && d.days){ body.days = +d.days; }
       else if(d.ua === 'activate'){ body.plan_id = +($('pl_'+id) || {}).value || 0; body.days = $('dy_'+id) ? +$('dy_'+id).value || 0 : 0; }
       if(d.ua === 'set_until') body.date = $('dt_'+id).value;
+      if(d.ua === 'apply_tpl') body.tpl_id = $('tp_'+id).value;
       if(d.ua === 'attach'){ body.teacher_id = $('tc_'+id).value; body.grp = $('gr_'+id).value.trim(); body.date = $('ad_'+id).value; }
       if(d.ua === 'set_sub') body.sub = $('sb_'+id).value;
       if(d.ua === 'delete' && adm.delArm !== id){ adm.delArm = id; return renderAdmin(); }
       const j = await api('admin_user', body);
       adm.msg = d.ua === 'reset_password' ? 'Новый пароль для '+u.login+': '+j.password+' — передайте его пользователю.' :
-        ({activate:'Доступ активирован: ', set_until:'Дата окончания изменена: ', attach:'Перенесён в класс (теперь в списке «Мои ученики» выбранного учителя): ', forever:'Бессрочный доступ открыт: ', set_sub:'Подписка изменена: ', block:'Заблокирован: ', unblock:'Разблокирован (статус «ожидает»): ', games_open:'Игры открыты (логика, шахматы, тоғыз) для: ', games_close:'Игры снова открываются по уровню для: ', delete:'Удалён: '}[d.ua] || '') + u.name;
+        ({activate:'Доступ активирован: ', set_until:'Дата окончания изменена: ', apply_tpl:'Шаблон применён: ', attach:'Перенесён в класс (теперь в списке «Мои ученики» выбранного учителя): ', forever:'Бессрочный доступ открыт: ', set_sub:'Подписка изменена: ', block:'Заблокирован: ', unblock:'Разблокирован (статус «ожидает»): ', games_open:'Игры открыты (логика, шахматы, тоғыз) для: ', games_close:'Игры снова открываются по уровню для: ', delete:'Удалён: '}[d.ua] || '') + u.name;
       adm.delArm = null; await admLoad(true); return renderAdmin();
     }
     if(b.id === 'addPlan'){ adm.plans = readPlans().concat([{name:'', days:30, price:'', roles:['parent','teacher','student'], auto:false, active:true}]); return renderAdmin(); }

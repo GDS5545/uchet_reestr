@@ -1877,6 +1877,73 @@ if ($isPage) {
   exit;
 }
 
+/* ---------- шаблоны доступа ---------- */
+function tplDefaults(): array {
+  return [
+    ['id' => 'd_day',   'name' => 'Пробный день — только сегодня', 'mode' => 'until_day', 'offset' => 0, 'plan_id' => 0, 'days' => 0, 'date' => '', 'sub' => '', 'teacher_id' => '', 'grp' => ''],
+    ['id' => 'd_week',  'name' => 'Неделя (7 дней, до конца дня)',  'mode' => 'until_day', 'offset' => 6, 'plan_id' => 0, 'days' => 0, 'date' => '', 'sub' => '', 'teacher_id' => '', 'grp' => ''],
+    ['id' => 'd_month', 'name' => 'Месяц — продлить на 30 дней',    'mode' => 'extend',    'offset' => 0, 'plan_id' => 0, 'days' => 30, 'date' => '', 'sub' => '', 'teacher_id' => '', 'grp' => ''],
+  ];
+}
+function tplList(): array {
+  $raw = setting('access_tpls', '');
+  if ($raw === '') return tplDefaults();
+  $l = json_decode($raw, true);
+  return is_array($l) ? $l : [];
+}
+function tplById(string $id): ?array { foreach (tplList() as $t) if ((string)$t['id'] === $id) return $t; return null; }
+// проверка и приведение шаблона к безопасному виду
+function tplClean($t): array {
+  if (!is_array($t)) fail('bad_tpl');
+  $name = str($t['name'] ?? '', 60); if ($name === '') fail('no_name');
+  $mode = in_array(($t['mode'] ?? ''), ['extend', 'until_day', 'until_date'], true) ? $t['mode'] : 'extend';
+  $plan = (int)($t['plan_id'] ?? 0); if ($plan && !planById($plan)) $plan = 0;
+  $date = (string)($t['date'] ?? ''); if ($mode === 'until_date') { endOfDay($date); if ($date === '') fail('bad_date'); } else $date = '';
+  $tid = (string)($t['teacher_id'] ?? '');
+  if ($tid !== '' && $tid !== 'me') { $tu = userRow((int)$tid); if (!$tu || !in_array($tu['role'], ['teacher', 'parent'], true)) fail('bad_teacher'); $tid = (string)(int)$tid; }
+  $id = preg_match('/^[a-z0-9_]{1,24}$/', (string)($t['id'] ?? '')) ? (string)$t['id'] : 't' . bin2hex(random_bytes(4));
+  $sub = (string)($t['sub'] ?? '');
+  return ['id' => $id, 'name' => $name, 'mode' => $mode, 'offset' => max(0, min(365, (int)($t['offset'] ?? 0))), 'plan_id' => $plan, 'days' => max(0, min(3650, (int)($t['days'] ?? 0))),
+          'date' => $date, 'sub' => $sub === '' ? '' : subOk($sub), 'teacher_id' => $tid, 'grp' => str($t['grp'] ?? '', 40)];
+}
+function tplUntil(array $t): ?int {
+  if ($t['mode'] === 'until_day') return strtotime('today +' . (int)$t['offset'] . ' days 23:59:59') * 1000;
+  if ($t['mode'] === 'until_date') return endOfDay((string)$t['date']);
+  return null;
+}
+// перенести пользователя в класс учителя (с личным сроком доступа, по желанию)
+function attachUser(array $admin, array $t, string $teacherId, string $grp, ?int $until): void {
+  global $P;
+  $tid = (int)$t['id'];
+  $oid = $teacherId === 'me' ? (int)$admin['id'] : (int)$teacherId;
+  $teacher = userRow($oid);
+  if (!$teacher || !in_array($teacher['role'], ['teacher', 'parent', 'admin'], true) || $oid === $tid) fail('bad_teacher');
+  if ((int)q("SELECT COUNT(*) c FROM {$P}students WHERE owner_id = ? AND (user_id IS NULL OR user_id <> ?)", [$tid, $tid])->fetch()['c'] > 0) fail('has_students');
+  $row = q("SELECT id FROM {$P}students WHERE user_id = ? ORDER BY id LIMIT 1", [$tid])->fetch();
+  q("UPDATE {$P}users SET role = 'student', req_plan_id = NULL, req_at = NULL WHERE id = ?", [$tid]);
+  if ($row) q("UPDATE {$P}students SET owner_id = ?, grp = ?, until = ? WHERE id = ?", [$oid, $grp, $until, $row['id']]);
+  else q("INSERT INTO {$P}students (owner_id, grp, name, user_id, until, created) VALUES (?,?,?,?,?,?)", [$oid, $grp, $t['name'], $tid, $until, now()]);
+}
+function applyTpl(array $admin, array $t, array $tpl): void {
+  global $P;
+  $tid = (int)$t['id'];
+  if ($tpl['teacher_id'] !== '') {   // в класс: личный срок ученика — по шаблону, остальное даёт учитель
+    attachUser($admin, $t, (string)$tpl['teacher_id'], (string)$tpl['grp'], tplUntil($tpl));
+    return;
+  }
+  if ($tpl['mode'] === 'extend') {
+    $plan = $tpl['plan_id'] ? planById((int)$tpl['plan_id']) : null;
+    $days = (int)$tpl['days']; if ($plan && $days <= 0) $days = (int)$plan['days'];
+    if ($days <= 0 && !$plan) fail('bad_tpl');
+    $until = activate($tid, $days, $plan ? (int)$plan['id'] : null, $tpl['sub'] !== '' ? (string)$tpl['sub'] : null);
+  } else {
+    $until = tplUntil($tpl);
+    q("UPDATE {$P}users SET status = 'active', until = ?, req_plan_id = NULL, paid_at = NULL, pay_note = '' WHERE id = ?", [$until, $tid]);
+    if ($tpl['sub'] !== '') q("UPDATE {$P}users SET sub_id = ? WHERE id = ?", [(string)$tpl['sub'], $tid]);
+  }
+  userActivatedMail($tid, (int)$until);
+}
+
 /* ================= действия API ================= */
 switch ($action) {
 
@@ -2471,6 +2538,17 @@ case 'link_login': {
   out(session($user, $tok) + ['expires' => (int)$l['expires']]);
 }
 
+case 'admin_tpls': {
+  $u = me(); if ($u['role'] !== 'admin') fail('forbidden', 403);
+  if (isset($in['tpls'])) {
+    if (!is_array($in['tpls']) || count($in['tpls']) > 40) fail('bad_tpl');
+    $seen = []; $out = [];
+    foreach ($in['tpls'] as $t) { $c = tplClean($t); if (isset($seen[$c['id']])) $c['id'] = 't' . bin2hex(random_bytes(4)); $seen[$c['id']] = 1; $out[] = $c; }
+    setSetting('access_tpls', json_encode($out, JSON_UNESCAPED_UNICODE));
+  }
+  out(['tpls' => tplList()]);
+}
+
 /* ---------- админ-панель ---------- */
 case 'admin_progress': {
   // прогресс всех учеников: активность, точность, уровень абакуса, скорость чтения
@@ -2551,19 +2629,12 @@ case 'admin_user': {
     }
     case 'set_sub': q("UPDATE {$P}users SET sub_id = ? WHERE id = ?", [subOk($in['sub'] ?? 'full'), $tid]); break;
     case 'forever': q("UPDATE {$P}users SET status = 'active', until = NULL, req_plan_id = NULL, paid_at = NULL, pay_note = '' WHERE id = ?", [$tid]); break;
-    case 'attach': {
-      // перенести зарегистрировавшегося пользователя в класс учителя (с личным сроком доступа, по желанию)
-      $oid = (string)($in['teacher_id'] ?? '') === 'me' ? (int)$u['id'] : (int)($in['teacher_id'] ?? 0);
-      $teacher = userRow($oid);
-      if (!$teacher || !in_array($teacher['role'], ['teacher', 'parent', 'admin'], true) || $oid === $tid) fail('bad_teacher');
-      $own = (int)q("SELECT COUNT(*) c FROM {$P}students WHERE owner_id = ? AND (user_id IS NULL OR user_id <> ?)", [$tid, $tid])->fetch()['c'];
-      if ($own > 0) fail('has_students');
-      $grp = str($in['grp'] ?? '', 40);
-      $until = endOfDay((string)($in['date'] ?? ''));
-      $row = q("SELECT id FROM {$P}students WHERE user_id = ? ORDER BY id LIMIT 1", [$tid])->fetch();
-      q("UPDATE {$P}users SET role = 'student', req_plan_id = NULL, req_at = NULL WHERE id = ?", [$tid]);
-      if ($row) q("UPDATE {$P}students SET owner_id = ?, grp = ?, until = ? WHERE id = ?", [$oid, $grp, $until, $row['id']]);
-      else q("INSERT INTO {$P}students (owner_id, grp, name, user_id, until, created) VALUES (?,?,?,?,?,?)", [$oid, $grp, $t['name'], $tid, $until, now()]);
+    case 'attach':
+      attachUser($u, $t, (string)($in['teacher_id'] ?? ''), str($in['grp'] ?? '', 40), endOfDay((string)($in['date'] ?? '')));
+      break;
+    case 'apply_tpl': {
+      $tpl = tplById((string)($in['tpl_id'] ?? '')); if (!$tpl) fail('bad_tpl');
+      applyTpl($u, $t, $tpl);
       break;
     }
     case 'block': q("UPDATE {$P}users SET status = 'blocked', req_plan_id = NULL WHERE id = ?", [$tid]); q("DELETE FROM {$P}tokens WHERE user_id = ?", [$tid]); break;
